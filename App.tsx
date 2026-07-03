@@ -14,9 +14,7 @@ import QuantumAssistant from './components/QuantumAssistant';
 import PulsePage from './components/PulsePage';
 import MagneticButton from './components/MagneticButton';
 import AboutPage from './components/AboutPage';
-import TrustedLogos from './components/TrustedLogos';
 import ComplianceBadges from './components/ComplianceBadges';
-import TestimonialsSection from './components/TestimonialsSection';
 import FAQSection from './components/FAQSection';
 import HowItWorks from './components/HowItWorks';
 
@@ -276,7 +274,7 @@ const SearchOverlay: React.FC<{
 const App: React.FC = () => {
   const [lang, setLang] = useState<Language>(Language.EN);
   const [theme, setTheme] = useState<'uv' | 'ir'>(() => {
-    return (localStorage.getItem('QuDay-theme') as 'uv' | 'ir') || 'ir';
+    return (localStorage.getItem('Qu‑Day-theme') as 'uv' | 'ir') || 'ir';
   });
   const [activeSection, setActiveSection] = useState('home');
   const [view, setView] = useState<'home' | 'consultancy' | 'software' | 'hardware' | 'qkd-dashboard' | 'pulse' | 'about'>('home');
@@ -306,7 +304,7 @@ const App: React.FC = () => {
       document.documentElement.classList.add('theme-uv', 'dark');
       document.documentElement.classList.remove('theme-ir');
     }
-    localStorage.setItem('QuDay-theme', theme);
+    localStorage.setItem('Qu‑Day-theme', theme);
   }, [theme]);
 
   // Removed double-click text phase-shift effect for better UX
@@ -470,7 +468,6 @@ const App: React.FC = () => {
               </div>
             </section>
 
-            <TrustedLogos lang={lang} />
             <ComplianceBadges />
             <HowItWorks lang={lang} />
 
@@ -587,7 +584,6 @@ const App: React.FC = () => {
               </div>
             </section>
 
-            <TestimonialsSection lang={lang} />
             <FAQSection lang={lang} />
 
             <section id="contact">

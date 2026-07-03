@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Language } from '../types';
 import { MagneticButton } from './MagneticButton';
-import QuDayLogo from './QuDayLogo';
+import QuDayLogo from './Qu-DayLogo';
 
 interface NavbarProps {
   lang: Language;
@@ -57,7 +57,7 @@ const Navbar: React.FC<NavbarProps> = ({
             animated={true}
           />
           <div className="flex flex-col">
-            <span className="text-xl font-display font-black tracking-tighter text-content-main leading-none">QuDay</span>
+            <span className="text-xl font-display font-black tracking-tighter text-content-main leading-none">Qu‑Day</span>
             <span className="text-[8px] font-mono font-bold tracking-[0.3em] text-quantum-500/60 uppercase">Quantum Systems</span>
           </div>
         </motion.div>

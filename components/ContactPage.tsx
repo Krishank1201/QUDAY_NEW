@@ -36,7 +36,7 @@ const ContactPage: React.FC<ContactPageProps> = ({ lang, content }) => {
     setStatus('loading');
     
     try {
-      const response = await fetch(`https://formsubmit.co/ajax/QuDayadmin1@gmail.com`, {
+      const response = await fetch(`https://formsubmit.co/ajax/Qu‑Dayadmin1@gmail.com`, {
         method: "POST",
         headers: { 
           "Content-Type": "application/json",
@@ -45,7 +45,7 @@ const ContactPage: React.FC<ContactPageProps> = ({ lang, content }) => {
         body: JSON.stringify({
           name: formData.name,
           email: formData.email,
-          _subject: formData.subject || "QuDay Connect Form Inquiry",
+          _subject: formData.subject || "Qu‑Day Connect Form Inquiry",
           message: formData.message
         })
       });
@@ -136,7 +136,7 @@ const ContactPage: React.FC<ContactPageProps> = ({ lang, content }) => {
                       </motion.div>
                     </div>
                     <h3 className="text-4xl font-display font-black text-content-main uppercase tracking-tighter">Transmission Secure</h3>
-                    <p className="text-green-500 text-lg uppercase tracking-widest font-bold">QuDay Team will get back to you shortly.</p>
+                    <p className="text-green-500 text-lg uppercase tracking-widest font-bold">Qu‑Day Team will get back to you shortly.</p>
                     <motion.div 
                       initial={{ width: 0 }}
                       animate={{ width: "100%" }}

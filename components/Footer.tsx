@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { LOGO_SVG } from '../constants';
 import { Language } from '../types';
-import QuDayLogo from './QuDayLogo';
+import QuDayLogo from './Qu-DayLogo';
 
 interface FooterProps {
   lang: Language;
@@ -251,7 +251,7 @@ const Footer: React.FC<FooterProps> = ({ lang, content, theme }) => {
                 isDark={theme === 'uv'} 
                 animated={true}
               />
-              <span className="font-black tracking-tight text-4xl text-content-main transition-colors" style={{ fontFamily: "'Playfair Display', serif" }}>QuDay</span>
+              <span className="font-black tracking-tight text-4xl text-content-main transition-colors" style={{ fontFamily: "'Playfair Display', serif" }}>Qu‑Day</span>
             </div>
             <p className="text-content-dim text-xl mb-12 leading-relaxed font-light">
               Deep-tech engineering company based in Jena. Pioneering physical-layer security through quantum entanglement distribution.

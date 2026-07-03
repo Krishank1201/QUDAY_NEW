@@ -1,4 +1,4 @@
-# QuDay - Enhanced Version with 3D Animations
+# Qu‑Day - Enhanced Version with 3D Animations
 
 ## 🎉 What's New in This Update
 
@@ -9,7 +9,7 @@ This enhanced version includes **professional 3D animations**, an **animated int
 ## ✨ **New Features Added**
 
 ### 1. **Animated Intro Screen**
-- ✅ Full-screen animated splash screen with QuDay logo
+- ✅ Full-screen animated splash screen with Qu‑Day logo
 - ✅ Smooth fade-out transition after 3.5 seconds
 - ✅ Floating logo animation with glowing effects
 - ✅ Animated progress loading bar
@@ -43,7 +43,7 @@ This enhanced version includes **professional 3D animations**, an **animated int
 - ✅ **IntroScreen** - Beautiful animated landing
 - ✅ **3D Scroll Hooks** - Reusable scroll effect logic
 - ✅ **Enhanced Styling** - Modern gradient and glass effects
-- ✅ **Logo Integration** - QuDay logo throughout the site
+- ✅ **Logo Integration** - Qu‑Day logo throughout the site
 
 ### 5. **Performance Optimizations**
 - ✅ GPU-accelerated animations using `will-change`
@@ -57,7 +57,7 @@ This enhanced version includes **professional 3D animations**, an **animated int
 ## 📁 **New Files Added**
 
 ```
-QuDay-Updated/
+Qu‑Day-Updated/
 ├── components/
 │   └── IntroScreen.tsx              # New animated intro screen
 ├── hooks/
@@ -73,7 +73,7 @@ QuDay-Updated/
 ## 🚀 **How to Use the Enhanced Version**
 
 ### Installation
-1. Extract the updated `QuDay-Updated.zip`
+1. Extract the updated `Qu‑Day-Updated.zip`
 2. Install dependencies:
    ```bash
    npm install
@@ -320,4 +320,4 @@ For questions or issues:
 
 ---
 
-**Enjoy your enhanced QuDay website with stunning 3D animations!** 🌟
+**Enjoy your enhanced Qu‑Day website with stunning 3D animations!** 🌟

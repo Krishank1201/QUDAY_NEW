@@ -25,8 +25,8 @@ const NEWSLETTERS = [
     id: 3, 
     title: 'European Quantum Ecosystem', 
     date: 'Aug 2026', 
-    about: 'QuDay partners with EU institutions to set upcoming communication standards.',
-    content: 'QuDay has officially joined the EuroQCI (European Quantum Communication Infrastructure) initiative as a primary hardware provider. This strategic partnership aims to standardize quantum cryptographic protocols across the continent, ensuring interoperability between different national networks. By aligning our BBM92 and RI-QKD implementations with the emerging European standards, we guarantee that our infrastructure will seamlessly integrate into the highly secure, pan-European network currently under development.'
+    about: 'Qu‑Day partners with EU institutions to set upcoming communication standards.',
+    content: 'Qu‑Day has officially joined the EuroQCI (European Quantum Communication Infrastructure) initiative as a primary hardware provider. This strategic partnership aims to standardize quantum cryptographic protocols across the continent, ensuring interoperability between different national networks. By aligning our BBM92 and RI-QKD implementations with the emerging European standards, we guarantee that our infrastructure will seamlessly integrate into the highly secure, pan-European network currently under development.'
   },
   { 
     id: 4, 
@@ -47,7 +47,7 @@ const NEWSLETTERS = [
     title: 'New CEO Announcement', 
     date: 'May 2026', 
     about: 'A special letter regarding new strategic direction and product expansions.',
-    content: 'We are proud to welcome Uday Chandrashekhara as the new CEO of QuDay. With his extensive background in both theoretical physics and enterprise scaling, Uday brings a bold new vision: bringing quantum cyber-sovereignty to the global market. Under his leadership, QuDay will rapidly expand its production capabilities and launch a new suite of orbital uplink systems designed for satellite integration. Read his full open letter on our commitment to physics-layer security.'
+    content: 'We are proud to welcome Uday Chandrashekhara as the new CEO of Qu‑Day. With his extensive background in both theoretical physics and enterprise scaling, Uday brings a bold new vision: bringing quantum cyber-sovereignty to the global market. Under his leadership, Qu‑Day will rapidly expand its production capabilities and launch a new suite of orbital uplink systems designed for satellite integration. Read his full open letter on our commitment to physics-layer security.'
   }
 ];
 
@@ -292,7 +292,7 @@ const PulsePage: React.FC<PulsePageProps> = ({ lang }) => {
                 <div className="mt-16 flex justify-end">
                   <div className="text-right">
                     <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-content-sub mb-1">Transmission Origin</p>
-                    <p className="text-sm font-black uppercase text-[var(--pulse-color)]">QuDay Intelligence Hub, Jena</p>
+                    <p className="text-sm font-black uppercase text-[var(--pulse-color)]">Qu‑Day Intelligence Hub, Jena</p>
                   </div>
                 </div>
               </div>

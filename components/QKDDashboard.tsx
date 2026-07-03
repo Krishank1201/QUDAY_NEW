@@ -311,7 +311,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
 
   const [stats, setStats] = useState({
     sync: 100,
-    qber: 1.39,
+    qber: 2.5,
     fidelity: 97.2,
     keyRate: 2000
   });
@@ -323,7 +323,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
       const newKeyRate = 1950 + Math.random() * 100;
       setStats(prev => ({
         sync: 99.5 + Math.random() * 0.5,
-        qber: 1.2 + Math.random() * 0.4,
+        qber: 2.5,
         fidelity: 96.5 + Math.random() * 1.5,
         keyRate: newKeyRate
       }));
@@ -416,7 +416,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
 
               {/* Title Section */}
               <div className="text-center mb-10">
-                <h1 className="text-sm font-black tracking-[0.4em] text-cyan-400 mb-2 uppercase">QuDay OPERATING PROTOCOL ACTIVE</h1>
+                <h1 className="text-sm font-black tracking-[0.4em] text-cyan-400 mb-2 uppercase">QU‑DAY OPERATING PROTOCOL ACTIVE</h1>
                 <p className="text-[8px] text-slate-500 tracking-widest uppercase mb-1">DEC_KEY_LEN: 256 || SYMMETRIC SHANDSHAKE CORE</p>
                 <div className="h-[2px] w-12 bg-cyan-500/30 mx-auto"></div>
               </div>
@@ -515,7 +515,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
               <p className="text-[9px] font-bold text-slate-600 uppercase tracking-widest">DEVELOPED BY</p>
               <div className="flex items-center gap-2 text-slate-400">
                 <iconify-icon icon="solar:q-circle-bold-duotone" width="16"></iconify-icon>
-                <h2 className="text-[10px] font-black text-slate-300 tracking-[0.2em]">QuDay</h2>
+                <h2 className="text-[10px] font-black text-slate-300 tracking-[0.2em]">Qu‑Day</h2>
               </div>
            </div>
         </div>
@@ -585,7 +585,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                 <div className="grid grid-cols-4 gap-8 flex-grow">
                    {[
                      { label: 'Sync Level', value: `${stats.sync.toFixed(1)}%`, percent: stats.sync, color: '#eab308' },
-                     { label: 'QBER', value: `${stats.qber.toFixed(2)}%`, percent: (stats.qber / 2) * 100, color: '#3b82f6' },
+                     { label: 'QBER', value: `${stats.qber.toFixed(2)}%`, percent: stats.qber, color: '#3b82f6' },
                      { label: 'Fidelity', value: `${stats.fidelity.toFixed(1)}%`, percent: stats.fidelity, color: '#d946ef' },
                      { label: 'Avg. Key Rate [bps]', value: `${(stats.keyRate / 1000).toFixed(2)}k`, percent: (stats.keyRate / 3000) * 100, color: '#10b981' }
                    ].map((gauge, i) => (
@@ -827,7 +827,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                    <div className="h-px w-20 bg-cyan-500/50 mx-auto mb-8 relative z-10"></div>
                    <p className="text-slate-400 font-mono text-xs tracking-widest uppercase leading-relaxed relative z-10">
                      System logs and diagnostic tools require Level 4 Authorization.<br/>
-                     Please connect your physical security key or contact your QuDay administrator.
+                     Please connect your physical security key or contact your Qu‑Day administrator.
                    </p>
                 </div>
               </motion.div>

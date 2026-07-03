@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import QuDayLogo from './QuDayLogo';
+import QuDayLogo from './Qu-DayLogo';
 
 interface IntroScreenProps {
   onComplete: () => void;
@@ -169,7 +169,7 @@ const IntroScreen: React.FC<IntroScreenProps> = ({ onComplete }) => {
                 className="text-6xl md:text-7xl font-black tracking-wider mb-4 bg-gradient-to-r from-cyan-300 via-blue-400 to-cyan-300 bg-clip-text text-transparent"
                 style={{ backgroundSize: '200% 200%' }}
               >
-                QuDay
+                Qu‑Day
               </motion.h1>
 
               {/* Subtitle with character-by-character reveal */}

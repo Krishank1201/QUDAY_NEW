@@ -47,7 +47,7 @@ const AboutPage: React.FC<AboutPageProps> = ({ lang, content, onBack }) => {
             className="text-center py-20 mb-8"
           >
             <span className="inline-block text-[10px] font-mono font-bold text-quantum-500 uppercase tracking-[0.35em] mb-4 px-4 py-1.5 rounded-full border border-quantum-500/20 bg-quantum-500/5">
-              About QuDay
+              About Qu‑Day
             </span>
             <h1 className="text-5xl md:text-7xl font-black tracking-tighter font-display text-content-main mt-4">
               Pioneering <span className="text-gradient-main">Quantum</span> Security

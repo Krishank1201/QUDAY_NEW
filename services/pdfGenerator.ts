@@ -66,7 +66,7 @@ export const generateProductPDF = (product: Product, lang: Language) => {
   doc.setTextColor(255, 255, 255);
   doc.setFont('Helvetica', 'bold');
   doc.setFontSize(20);
-  doc.text('QuDay', m + 15, m + 18);
+  doc.text('Qu‑Day', m + 15, m + 18);
   
   doc.setFont('Helvetica', 'normal');
   doc.setFontSize(8);
@@ -116,8 +116,8 @@ export const generateProductPDF = (product: Product, lang: Language) => {
   
   const descText = product.description || '';
   const itemSummary = isEn
-    ? `This document outlines the calibrated performance benchmarks, architectural characteristics, and structural specifications of the QuDay ${product.name} system.`
-    : `Dieses Dokument beschreibt die kalibrierten Leistungsmerkmale, architektonischen Eigenschaften und strukturellen Spezifikationen des QuDay ${product.name}-Systems.`;
+    ? `This document outlines the calibrated performance benchmarks, architectural characteristics, and structural specifications of the Qu‑Day ${product.name} system.`
+    : `Dieses Dokument beschreibt die kalibrierten Leistungsmerkmale, architektonischen Eigenschaften und strukturellen Spezifikationen des Qu‑Day ${product.name}-Systems.`;
 
   const splitDesc = doc.splitTextToSize(`${descText} ${itemSummary}`, pageWidth - 2 * m - 24);
   doc.text(splitDesc, m + 12, currentY);
@@ -280,10 +280,10 @@ export const generateProductPDF = (product: Product, lang: Language) => {
   doc.setFont('Helvetica', 'bold');
   doc.setFontSize(7);
   const footerLabel = isEn 
-    ? 'CONFIDENTIAL // OFFICIAL QuDay QUANTUM TECH DATA SHEET. PEER-REVIEWED OPTICAL SYSTEMS JENA.'
-    : 'VERTRAULICH // OFFIZIELLES QuDay SPEZIFIKATIONSBLATT. PEER-REVIEWED OPTIK-SYSTEME JENA.';
+    ? 'CONFIDENTIAL // OFFICIAL QU‑DAY QUANTUM TECH DATA SHEET. PEER-REVIEWED OPTICAL SYSTEMS JENA.'
+    : 'VERTRAULICH // OFFIZIELLES QU‑DAY SPEZIFIKATIONSBLATT. PEER-REVIEWED OPTIK-SYSTEME JENA.';
   doc.text(footerLabel, m + 12, pageHeight - m - 9);
 
   // Download Action
-  doc.save(`QuDay_Technical_Specs_${product.name.replace(/\s+/g, '_')}_${lang}.pdf`);
+  doc.save(`Qu‑Day_Technical_Specs_${product.name.replace(/\s+/g, '_')}_${lang}.pdf`);
 };

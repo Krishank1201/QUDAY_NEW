@@ -46,7 +46,7 @@ const SystemHUD: React.FC = () => {
   const [metrics, setMetrics] = useState({
     fidelity: 95.00,
     keyRate: 95.0,
-    qber: 0.03
+    qber: 2.5
   });
 
   useEffect(() => {
@@ -54,7 +54,7 @@ const SystemHUD: React.FC = () => {
       setMetrics(prev => ({
         fidelity: 94.95 + Math.random() * 0.1,
         keyRate: 90.0 + Math.random() * 10.0,
-        qber: 0.025 + Math.random() * 0.01
+        qber: 2.5
       }));
     }, 2500);
     return () => clearInterval(interval);
@@ -152,12 +152,12 @@ const SystemHUD: React.FC = () => {
                   </div>
                   <span className="text-[10px] font-black uppercase tracking-[0.2em] text-orange-500/80">QBER</span>
                 </div>
-                <span className="text-xl font-mono font-bold text-content-main tabular-nums drop-shadow-[0_0_10px_rgba(249,115,22,0.4)] group-hover:text-orange-500 transition-colors">{metrics.qber.toFixed(3)}</span>
+                <span className="text-xl font-mono font-bold text-content-main tabular-nums drop-shadow-[0_0_10px_rgba(249,115,22,0.4)] group-hover:text-orange-500 transition-colors">{metrics.qber.toFixed(1)}%</span>
               </div>
               <div className="h-2 w-full bg-surface-panel/80 rounded-full overflow-hidden border border-surface-border/50 relative z-10">
                 <motion.div 
                   initial={{ width: 0 }}
-                  animate={{ width: `${metrics.qber * 100}%` }}
+                  animate={{ width: `${metrics.qber}%` }}
                   className="h-full bg-gradient-to-r from-orange-600 to-orange-400 shadow-[0_0_12px_rgba(249,115,22,0.8)] relative"
                 >
                    <div className="absolute right-0 top-0 bottom-0 w-2 bg-white blur-[2px] opacity-70"></div>

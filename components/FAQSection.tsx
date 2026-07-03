@@ -19,7 +19,7 @@ const FAQSection: React.FC<FAQSectionProps> = ({ lang }) => {
       a: lang === Language.EN ? 'The "Harvest Now, Decrypt Later" threat is real. Adversaries are storing encrypted data today to decrypt it once quantum computers become powerful enough. The NIST 2024 deadline emphasizes the urgency to transition to quantum-safe methods immediately.' : 'Die Bedrohung "Harvest Now, Decrypt Later" ist real. Gegner speichern heute verschlüsselte Daten, um sie zu entschlüsseln, sobald Quantencomputer leistungsfähig genug sind.' 
     },
     { 
-      q: lang === Language.EN ? 'Does QuDay hardware integrate with existing fiber?' : 'Lässt sich die QuDay-Hardware in bestehende Glasfasern integrieren?', 
+      q: lang === Language.EN ? 'Does Qu‑Day hardware integrate with existing fiber?' : 'Lässt sich die Qu‑Day-Hardware in bestehende Glasfasern integrieren?', 
       a: lang === Language.EN ? 'Yes. Our systems are designed to operate over standard telecom dark fiber (C-band/O-band) without requiring a complete overhaul of your existing physical infrastructure.' : 'Ja. Unsere Systeme sind für den Betrieb über Standard-Telekommunikations-Dark-Fiber ausgelegt.' 
     },
     { 
@@ -27,11 +27,11 @@ const FAQSection: React.FC<FAQSectionProps> = ({ lang }) => {
       a: lang === Language.EN ? 'Our terrestrial fiber systems comfortably operate at 80-120km point-to-point depending on fiber attenuation. For longer distances, we use trusted nodes or our upcoming satellite uplink (Space-QKD) solutions.' : 'Unsere terrestrischen Glasfasersysteme arbeiten bequem bei 80-120 km Punkt-zu-Punkt.' 
     },
     { 
-      q: lang === Language.EN ? 'Which protocols does QuDay support?' : 'Welche Protokolle unterstützt QuDay?', 
+      q: lang === Language.EN ? 'Which protocols does Qu‑Day support?' : 'Welche Protokolle unterstützt Qu‑Day?', 
       a: lang === Language.EN ? 'We natively support entanglement-based protocols like BBM92 and E91, as well as prepare-and-measure protocols like BB84 and Reference-Independent QKD (RI-QKD).' : 'Wir unterstützen nativ verschränkungsbasierte Protokolle wie BBM92 und E91.' 
     },
     { 
-      q: lang === Language.EN ? 'Is QuDay compliant with government standards?' : 'Ist QuDay konform mit Regierungsstandards?', 
+      q: lang === Language.EN ? 'Is Qu‑Day compliant with government standards?' : 'Ist Qu‑Day konform mit Regierungsstandards?', 
       a: lang === Language.EN ? 'Yes, our systems are built towards EuroQCI standards, FIPS 140-3 compliance for cryptographic modules, and we operate an ISO 27001 certified development environment.' : 'Ja, unsere Systeme sind nach EuroQCI-Standards und FIPS 140-3 gebaut.' 
     },
     { 
@@ -40,7 +40,7 @@ const FAQSection: React.FC<FAQSectionProps> = ({ lang }) => {
     },
     { 
       q: lang === Language.EN ? 'Do you offer software visualization?' : 'Bieten Sie Software-Visualisierung an?', 
-      a: lang === Language.EN ? 'Absolutely. Our Software Suite provides real-time dashboards for Qubit Visualization, Flux Rate Analytics, and Entanglement Fidelity monitoring.' : 'Absolut. Unsere Software Suite bietet Echtzeit-Dashboards.' 
+      a: lang === Language.EN ? 'Absolutely. Our Software Suite provides real-time dashboards for Qubit Visualization and Entanglement Fidelity monitoring.' : 'Absolut. Unsere Software Suite bietet Echtzeit-Dashboards.' 
     },
     { 
       q: lang === Language.EN ? 'How long does a typical deployment take?' : 'Wie lange dauert ein typischer Einsatz?', 

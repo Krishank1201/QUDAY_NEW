@@ -37,8 +37,8 @@ export const getLocalizedContent = (lang: Language) => ({
     overline: lang === Language.EN ? 'Jena • Germany • Physics-Layer Security' : 'Jena • Deutschland • Physische Sicherheit',
     title: lang === Language.EN ? 'Quantum Cyber-Sovereignty' : 'Quanten-Souveränität',
     desc: lang === Language.EN 
-      ? "The quantum threat is real. With the NIST 2024 deadline fast approaching, relying on mathematical encryption is no longer enough. We implement the fundamental laws of quantum optics to eliminate algorithmic risks, providing the hardware for the next era of global communication security."
-      : "Die Quantenbedrohung ist real. Mit der näher rückenden NIST-Frist 2024 reicht mathematische Verschlüsselung nicht mehr aus. Wir implementieren die fundamentalen Gesetze der Quantenoptik, um algorithmische Risiken zu eliminieren und liefern die Hardware für die nächste Ära globaler Kommunikationssicherheit.",
+      ? "We implement the fundamental laws of quantum optics to eliminate algorithmic risks, providing the hardware for the next era of global communication security."
+      : "Wir implementieren die fundamentalen Gesetze der Quantenoptik, um algorithmische Risiken zu eliminieren und liefern die Hardware für die nächste Ära globaler Kommunikationssicherheit.",
     cta: lang === Language.EN ? 'Explore Systems' : 'Systeme entdecken',
   },
   ticker: [
@@ -47,7 +47,7 @@ export const getLocalizedContent = (lang: Language) => ({
     "// NODE: JENA_HUB_01",
     "// PROTOCOL: BBM92 | BB84 | E91 | RI-QKD",
     "// SECURED KEY RATE: 95.0 Mb/s",
-    "// QBER: 0.03%",
+    "// QBER: 3.0%",
     "// ORIGIN: JENA_GER"
   ],
   services: [
@@ -58,7 +58,6 @@ export const getLocalizedContent = (lang: Language) => ({
       items: [
         lang === Language.EN ? 'Qubit visualization' : 'Qubit Visualisierung',
         lang === Language.EN ? 'Entanglement monitoring' : 'Verschränkungs-Monitoring',
-        lang === Language.EN ? 'Flux rate analytics' : 'Flux-Raten Analytik',
         lang === Language.EN ? 'Error correction' : 'Fehlerkorrektur',
         lang === Language.EN ? 'Custom software development' : 'Eigene Softwareentwicklung'
       ]
@@ -135,7 +134,6 @@ export const getLocalizedContent = (lang: Language) => ({
     capabilities: [
         { title: 'Qubit Visualization', desc: lang === Language.EN ? 'State tomography & density matrix plots.' : 'Zustandstomographie & Dichtematrix-Plots.' },
         { title: 'Entanglement Monitoring', desc: lang === Language.EN ? 'Real-time fidelity tracking & Bell verification.' : 'Echtzeit-Fidelitätsverfolgung & Bell-Verifikation.' },
-        { title: 'Flux Rate Analytics', desc: lang === Language.EN ? 'Detection histograms & timing jitter analysis.' : 'Detektionshistogramme & Timing-Jitter-Analyse.' },
         { title: 'Post-Analysis Suite', desc: lang === Language.EN ? 'Error correction decoding & privacy amplification.' : 'Fehlerkorrektur-Decodierung & Privacy Amplification.' }
     ]
   },
@@ -236,10 +234,10 @@ export const getLocalizedContent = (lang: Language) => ({
     }
   ] as JourneyMilestone[],
   about: {
-    title: lang === Language.EN ? 'QuDay Team' : 'QuDay Team',
+    title: lang === Language.EN ? 'Qu‑Day Team' : 'Qu‑Day Team',
     vision: lang === Language.EN 
-      ? "Born in Jena's Optics Valley, QuDay transforms sub-nanosecond photon distribution into a globally scalable security standard."
-      : "Geboren im Jenaer Optics Valley, verwandelt QuDay die Photonenverteilung in einen weltweit skalierbaren Sicherheitsstandard.",
+      ? "Born in Jena's Optics Valley, Qu‑Day transforms sub-nanosecond photon distribution into a globally scalable security standard."
+      : "Geboren im Jenaer Optics Valley, verwandelt Qu‑Day die Photonenverteilung in einen weltweit skalierbaren Sicherheitsstandard.",
     values: [
       { title: lang === Language.EN ? 'Sovereignty' : 'Souveränität', desc: 'Independent European-made IP.' },
       { title: lang === Language.EN ? 'Integrity' : 'Integrität', desc: 'Physical-layer verification.' },
@@ -300,7 +298,7 @@ export const getLocalizedContent = (lang: Language) => ({
     }
   },
   footer: {
-    rights: '© 2025 QuDay QUANTUM TECHNOLOGIES GMBH. JENA, GERMANY.',
+    rights: '© 2025 QU‑DAY QUANTUM TECHNOLOGIES GMBH. JENA, GERMANY.',
     newsletter: 'Quantum Pulse',
     success: 'Securely Subscribed.'
   }
