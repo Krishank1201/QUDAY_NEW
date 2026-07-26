@@ -1,5 +1,5 @@
 import React from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Language } from '../types';
 
 interface PulsePageProps {
@@ -50,8 +50,6 @@ const NEWSLETTERS = [
     content: 'We are proud to welcome Uday Chandrashekhara as the new CEO of Qu‑Day. With his extensive background in both theoretical physics and enterprise scaling, Uday brings a bold new vision: bringing quantum cyber-sovereignty to the global market. Under his leadership, Qu‑Day will rapidly expand its production capabilities and launch a new suite of orbital uplink systems designed for satellite integration. Read his full open letter on our commitment to physics-layer security.'
   }
 ];
-
-import { AnimatePresence } from 'framer-motion';
 
 const PulsePage: React.FC<PulsePageProps> = ({ lang }) => {
   const canvasRef = React.useRef<HTMLCanvasElement>(null);

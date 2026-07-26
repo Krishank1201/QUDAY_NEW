@@ -1,13 +1,15 @@
 import { GoogleGenAI } from "@google/genai";
 
-// Use the API key directly from process.env as per guidelines
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-
 export const askQuantumAssistant = async (prompt: string) => {
   try {
-    // Fix: Using 'gemini-3.1-pro-preview' as this assistant handles complex STEM and technical reasoning tasks.
+    const apiKey = (process.env.GEMINI_API_KEY || (process.env as any).API_KEY || "").trim();
+    if (!apiKey) {
+      return "The Quantum AI Consultant requires a valid API key (GEMINI_API_KEY). Please configure it in your environment to enable real-time AI responses.";
+    }
+
+    const ai = new GoogleGenAI({ apiKey });
     const response = await ai.models.generateContent({
-      model: 'gemini-3.1-pro-preview',
+      model: 'gemini-2.5-flash',
       contents: prompt,
       config: {
         systemInstruction: `You are the Qu‑Day Quantum Assistant. Qu‑Day is a German company based in Jena (founded 2025) specializing in quantum technology.

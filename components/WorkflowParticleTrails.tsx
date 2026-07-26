@@ -268,13 +268,23 @@ export const WorkflowParticleTrails: React.FC<WorkflowParticleTrailsProps> = ({ 
       pSizeAttr.needsUpdate = true;
 
       renderer.render(scene, camera);
-      animationFrameId = requestAnimationFrame(animate);
+      if (!document.hidden) {
+        animationFrameId = requestAnimationFrame(animate);
+      }
     };
+
+    const handleVisibilityChange = () => {
+      if (!document.hidden) {
+        animationFrameId = requestAnimationFrame(animate);
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     animate();
 
     return () => {
       cancelAnimationFrame(animationFrameId);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       container.removeEventListener('mouseenter', handleMouseEnter);
       container.removeEventListener('mouseleave', handleMouseLeave);
       resizeObserver.disconnect();
@@ -298,4 +308,4 @@ export const WorkflowParticleTrails: React.FC<WorkflowParticleTrailsProps> = ({ 
   );
 };
 
-export default WorkflowParticleTrails;
+export default React.memo(WorkflowParticleTrails);

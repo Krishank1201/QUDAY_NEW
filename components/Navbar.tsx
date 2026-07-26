@@ -21,6 +21,7 @@ const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const isDarkMode = theme === 'uv';
 
   useEffect(() => {
@@ -47,7 +48,10 @@ const Navbar: React.FC<NavbarProps> = ({
         {/* Dynamic Logo */}
         <motion.div 
           className="flex items-center gap-3 cursor-pointer group"
-          onClick={() => onNavigate('home')}
+          onClick={() => {
+            setIsMobileMenuOpen(false);
+            onNavigate('home');
+          }}
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
         >
@@ -62,7 +66,7 @@ const Navbar: React.FC<NavbarProps> = ({
           </div>
         </motion.div>
 
-        {/* Nav Items */}
+        {/* Desktop Nav Items */}
         <div className="hidden lg:flex items-center gap-1 bg-surface-panel/15 backdrop-blur-md p-1 rounded-full border border-surface-border/30 relative z-[50001]">
           {menu.map((item) => (
             <div 
@@ -121,7 +125,7 @@ const Navbar: React.FC<NavbarProps> = ({
           ))}
         </div>
 
-        {/* Actions */}
+        {/* Actions & Mobile Toggle */}
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2.5 p-1 bg-surface-panel/15 rounded-full border border-surface-border/30 backdrop-blur-md">
             <button 
@@ -139,7 +143,7 @@ const Navbar: React.FC<NavbarProps> = ({
             </button>
             <div className="w-[1px] h-4 bg-surface-border/40"></div>
             
-            {/* Elegant slider language toggle switcher */}
+            {/* Language toggle switcher */}
             <div className="h-9 flex items-center bg-surface-base/40 p-0.5 rounded-full border border-surface-border/40 relative overflow-hidden select-none w-[88px]">
               <div 
                 className="absolute top-0.5 bottom-0.5 rounded-full bg-quantum-500/15 border border-quantum-500/40 transition-all duration-300 shadow-[0_0_8px_rgba(168,85,247,0.12)] theme-ir:shadow-[0_0_8px_rgba(239,68,68,0.12)]"
@@ -166,8 +170,67 @@ const Navbar: React.FC<NavbarProps> = ({
               </button>
             </div>
           </div>
+
+          {/* Mobile Hamburger Toggle Button */}
+          <button 
+            onClick={() => setIsMobileMenuOpen(prev => !prev)}
+            className="lg:hidden w-10 h-10 flex items-center justify-center rounded-full bg-surface-panel/30 border border-surface-border text-content-main hover:text-quantum-500 transition-all cursor-pointer"
+            aria-label="Toggle Navigation Menu"
+          >
+            <iconify-icon icon={isMobileMenuOpen ? 'solar:close-circle-linear' : 'solar:hamburger-menu-linear'} width="22"></iconify-icon>
+          </button>
         </div>
       </div>
+
+      {/* Mobile Navigation Drawer */}
+      <AnimatePresence>
+        {isMobileMenuOpen && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.35, ease: "easeInOut" }}
+            className="lg:hidden overflow-hidden bg-surface-base/95 backdrop-blur-2xl border-b border-surface-border shadow-2xl"
+          >
+            <div className="max-w-7xl mx-auto px-6 py-6 space-y-3">
+              {menu.map((item) => (
+                <div key={item.id}>
+                  <button
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                      onNavigate(item.id);
+                    }}
+                    className={`w-full text-left px-5 py-3.5 rounded-2xl text-xs font-black uppercase tracking-widest transition-all cursor-pointer flex items-center justify-between ${
+                      currentPage === item.id 
+                        ? 'bg-quantum-500/15 text-quantum-500 border border-quantum-500/30' 
+                        : 'text-content-main hover:bg-surface-panel/20'
+                    }`}
+                  >
+                    <span>{item.label}</span>
+                    {currentPage === item.id && <span className="w-2 h-2 rounded-full bg-quantum-500 animate-pulse" />}
+                  </button>
+                  {item.hasDropdown && (
+                    <div className="pl-6 pt-2 space-y-2 border-l border-quantum-500/20 ml-5 my-2">
+                      {serviceItems.map((service) => (
+                        <button
+                          key={service.id}
+                          onClick={() => {
+                            setIsMobileMenuOpen(false);
+                            onNavigate(service.id);
+                          }}
+                          className="w-full text-left py-2 px-3 text-[11px] font-semibold text-content-dim hover:text-quantum-500 transition-colors block"
+                        >
+                          → {service.title}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </nav>
   );
 };

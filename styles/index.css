@@ -4,17 +4,18 @@
    ============================================================ */
 @import './3d-animations.css';
 @import './advanced-3d.css';
-
 /* ============================================================
    DESIGN TOKENS — THEME VARIABLES
    ============================================================ */
 :root {
-    --surface-base: #f8fafc;
-    --surface-panel: rgba(255, 255, 255, 0.85);
-    --surface-border: rgba(249, 115, 22, 0.25);
+    /* Morning Laboratory — Light Mode defaults */
+    --surface-base: #faf9f6;
+    --surface-panel: rgba(255, 255, 255, 0.88);
+    --surface-border: rgba(249, 115, 22, 0.18);
     --content-main: #0f172a;
-    --content-dim: #475569;
+    --content-dim: #334155;
     --content-sub: #64748b;
+    /* Quantum Orange palette */
     --q-50: #fff7ed;
     --q-100: #ffedd5;
     --q-200: #fed7aa;
@@ -27,10 +28,12 @@
     --q-900: #7c2d12;
     --accent: #f97316;
     --accent-rgb: 249, 115, 22;
-    --cursor-glow: rgba(249, 115, 22, 0.45);
-    --secondary-accent: #fbbf24;
+    --cursor-glow: rgba(249, 115, 22, 0.35);
+    --secondary-accent: #f59e0b;
     --pulse-color: #f97316;
 }
+
+
 
 /* ============================================================
    SMOOTH SCROLL + FONT RENDERING
@@ -364,18 +367,27 @@ body::before {
    THEME — IR (Light Orange) & UV (Dark Purple)
    ============================================================ */
 .theme-ir {
-    --surface-base: #f8fafc;
-    --surface-panel: rgba(255, 255, 255, 0.85);
-    --surface-border: rgba(249, 115, 22, 0.25);
+    --surface-base: #faf9f6;
+    --surface-panel: rgba(255, 255, 255, 0.88);
+    --surface-border: rgba(249, 115, 22, 0.20);
     --content-main: #0f172a;
-    --content-dim: #475569;
+    --content-dim: #334155;
     --content-sub: #64748b;
+    --q-50: #fff7ed;
+    --q-100: #ffedd5;
+    --q-200: #fed7aa;
+    --q-300: #fdba74;
+    --q-400: #fb923c;
     --q-500: #f97316;
     --q-600: #ea580c;
+    --q-700: #c2410c;
+    --q-800: #9a3412;
+    --q-900: #7c2d12;
     --accent: #f97316;
     --accent-rgb: 249, 115, 22;
     --cursor-glow: rgba(249, 115, 22, 0.45);
     --secondary-accent: #fbbf24;
+    --pulse-color: #f97316;
     background-image:
         radial-gradient(at 0% 0%, rgba(249, 115, 22, 0.08) 0px, transparent 45%),
         radial-gradient(at 100% 0%, rgba(251, 191, 36, 0.06) 0px, transparent 45%),
@@ -384,6 +396,7 @@ body::before {
     background-attachment: fixed;
 }
 
+
 .theme-uv {
     --surface-base: #030712;
     --surface-panel: rgba(11, 16, 30, 0.82);
@@ -391,12 +404,21 @@ body::before {
     --content-main: #ffffff;
     --content-dim: #cbd5e1;
     --content-sub: #64748b;
+    --q-50: #faf5ff;
+    --q-100: #f3e8ff;
+    --q-200: #e9d5ff;
+    --q-300: #d8b4fe;
+    --q-400: #c084fc;
     --q-500: #a855f7;
     --q-600: #9333ea;
+    --q-700: #7c3aed;
+    --q-800: #6d28d9;
+    --q-900: #5b21b6;
     --accent: #a855f7;
     --accent-rgb: 168, 85, 247;
     --cursor-glow: rgba(168, 85, 247, 0.4);
     --secondary-accent: #ef4444;
+    --pulse-color: #a855f7;
     background-image:
         radial-gradient(at 0% 0%, rgba(168, 85, 247, 0.12) 0px, transparent 40%),
         radial-gradient(at 100% 0%, rgba(6, 182, 212, 0.08) 0px, transparent 40%),
@@ -669,3 +691,73 @@ nav button:hover { text-shadow: 0 0 20px var(--accent); }
     background-color: rgba(249, 115, 22, 0.15);
     color: #0f172a;
 }
+
+/* ============================================================
+   QUANTUM LAB — KEYFRAME ANIMATIONS
+   ============================================================ */
+
+/* Boot screen scanner sweep */
+@keyframes bootScan {
+    0%   { transform: translateY(0); opacity: 0.9; }
+    95%  { opacity: 0.85; }
+    100% { transform: translateY(100vh); opacity: 0; }
+}
+
+/* Generic quantum pulse ring */
+@keyframes quantum-pulse-ring {
+    0%   { transform: scale(0.85); opacity: 0.6; }
+    50%  { transform: scale(1.15); opacity: 0.2; }
+    100% { transform: scale(0.85); opacity: 0.6; }
+}
+.quantum-pulse-ring { animation: quantum-pulse-ring 2.5s ease-in-out infinite; }
+
+/* Spin slow utility */
+@keyframes spin-slow {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+}
+.animate-spin-slow { animation: spin-slow 15s linear infinite; }
+
+/* Hologram flicker for boot screen log box */
+@keyframes hologram-flicker {
+    0%,95%,100% { opacity: 1; }
+    96%          { opacity: 0.7; }
+    97%          { opacity: 0.9; }
+    98%          { opacity: 0.65; }
+}
+.hologram-flicker { animation: hologram-flicker 6s ease-in-out infinite; }
+
+/* Scanning line for oscilloscope effect */
+@keyframes scan-line {
+    0%   { top: 0; }
+    100% { top: 100%; }
+}
+
+/* Quantum entanglement glow pulse */
+@keyframes entangle-glow {
+    0%, 100% { box-shadow: 0 0 8px rgba(168,85,247,0.3), 0 0 20px rgba(168,85,247,0.1); }
+    50%       { box-shadow: 0 0 18px rgba(168,85,247,0.6), 0 0 40px rgba(168,85,247,0.25); }
+}
+.entangle-glow { animation: entangle-glow 2.4s ease-in-out infinite; }
+
+/* Photon travel along a path */
+@keyframes photon-travel {
+    0%   { transform: translateX(-100%); opacity: 0; }
+    10%  { opacity: 1; }
+    90%  { opacity: 1; }
+    100% { transform: translateX(100%); opacity: 0; }
+}
+
+/* GPU Hardware Acceleration for smooth 60 FPS transitions */
+.spotlight-card,
+.glass-panel,
+.journey-card,
+.quantum-btn,
+#cursor-outline,
+#cursor-dot,
+canvas,
+svg {
+    will-change: transform, opacity;
+    transform: translateZ(0);
+}
+

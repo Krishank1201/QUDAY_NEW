@@ -17,6 +17,7 @@ import AboutPage from './components/AboutPage';
 import ComplianceBadges from './components/ComplianceBadges';
 import FAQSection from './components/FAQSection';
 import HowItWorks from './components/HowItWorks';
+import ErrorBoundary from './components/ErrorBoundary';
 
 import { Language, Product, JourneyMilestone } from './types';
 import { getLocalizedContent } from './constants';
@@ -285,18 +286,6 @@ const App: React.FC = () => {
   const content = useMemo(() => getLocalizedContent(lang), [lang]);
 
   useEffect(() => {
-    if (view === 'qkd-dashboard') {
-      if (!preDashboardTheme) setPreDashboardTheme(theme);
-      if (theme !== 'uv') setTheme('uv');
-    } else {
-      if (preDashboardTheme) {
-        setTheme(preDashboardTheme);
-        setPreDashboardTheme(null);
-      }
-    }
-  }, [view, theme, preDashboardTheme]);
-
-  useEffect(() => {
     if (theme === 'ir') {
       document.documentElement.classList.add('theme-ir');
       document.documentElement.classList.remove('theme-uv', 'dark');
@@ -391,20 +380,21 @@ const App: React.FC = () => {
       />
 
       <main className="flex-grow relative z-10">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={view}
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -15 }}
-            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-          >
-            {view === 'consultancy' && <ConsultancyPage lang={lang} content={content.consultancyPage} onBack={() => setView('home')} onNavigate={handleNavigate} />}
-        {view === 'software' && <SoftwarePage lang={lang} content={content.softwarePage} onBack={() => setView('home')} onLaunchDashboard={() => handleNavigate('qkd-dashboard')} />}
-        {view === 'hardware' && <HardwarePage lang={lang} content={content.hardwarePage} protocols={content.protocols} products={content.products.items} onBack={() => setView('home')} onProductSelect={setSelectedProduct} theme={theme} />}
-        {view === 'qkd-dashboard' && <QKDDashboard lang={lang} onBack={() => { window.scrollTo(0, 0); setView('software'); }} theme={theme} toggleTheme={toggleTheme} />}
-        {view === 'pulse' && <PulsePage lang={lang} />}
-        {view === 'about' && <AboutPage lang={lang} content={content} onBack={() => setView('home')} />}
+        <ErrorBoundary title="Page Rendering Alert" onReset={() => setView('home')}>
+          <AnimatePresence mode="popLayout">
+            <motion.div
+              key={view}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+            >
+              {view === 'consultancy' && <ConsultancyPage lang={lang} content={content.consultancyPage} onBack={() => setView('home')} onNavigate={handleNavigate} />}
+              {view === 'software' && <SoftwarePage lang={lang} content={content.softwarePage} onBack={() => setView('home')} onLaunchDashboard={() => handleNavigate('qkd-dashboard')} />}
+              {view === 'hardware' && <HardwarePage lang={lang} content={content.hardwarePage} protocols={content.protocols} products={content.products.items} onBack={() => setView('home')} onProductSelect={setSelectedProduct} theme={theme} />}
+              {view === 'qkd-dashboard' && <QKDDashboard lang={lang} onBack={() => handleNavigate('home')} theme={theme} toggleTheme={toggleTheme} />}
+              {view === 'pulse' && <PulsePage lang={lang} />}
+              {view === 'about' && <AboutPage lang={lang} content={content} onBack={() => setView('home')} />}
 
         {view === 'home' && (
           <>
@@ -415,9 +405,10 @@ const App: React.FC = () => {
                     <div className="flex flex-wrap gap-4 mb-8">
                       <motion.div 
                         initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
-                        className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-quantum-400/20 bg-quantum-400/5 backdrop-blur-md"
+                        className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-quantum-400/25 bg-quantum-400/5 backdrop-blur-md"
                       >
-                        <span className="text-[9px] font-mono font-bold text-quantum-600 uppercase tracking-widest">ENTANGLEMENT FIDELITY: 95.00%</span>
+                        <span className="w-1.5 h-1.5 rounded-full bg-quantum-500 animate-pulse shadow-[0_0_8px_rgba(249,115,22,0.6)] theme-uv:shadow-[0_0_8px_rgba(168,85,247,0.6)]" />
+                        <span className="text-[9px] font-mono font-bold text-quantum-600 uppercase tracking-widest">Quantum Entanglement Distribution • Active</span>
                       </motion.div>
                     </div>
                     
@@ -593,14 +584,16 @@ const App: React.FC = () => {
         )}
           </motion.div>
         </AnimatePresence>
+        </ErrorBoundary>
       </main>
 
       <Footer lang={lang} content={content.footer} theme={theme} />
       
       <AnimatePresence>
         {isSearchOpen && <SearchOverlay isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} lang={lang} onNavigate={handleNavigate} />}
-        {selectedProduct && <ProductDetailsModal product={selectedProduct} onClose={() => setSelectedProduct(null)} lang={lang} />}
+        {selectedProduct && <ProductDetailsModal product={selectedProduct} onClose={() => setSelectedProduct(null)} lang={lang} onNavigate={handleNavigate} />}
       </AnimatePresence>
+      <QuantumAssistant />
       </div>
     </>
   );

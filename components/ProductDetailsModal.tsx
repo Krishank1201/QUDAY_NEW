@@ -8,9 +8,10 @@ interface ProductDetailsModalProps {
   product: Product;
   onClose: () => void;
   lang: Language;
+  onNavigate?: (page: string) => void;
 }
 
-const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({ product, onClose, lang }) => {
+const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({ product, onClose, lang, onNavigate }) => {
   return (
     <div className="fixed inset-0 z-[1100] flex items-center justify-center p-4">
       <motion.div 
@@ -125,7 +126,13 @@ const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({ product, onCl
                 <iconify-icon icon="solar:document-download-linear" width="18"></iconify-icon>
                 <span>{lang === Language.EN ? 'Download Specifications PDF' : 'Spezifikationen PDF'}</span>
               </button>
-              <button className="px-10 py-4 bg-cyan-500 text-black font-black uppercase tracking-[0.3em] text-xs rounded-full hover:bg-white transition-colors interactive shadow-[0_0_30px_rgba(6,182,212,0.4)] cursor-pointer">
+              <button 
+                onClick={() => {
+                  onClose();
+                  if (onNavigate) onNavigate('contact');
+                }}
+                className="px-10 py-4 bg-cyan-500 text-black font-black uppercase tracking-[0.3em] text-xs rounded-full hover:bg-white transition-colors interactive shadow-[0_0_30px_rgba(6,182,212,0.4)] cursor-pointer"
+              >
                   Request Quote
               </button>
             </div>

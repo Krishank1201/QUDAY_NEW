@@ -170,6 +170,12 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme }) => {
 
     // Main rendering clock loop
     const render = () => {
+      // Pause drawing computations when the tab is in the background
+      if (document.hidden) {
+        animationFrameId = requestAnimationFrame(render);
+        return;
+      }
+
       // Dynamic colors based on active theme
       const isUV = theme === 'uv';
       const pColor = isUV ? '168, 85, 247' : '249, 115, 22'; // Purple vs Orange
@@ -614,8 +620,17 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme }) => {
         ctx.fillRect(0, 0, width, height);
       }
 
-      animationFrameId = requestAnimationFrame(render);
+      if (!document.hidden) {
+        animationFrameId = requestAnimationFrame(render);
+      }
     };
+
+    const handleVisibilityChange = () => {
+      if (!document.hidden) {
+        animationFrameId = requestAnimationFrame(render);
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     render();
 
@@ -626,6 +641,7 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme }) => {
       document.removeEventListener('mouseleave', handleMouseLeave);
       window.removeEventListener('mousedown', handleMouseDown, true);
       window.removeEventListener('quantum-disturbance', handleDisturbance);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       cancelAnimationFrame(animationFrameId);
     };
   }, [theme]);
@@ -639,4 +655,4 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme }) => {
   );
 };
 
-export default QuantumBackground;
+export default React.memo(QuantumBackground);

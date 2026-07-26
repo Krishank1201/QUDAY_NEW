@@ -159,6 +159,9 @@
                 };
             }
 
+            let activeCard = null;
+            let activeCardRect = null;
+
             /* ── Mouse move ── */
             document.addEventListener('mousemove', (e) => {
                 mouseX = e.clientX;
@@ -176,28 +179,24 @@
                 posBuffer[posIndex] = { x: mouseX, y: mouseY };
                 posIndex = (posIndex + 1) % TRAIL_BUFFER;
 
-                /* Spotlight effect on hovered cards */
+                /* Spotlight hover card detection */
                 try {
-                    const cards = document.querySelectorAll('.spotlight-card');
-                    cards.forEach(card => {
-                        const rect = card.getBoundingClientRect();
-                        const cx = rect.left + rect.width / 2;
-                        const cy = rect.top + rect.height / 2;
-                        const dx = mouseX - cx, dy = mouseY - cy;
-                        const dist = Math.hypot(dx, dy);
-                        if (dist < 320) {
-                            const f = 1 - dist / 320;
-                            const tx = (dx / rect.width) * 3.5 * f;
-                            const ty = (dy / rect.height) * 3.5 * f;
-                            const sx = (dx / rect.width) * 4 * f;
-                            const sy = (dy / rect.height) * 4 * f;
-                            card.style.transform = `translate3d(${sx}px,${sy}px,0) rotateX(${-ty}deg) rotateY(${tx}deg)`;
-                            card.style.setProperty('--spotlight-x', (mouseX - rect.left) + 'px');
-                            card.style.setProperty('--spotlight-y', (mouseY - rect.top) + 'px');
-                        } else {
-                            card.style.transform = '';
+                    const card = e.target.closest('.spotlight-card');
+                    if (card) {
+                        if (activeCard !== card) {
+                            if (activeCard) {
+                                activeCard.style.transform = '';
+                            }
+                            activeCard = card;
+                            activeCardRect = card.getBoundingClientRect();
                         }
-                    });
+                    } else {
+                        if (activeCard) {
+                            activeCard.style.transform = '';
+                            activeCard = null;
+                            activeCardRect = null;
+                        }
+                    }
                 } catch (_) {}
             });
 
@@ -208,6 +207,29 @@
                 ringY += (mouseY - ringY) * ease;
                 ring.style.left = ringX + 'px';
                 ring.style.top = ringY + 'px';
+
+                /* Update active card transform using cached bounds */
+                if (activeCard && activeCardRect) {
+                    const rect = activeCardRect;
+                    const cx = rect.left + rect.width / 2;
+                    const cy = rect.top + rect.height / 2;
+                    const dx = mouseX - cx, dy = mouseY - cy;
+                    const dist = Math.hypot(dx, dy);
+                    if (dist < 320) {
+                        const f = 1 - dist / 320;
+                        const tx = (dx / rect.width) * 3.5 * f;
+                        const ty = (dy / rect.height) * 3.5 * f;
+                        const sx = (dx / rect.width) * 4 * f;
+                        const sy = (dy / rect.height) * 4 * f;
+                        activeCard.style.transform = `translate3d(${sx}px,${sy}px,0) rotateX(${-ty}deg) rotateY(${tx}deg)`;
+                        activeCard.style.setProperty('--spotlight-x', (mouseX - rect.left) + 'px');
+                        activeCard.style.setProperty('--spotlight-y', (mouseY - rect.top) + 'px');
+                    } else {
+                        activeCard.style.transform = '';
+                        activeCard = null;
+                        activeCardRect = null;
+                    }
+                }
 
                 /* Trail positions from buffer */
                 for (let i = 0; i < TRAIL_COUNT; i++) {

@@ -46,6 +46,11 @@ const SoftwarePage: React.FC<SoftwarePageProps> = ({ lang, content, onBack, onLa
     }));
 
     const draw = () => {
+      if (document.hidden) {
+        animId = requestAnimationFrame(draw);
+        return;
+      }
+
       ctx.clearRect(0, 0, width, height);
 
       const isUV = document.documentElement.classList.contains('theme-uv');

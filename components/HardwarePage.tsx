@@ -327,10 +327,15 @@ const HardwarePage: React.FC<HardwarePageProps> = ({ lang, content, protocols, p
                <h2 className="text-4xl font-black font-display tracking-tighter mb-4">{content.workflow.title}</h2>
                <p className="text-content-dim font-light">{content.workflow.desc}</p>
             </div>
-            
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-stretch mb-24">
+                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-stretch mb-24">
                {/* Source A Visual (UV to Red) */}
-               <div className="glass-panel opacity-0 p-8 rounded-[3rem] relative overflow-hidden group flex flex-col justify-between h-full">
+               <motion.div 
+                 initial={{ opacity: 0, y: 20 }}
+                 whileInView={{ opacity: 1, y: 0 }}
+                 viewport={{ once: true }}
+                 transition={{ duration: 0.5 }}
+                 className="glass-panel p-8 rounded-[3rem] relative overflow-hidden group flex flex-col justify-between h-full"
+               >
                   <div className="absolute top-0 right-0 w-32 h-32 bg-quantum-500/10 blur-3xl"></div>
                   <div>
                      <h4 className="text-[10px] font-black text-quantum-500 uppercase tracking-[0.4em] mb-4">Module A-405</h4>
@@ -339,9 +344,15 @@ const HardwarePage: React.FC<HardwarePageProps> = ({ lang, content, protocols, p
                      <p className="text-content-dim text-sm font-light leading-relaxed mb-6">High-fidelity ultraviolet source optimized for VIS spectrum analysis and standard silicon-based detector integration.</p>
                   </div>
                   <D3PhotonVisualizer sourceType="A" />
-               </div>
+               </motion.div>
                {/* Source B Visual (Red to IR) */}
-               <div className="glass-panel opacity-0 p-8 rounded-[3rem] relative overflow-hidden group flex flex-col justify-between h-full">
+               <motion.div 
+                 initial={{ opacity: 0, y: 20 }}
+                 whileInView={{ opacity: 1, y: 0 }}
+                 viewport={{ once: true }}
+                 transition={{ duration: 0.5, delay: 0.15 }}
+                 className="glass-panel p-8 rounded-[3rem] relative overflow-hidden group flex flex-col justify-between h-full"
+               >
                   <div className="absolute top-0 right-0 w-32 h-32 bg-orange-500/10 blur-3xl"></div>
                   <div>
                      <h4 className="text-[10px] font-black text-orange-500 uppercase tracking-[0.4em] mb-4">Module B-775</h4>
@@ -350,11 +361,17 @@ const HardwarePage: React.FC<HardwarePageProps> = ({ lang, content, protocols, p
                      <p className="text-content-dim text-sm font-light leading-relaxed mb-6">Telecommunication band source engineered for long-distance fiber deployment and minimal attenuation nodes.</p>
                   </div>
                   <D3PhotonVisualizer sourceType="B" />
-               </div>
+               </motion.div>
             </div>
 
             {/* Pipeline Step Representation */}
-            <div className="flex flex-col md:flex-row items-center justify-between gap-12 p-12 glass-panel rounded-[3rem] border-dashed border-2 border-surface-border relative overflow-hidden opacity-0">
+            <motion.div 
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6, delay: 0.2 }}
+              className="flex flex-col md:flex-row items-center justify-between gap-12 p-12 glass-panel rounded-[3rem] border-dashed border-2 border-surface-border relative overflow-hidden"
+            >
                {/* Ambient dynamic Three.js trails that connect Source module to Measurement node */}
                <WorkflowParticleTrails theme={theme} />
 
@@ -381,7 +398,7 @@ const HardwarePage: React.FC<HardwarePageProps> = ({ lang, content, protocols, p
                   <span className="text-[10px] font-black uppercase tracking-widest block mb-2 text-quantum-500">Step 03</span>
                   <div className="text-lg font-bold uppercase">{content.workflow.steps[2].title}</div>
                </div>
-            </div>
+            </motion.div>
           </div>
       </section>
 

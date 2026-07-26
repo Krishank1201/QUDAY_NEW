@@ -104,6 +104,11 @@ const Footer: React.FC<FooterProps> = ({ lang, content, theme }) => {
     }
 
     const draw = () => {
+      if (document.hidden) {
+        animId = requestAnimationFrame(draw);
+        return;
+      }
+
       ctx.clearRect(0, 0, width, height);
 
       // Realtime class state detection for seamless theme sync
