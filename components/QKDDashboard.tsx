@@ -5,7 +5,7 @@ import {
   BarChart, Bar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, Legend, LineChart, Line, ComposedChart
 } from 'recharts';
 import * as d3 from 'd3';
-import { Language } from '../types';
+import { Language, TelemetryMetrics } from '../types';
 import ErrorBoundary from './ErrorBoundary';
 import {
   QuantumOrbitIndicator,
@@ -22,6 +22,7 @@ interface QKDDashboardProps {
   onBack: () => void;
   theme: 'uv' | 'ir';
   toggleTheme: () => void;
+  telemetry?: TelemetryMetrics;
 }
 
 type Tab = 'overview' | 'singles' | 'protocol' | 'quantumlab' | 'support';
@@ -64,7 +65,6 @@ const D3KeyExchangeChart: React.FC<D3LineChartProps> = ({ data, theme = 'uv' }) 
         setDimensions({ width: width || 600, height: height || 220 });
       }
     });
-
     resizeObserver.observe(containerRef.current);
     return () => resizeObserver.disconnect();
   }, []);
@@ -72,22 +72,17 @@ const D3KeyExchangeChart: React.FC<D3LineChartProps> = ({ data, theme = 'uv' }) 
   useEffect(() => {
     const svg = svgRef.current;
     if (!svg) return;
-
     d3.select(svg).selectAll('*').remove();
 
-    const margin = { top: 15, right: 30, bottom: 25, left: 55 };
+    const margin = { top: 20, right: 30, bottom: 30, left: 62 };
     const chartWidth = dimensions.width - margin.left - margin.right;
     const chartHeight = dimensions.height - margin.top - margin.bottom;
-
     if (chartWidth <= 0 || chartHeight <= 0) return;
 
     const x = d3.scaleLinear()
       .domain([d3.min(data, d => d.time) || 0, d3.max(data, d => d.time) || 60])
       .range([0, chartWidth]);
-
-    const y = d3.scaleLinear()
-      .domain([1800, 2150]) // Focus scale specifically on standard output key rates
-      .range([chartHeight, 0]);
+    const y = d3.scaleLinear().domain([1800, 2150]).range([chartHeight, 0]);
 
     const g = d3.select(svg)
       .attr('width', dimensions.width)
@@ -96,160 +91,101 @@ const D3KeyExchangeChart: React.FC<D3LineChartProps> = ({ data, theme = 'uv' }) 
       .attr('transform', `translate(${margin.left},${margin.top})`);
 
     const defs = d3.select(svg).append('defs');
-    
-    const areaGrad = defs.append('linearGradient')
-      .attr('id', 'd3-area-grad')
-      .attr('x1', '0%')
-      .attr('y1', '0%')
-      .attr('x2', '0%')
-      .attr('y2', '100%');
 
-    areaGrad.append('stop')
-      .attr('offset', '0%')
-      .attr('stop-color', '#10b981')
-      .attr('stop-opacity', '0.22');
+    // Area fill gradient: green → cyan → transparent
+    const areaGrad = defs.append('linearGradient').attr('id', 'd3-area-grad').attr('x1','0%').attr('y1','0%').attr('x2','0%').attr('y2','100%');
+    areaGrad.append('stop').attr('offset','0%').attr('stop-color','#10b981').attr('stop-opacity', theme === 'ir' ? '0.32' : '0.40');
+    areaGrad.append('stop').attr('offset','55%').attr('stop-color','#06b6d4').attr('stop-opacity','0.07');
+    areaGrad.append('stop').attr('offset','100%').attr('stop-color','#06b6d4').attr('stop-opacity','0.00');
 
-    areaGrad.append('stop')
-      .attr('offset', '100%')
-      .attr('stop-color', '#10b981')
-      .attr('stop-opacity', '0.00');
+    // Stroke gradient: cyan → green → cyan
+    const lineGrad = defs.append('linearGradient').attr('id','d3-line-grad').attr('x1','0%').attr('y1','0%').attr('x2','100%').attr('y2','0%');
+    lineGrad.append('stop').attr('offset','0%').attr('stop-color','#06b6d4');
+    lineGrad.append('stop').attr('offset','50%').attr('stop-color','#10b981');
+    lineGrad.append('stop').attr('offset','100%').attr('stop-color','#06b6d4');
 
-    const gridStroke = theme === 'ir' ? '#cbd5e1' : '#334155';
-    const tickTextCol = theme === 'ir' ? '#334155' : '#64748b';
+    // SVG glow filter
+    const glowFilter = defs.append('filter').attr('id','d3-glow').attr('x','-30%').attr('y','-30%').attr('width','160%').attr('height','160%');
+    glowFilter.append('feGaussianBlur').attr('in','SourceGraphic').attr('stdDeviation','4').attr('result','blur');
+    const feMerge = glowFilter.append('feMerge');
+    feMerge.append('feMergeNode').attr('in','blur');
+    feMerge.append('feMergeNode').attr('in','SourceGraphic');
 
-    // Gridlines style matching QKDDashboard design rules
-    g.append('g')
-      .attr('class', 'grid')
-      .attr('transform', `translate(0, ${chartHeight})`)
-      .call(d3.axisBottom(x)
-        .tickSize(-chartHeight)
-        .tickFormat(() => '')
-      )
+    const gridStroke = theme === 'ir' ? '#94a3b8' : '#1e3a5f';
+    const tickTextCol = theme === 'ir' ? '#475569' : '#64748b';
+    const domainStroke = theme === 'ir' ? '#cbd5e1' : '#1e293b';
+
+    // Dashed horizontal gridlines
+    g.append('g').attr('class','grid')
+      .call(d3.axisLeft(y).tickSize(-chartWidth).tickFormat(() => ''))
+      .call(gg => gg.select('.domain').remove())
       .selectAll('.tick line')
       .attr('stroke', gridStroke)
-      .attr('stroke-opacity', '0.25');
+      .attr('stroke-opacity', theme === 'ir' ? '0.45' : '0.3')
+      .attr('stroke-dasharray','4,5');
 
-    g.append('g')
-      .attr('class', 'grid')
-      .call(d3.axisLeft(y)
-        .tickSize(-chartWidth)
-        .tickFormat(() => '')
-      )
-      .selectAll('.tick line')
-      .attr('stroke', gridStroke)
-      .attr('stroke-opacity', '0.25');
+    // X axis
+    g.append('g').attr('transform',`translate(0,${chartHeight})`)
+      .call(d3.axisBottom(x).ticks(Math.max(4, Math.floor(chartWidth / 80)))
+        .tickFormat((d) => { const l = data[data.length-1]; if(!l) return ''; const diff = l.time-(d as number); return diff===0?'Now':`-${diff}s`; }))
+      .attr('font-family','JetBrains Mono, monospace').attr('font-size','8px').attr('color',tickTextCol)
+      .call(gg => gg.select('.domain').attr('stroke', domainStroke))
+      .call(gg => gg.selectAll('.tick line').attr('stroke','none'));
 
-    // Ticks formatters
-    const xAxisFormat = d3.axisBottom(x)
-      .ticks(Math.max(4, Math.floor(chartWidth / 80)))
-      .tickFormat((d) => {
-        const lastElem = data[data.length - 1];
-        if (!lastElem) return '';
-        const diff = lastElem.time - (d as number);
-        return diff === 0 ? 'Now' : `${diff}s ago`;
-      });
+    // Y axis
+    g.append('g').call(d3.axisLeft(y).ticks(5).tickFormat(d => `${d}bps`))
+      .attr('font-family','JetBrains Mono, monospace').attr('font-size','8px').attr('color',tickTextCol)
+      .call(gg => gg.select('.domain').attr('stroke', domainStroke))
+      .call(gg => gg.selectAll('.tick line').attr('stroke','none'));
 
-    const yAxisFormat = d3.axisLeft(y)
-      .ticks(5)
-      .tickFormat(d => `${d} bps`);
+    const area = d3.area<{time:number;rate:number}>().x(d=>x(d.time)).y0(chartHeight).y1(d=>y(d.rate)).curve(d3.curveMonotoneX);
+    const line = d3.line<{time:number;rate:number}>().x(d=>x(d.time)).y(d=>y(d.rate)).curve(d3.curveMonotoneX);
 
-    g.append('g')
-      .attr('transform', `translate(0,${chartHeight})`)
-      .call(xAxisFormat)
-      .attr('font-family', 'JetBrains Mono, monospace')
-      .attr('font-size', '8px')
-      .attr('color', tickTextCol)
-      .selectAll('.domain, .tick line')
-      .attr('stroke', gridStroke);
+    // Area fill
+    g.append('path').datum(data).attr('fill','url(#d3-area-grad)').attr('d',area);
 
-    g.append('g')
-      .call(yAxisFormat)
-      .attr('font-family', 'JetBrains Mono, monospace')
-      .attr('font-size', '8px')
-      .attr('color', tickTextCol)
-      .selectAll('.domain, .tick line')
-      .attr('stroke', gridStroke);
+    // Glow shadow path
+    g.append('path').datum(data).attr('fill','none').attr('stroke','#10b981').attr('stroke-width',8).attr('opacity',0.12).attr('stroke-linejoin','round').attr('stroke-linecap','round').attr('d',line);
 
-    const area = d3.area<{ time: number; rate: number }>()
-      .x(d => x(d.time))
-      .y0(chartHeight)
-      .y1(d => y(d.rate))
-      .curve(d3.curveMonotoneX);
+    // Main gradient line
+    g.append('path').datum(data).attr('fill','none').attr('stroke','url(#d3-line-grad)').attr('stroke-width',2.5).attr('stroke-linejoin','round').attr('stroke-linecap','round').attr('filter','url(#d3-glow)').attr('d',line);
 
-    g.append('path')
-      .datum(data)
-      .attr('fill', 'url(#d3-area-grad)')
-      .attr('d', area);
+    // Crosshair group
+    const focus = g.append('g').style('display','none');
+    focus.append('circle').attr('r',5.5).attr('fill','#10b981').attr('stroke',theme==='ir'?'#fff':'#020617').attr('stroke-width',2).attr('filter','url(#d3-glow)');
+    focus.append('line').attr('class','v-line').attr('y1',0).attr('y2',chartHeight).attr('stroke','#10b981').attr('stroke-width',1).attr('stroke-dasharray','4,3').attr('opacity',0.5);
+    focus.append('line').attr('class','h-line').attr('x1',0).attr('x2',chartWidth).attr('stroke','#10b981').attr('stroke-width',1).attr('stroke-dasharray','4,3').attr('opacity',0.3);
 
-    const line = d3.line<{ time: number; rate: number }>()
-      .x(d => x(d.time))
-      .y(d => y(d.rate))
-      .curve(d3.curveMonotoneX);
+    const tooltipDiv = d3.select(containerRef.current).append('div')
+      .style('position','absolute').style('pointer-events','none').style('opacity','0')
+      .style('transition','opacity 0.15s').style('z-index','50')
+      .style('font-family','JetBrains Mono, monospace').style('font-size','9px')
+      .style('padding','8px 14px').style('border-radius','12px')
+      .style('border', theme==='ir'?'1px solid rgba(16,185,129,0.35)':'1px solid rgba(16,185,129,0.2)')
+      .style('background', theme==='ir'?'rgba(255,255,255,0.97)':'rgba(2,6,23,0.95)')
+      .style('color', theme==='ir'?'#0f172a':'#e2e8f0')
+      .style('box-shadow','0 8px 24px rgba(0,0,0,0.25), 0 0 16px rgba(16,185,129,0.1)')
+      .style('backdrop-filter','blur(16px)');
 
-    g.append('path')
-      .datum(data)
-      .attr('fill', 'none')
-      .attr('stroke', '#10b981')
-      .attr('stroke-width', 2)
-      .attr('stroke-linejoin', 'round')
-      .attr('stroke-linecap', 'round')
-      .attr('d', line)
-      .style('filter', 'drop-shadow(0 0 5px rgba(16,185,129,0.3))');
-
-    const focus = g.append('g').style('display', 'none');
-
-    focus.append('circle')
-      .attr('r', 5)
-      .attr('fill', '#10b981')
-      .attr('stroke', '#ffffff')
-      .attr('stroke-width', 1.5)
-      .style('filter', 'drop-shadow(0 0 6px #10b981)');
-
-    focus.append('line')
-      .attr('y1', 0)
-      .attr('y2', chartHeight)
-      .attr('stroke', '#10b981')
-      .attr('stroke-width', 1)
-      .attr('stroke-dasharray', '3,3');
-
-    const tooltipDiv = d3.select(containerRef.current)
-      .append('div')
-      .attr('class', `absolute ${theme === 'ir' ? 'bg-white/95 border-amber-500/30 text-slate-900 shadow-lg' : 'bg-slate-950/95 border-slate-800 text-slate-200 shadow-2xl'} border text-[9px] font-mono p-2 rounded-lg pointer-events-none opacity-0 transition-opacity duration-200 z-50`);
-
-    g.append('rect')
-      .attr('width', chartWidth)
-      .attr('height', chartHeight)
-      .attr('fill', 'none')
-      .attr('pointer-events', 'all')
-      .on('mouseover', () => {
-        focus.style('display', null);
-        tooltipDiv.style('opacity', 1);
-      })
-      .on('mouseout', () => {
-        focus.style('display', 'none');
-        tooltipDiv.style('opacity', 0);
-      })
+    g.append('rect').attr('width',chartWidth).attr('height',chartHeight).attr('fill','none').attr('pointer-events','all')
+      .on('mouseover', () => { focus.style('display',null); tooltipDiv.style('opacity','1'); })
+      .on('mouseout',  () => { focus.style('display','none'); tooltipDiv.style('opacity','0'); })
       .on('mousemove', (event) => {
-        const mouseX = d3.pointer(event)[0];
+        const [mouseX] = d3.pointer(event);
         const xValue = x.invert(mouseX);
-        const bisect = d3.bisector<{ time: number; rate: number }, number>(d => d.time).center;
-        const index = bisect(data, xValue);
-        const d = data[index];
-
+        const bisect = d3.bisector<{time:number;rate:number},number>(d=>d.time).center;
+        const d = data[bisect(data, xValue)];
         if (d) {
-          const px = x(d.time);
-          const py = y(d.rate);
-          focus.attr('transform', `translate(${px},${py})`);
-          focus.select('line').attr('transform', `translate(0,${-py})`);
-
-          const lastElem = data[data.length - 1];
-          const secAgo = lastElem ? Math.max(0, lastElem.time - d.time) : 0;
-          
+          const px = x(d.time), py = y(d.rate);
+          focus.attr('transform',`translate(${px},${py})`);
+          focus.select('.v-line').attr('transform',`translate(0,${-py})`);
+          focus.select('.h-line').attr('transform',`translate(${-px},0)`);
+          const secAgo = Math.max(0,(data[data.length-1]?.time||0)-d.time);
           tooltipDiv
-            .html(`<strong>Rate:</strong> ${Math.round(d.rate)} bps<br/><strong>Time:</strong> ${secAgo === 0 ? 'Live' : `${secAgo}s ago`}`)
-            .style('right', `${chartWidth - px > 110 ? 'auto' : '15px'}`)
-            .style('left', `${chartWidth - px > 110 ? `${px + margin.left + 15}px` : 'auto'}`)
-            .style('top', `${py}px`);
+            .html(`<div style="color:#10b981;font-weight:800;margin-bottom:3px;font-size:11px">⬤ ${Math.round(d.rate)} bps</div><div style="opacity:0.6;font-size:8px">${secAgo===0?'Live · Now':`${secAgo}s ago`}</div>`)
+            .style('right', (chartWidth - px > 130) ? 'auto' : '15px')
+            .style('left', (chartWidth - px > 130) ? `${px + margin.left + 14}px` : 'auto')
+            .style('top', `${Math.max(0, py - 14)}px`);
         }
       });
 
@@ -260,7 +196,7 @@ const D3KeyExchangeChart: React.FC<D3LineChartProps> = ({ data, theme = 'uv' }) 
         // Safe silent catch on unmount
       }
     };
-  }, [data, dimensions]);
+  }, [data, dimensions, theme]);
 
   return (
     <div ref={containerRef} className="w-full relative h-[220px]">
@@ -272,11 +208,11 @@ const D3KeyExchangeChart: React.FC<D3LineChartProps> = ({ data, theme = 'uv' }) 
 // Helper for theme-adaptive card classes
 const card = (theme: string, extra = '') =>
   `${theme === 'ir'
-    ? 'bg-white/80 backdrop-blur-md border-surface-border shadow-md'
-    : 'bg-slate-900/60 backdrop-blur-md border-slate-800'
+    ? 'bg-white border-slate-200/80 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.08),0_0_0_1px_rgba(249,115,22,0.06)] text-slate-900'
+    : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-slate-700/60 text-slate-200'
   } border rounded-[2.5rem] ${extra}`;
 
-const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggleTheme }) => {
+const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggleTheme, telemetry }) => {
   const [activeTab, setActiveTab] = useState<Tab>('overview');
   const [tick, setTick] = useState(0);
   const [isBooting, setIsBooting] = useState(true);
@@ -305,24 +241,19 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
           setTimeout(() => setIsBooting(false), 300);
           return 100;
         }
-        return prev + 1.5;
+        return prev + Math.floor(Math.random() * 15) + 5;
       });
-    }, 30);
+    }, 150);
 
     const logInterval = setInterval(() => {
-      setBootLogIndex((prev) => {
-        if (prev < bootLogs.length - 1) {
-          return prev + 1;
-        }
-        return prev;
-      });
+      setBootLogIndex((prev) => (prev + 1) % bootLogs.length);
     }, 400);
 
     return () => {
       clearInterval(progressInterval);
       clearInterval(logInterval);
     };
-  }, [isBooting]);
+  }, [isBooting, bootLogs.length]);
 
   // Live Data State & Controls
   const [isPaused, setIsPaused] = useState(false);
@@ -335,32 +266,52 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
     }))
   );
 
-  const [stats, setStats] = useState(() => {
-    const initialFidelity = 97.2;
-    return {
-      sync: 100,
-      qber: (100 - initialFidelity) / 2,
-      fidelity: initialFidelity,
-      keyRate: 2000
-    };
+  const [stats, setStats] = useState({
+    sync: telemetry?.sync ?? 99.8,
+    qber: (telemetry?.qber ?? 1.42) / 2,
+    fidelity: telemetry?.fidelity ?? 97.2,
+    keyRate: telemetry?.secureKeyRate ? telemetry.secureKeyRate * 1000 : 2000
   });
+
+  useEffect(() => {
+    if (telemetry) {
+      setStats({
+        sync: telemetry.sync,
+        qber: telemetry.qber / 2,
+        fidelity: telemetry.fidelity,
+        keyRate: telemetry.secureKeyRate * 1000,
+      });
+    }
+  }, [telemetry]);
 
   useEffect(() => {
     if (isPaused) return;
 
     const interval = setInterval(() => {
       setTick(t => t + 1);
-      
-      const newKeyRate = 1950 + Math.random() * 100;
-      const nextFidelity = 96.5 + Math.random() * 1.5;
-      const nextQber = (100 - nextFidelity) / 2;
 
-      setStats(prev => ({
-        sync: 99.5 + Math.random() * 0.5,
-        qber: nextQber,
-        fidelity: nextFidelity,
-        keyRate: newKeyRate
-      }));
+      if (!telemetry) {
+        // Each metric walks independently within realistic QKD bounds
+        setStats(prev => {
+          // Fidelity: 95.5–99.2 % — drifts slowly
+          const nextFidelity = Math.min(99.2, Math.max(95.5,
+            prev.fidelity + (Math.random() - 0.48) * 0.6
+          ));
+          // QBER: 0.8–3.8 % — independent random walk, NOT derived from fidelity
+          const nextQber = (Math.min(3.8, Math.max(0.8,
+            (prev.qber * 2) + (Math.random() - 0.46) * 0.22
+          ))) / 2;
+          const newKeyRate = Math.min(2400, Math.max(1500,
+            prev.keyRate + (Math.random() - 0.5) * 120
+          ));
+          return {
+            sync: Math.min(100, Math.max(99.1, prev.sync + (Math.random() - 0.5) * 0.04)),
+            qber: nextQber,
+            fidelity: nextFidelity,
+            keyRate: newKeyRate,
+          };
+        });
+      }
 
       setCoincidencesData(prev => {
         const newData = [...prev.slice(1)];
@@ -386,7 +337,8 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
         const lastTime = prev[prev.length - 1]?.time || 60;
         newData.push({
           time: lastTime + 1,
-          rate: newKeyRate
+          rate: Math.min(2400, Math.max(1500,
+            (prev[prev.length-1]?.rate ?? 2000) + (Math.random() - 0.5) * 120))
         });
         return newData;
       });
@@ -417,7 +369,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
     <div className={`w-full min-h-screen pt-28 pb-12 flex flex-col lg:flex-row font-sans selection:bg-cyan-500/30 relative z-10 overflow-hidden ${
       theme === 'ir' ? 'bg-surface-base text-content-main' : 'bg-slate-950 text-slate-200'
     }`}
-         style={{ backgroundImage: theme === 'ir' ? 'radial-gradient(circle at center, #faf9f6 0%, #f4f2eb 100%)' : 'radial-gradient(circle at center, #0f172a 0%, #020617 100%)' }}>
+         style={{ backgroundImage: theme === 'ir' ? 'linear-gradient(180deg, #fbf7f0 0%, #f4eee2 100%)' : 'radial-gradient(circle at center, #0f172a 0%, #020617 100%)' }}>
       
       {/* Cinematic OS Boot Screen Overlay */}
       <AnimatePresence>
@@ -507,7 +459,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
       {/* Sidebar */}
       <aside className={`w-full lg:w-80 border-b lg:border-b-0 lg:border-r flex flex-col p-6 lg:p-8 relative z-10 flex-shrink-0 lg:sticky lg:top-28 lg:h-[calc(100vh-140px)] rounded-2xl lg:rounded-none lg:overflow-visible mx-4 lg:mx-0 ${
         theme === 'ir'
-          ? 'bg-surface-panel/90 backdrop-blur-xl border-surface-border shadow-xl'
+          ? 'bg-white/95 backdrop-blur-xl border-slate-200/90 shadow-[0_10px_40px_-10px_rgba(0,0,0,0.08)]'
           : 'bg-slate-950/80 backdrop-blur-xl border-slate-800 shadow-[4px_0_24px_rgba(0,0,0,0.5)]'
       }`}>
         <div className="mb-14 space-y-4">
@@ -554,37 +506,43 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
            ))}
         </nav>
 
-        <div className="mt-auto pt-8 border-t border-slate-800 relative z-10 space-y-3">
+        <div className="mt-auto pt-8 border-t border-slate-800/20 relative z-10 space-y-3">
            <button 
              onClick={() => setIsPaused(prev => !prev)}
-             className={`w-full py-4 rounded-full border shadow-[inset_0_2px_10px_rgba(0,0,0,0.5)] transition-all group flex items-center justify-center gap-3 relative overflow-hidden ${
+             className={`w-full py-4 rounded-full border shadow-sm transition-all group flex items-center justify-center gap-3 relative overflow-hidden ${
                isPaused 
-                 ? 'bg-amber-950/40 border-amber-500/50 hover:bg-amber-900/40' 
-                 : 'bg-slate-900 border-slate-700 hover:bg-red-950/40 hover:border-red-500/50'
+                 ? theme === 'ir'
+                   ? 'bg-amber-500/10 border-amber-500/40 text-amber-800 hover:bg-amber-500/20'
+                   : 'bg-amber-950/40 border-amber-500/50 text-slate-300 hover:bg-amber-900/40' 
+                 : theme === 'ir'
+                   ? 'bg-slate-100 border-slate-300/80 text-slate-800 hover:bg-red-50 hover:border-red-300 hover:text-red-600'
+                   : 'bg-slate-900 border-slate-700 text-slate-400 hover:bg-red-950/40 hover:border-red-500/50'
              }`}
            >
               <div className="absolute inset-0 bg-gradient-to-r from-transparent via-red-500/10 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000"></div>
               <div className={`w-2.5 h-2.5 rounded-full ${isPaused ? 'bg-amber-500 shadow-[0_0_10px_#f59e0b]' : 'bg-red-500 group-hover:shadow-[0_0_10px_#ef4444]'} transition-shadow`}></div>
-              <span className="text-[10px] font-black tracking-[0.2em] text-slate-400 font-mono group-hover:text-red-400 transition-colors">
+              <span className={`text-[10px] font-black tracking-[0.2em] font-mono transition-colors ${
+                theme === 'ir' ? 'text-slate-800 group-hover:text-red-600' : 'text-slate-400 group-hover:text-red-400'
+              }`}>
                 {isPaused ? 'RESUME SIMULATION' : 'PAUSE SYSTEM'}
               </span>
            </button>
 
            <button 
              onClick={onBack}
-             className="w-full py-3 rounded-full border border-slate-800 bg-slate-950 hover:bg-slate-900 hover:border-cyan-500/40 transition-all group flex items-center justify-center gap-2 relative overflow-hidden"
+             className={`w-full py-3 rounded-full border transition-all group flex items-center justify-center gap-2 relative overflow-hidden ${
+               theme === 'ir'
+                 ? 'border-slate-300/80 bg-white hover:bg-slate-50 hover:border-orange-300 shadow-sm text-slate-700'
+                 : 'border-slate-800 bg-slate-950 hover:bg-slate-900 hover:border-cyan-500/40 text-slate-400'
+             }`}
            >
-              <iconify-icon icon="solar:alt-arrow-left-linear" width="14" class="text-slate-400 group-hover:text-cyan-400 transition-colors"></iconify-icon>
-              <span className="text-[10px] font-bold tracking-[0.15em] text-slate-400 font-mono group-hover:text-cyan-400 transition-colors">EXIT LAUNCH SUITE</span>
-           </button>
-
-           <div className="text-center mt-6 flex flex-col items-center gap-2">
-              <p className="text-[9px] font-bold text-slate-600 uppercase tracking-widest">DEVELOPED BY</p>
-              <div className="flex items-center gap-2 text-slate-400">
-                <iconify-icon icon="solar:q-circle-bold-duotone" width="16"></iconify-icon>
-                <h2 className="text-[10px] font-black text-slate-300 tracking-[0.2em]">Qu‑Day</h2>
+              <iconify-icon icon="solar:alt-arrow-left-linear" width="14" className={theme === 'ir' ? 'text-slate-600 group-hover:text-orange-600' : 'text-slate-400 group-hover:text-cyan-400'}></iconify-icon>
+              <p className={`text-[9px] font-bold uppercase tracking-widest ${theme === 'ir' ? 'text-slate-500' : 'text-slate-600'}`}>DEVELOPED BY</p>
+              <div className="flex items-center gap-2">
+                <iconify-icon icon="solar:q-circle-bold-duotone" width="16" className={theme === 'ir' ? 'text-orange-600' : 'text-slate-400'}></iconify-icon>
+                <h2 className={`text-[10px] font-black tracking-[0.2em] ${theme === 'ir' ? 'text-slate-900' : 'text-slate-300'}`}>Qu‑Day</h2>
               </div>
-           </div>
+           </button>
         </div>
       </aside>
 
@@ -629,31 +587,48 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                    <QuantumStateLifecycle />
                  </div>
 
-                 <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                 <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
                     {[
                       { label: 'Sync Level', value: stats?.sync ?? 100, max: 100, unit: '%', color: '#eab308', glow: '#eab308', icon: 'solar:wifi-bold-duotone', display: `${(stats?.sync ?? 100).toFixed(1)}` },
                       { label: 'QBER', value: stats?.qber ?? 2.5, max: 15, unit: '%', color: '#3b82f6', glow: '#3b82f6', icon: 'solar:bug-minimalistic-bold-duotone', display: `${(stats?.qber ?? 2.5).toFixed(2)}` },
                       { label: 'Entanglement Fidelity', value: stats?.fidelity ?? 95, max: 100, unit: '%', color: '#d946ef', glow: '#d946ef', icon: 'solar:hearts-bold-duotone', display: `${(stats?.fidelity ?? 95).toFixed(1)}` },
                       { label: 'Key Rate', value: stats?.keyRate ?? 2000, max: 3000, unit: 'bps', color: '#10b981', glow: '#10b981', icon: 'solar:key-bold-duotone', display: `${((stats?.keyRate ?? 2000) / 1000).toFixed(2)}k` },
                     ].map((m) => (
-                      <div key={m.label} className={`${theme === 'ir' ? 'bg-white/80 border-surface-border shadow-md' : 'bg-slate-900/60 border-slate-800'} border rounded-[2.5rem] p-6 flex flex-col items-center justify-center relative overflow-hidden`}>
+                      <div key={m.label} className={`${
+                        theme === 'ir'
+                          ? 'bg-white border-slate-200/80 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.1)]'
+                          : 'bg-gradient-to-b from-slate-900/80 to-slate-800/40 border-slate-700/50'
+                      } border rounded-[2.5rem] p-6 flex flex-col items-center justify-center relative overflow-hidden`}>
+                        {/* Ambient glow ring */}
+                        <div className="absolute inset-0 rounded-[2.5rem] opacity-20" style={{ background: `radial-gradient(circle at 50% 110%, ${m.color}55 0%, transparent 65%)` }} />
+                        {/* Top accent line */}
+                        <div className="absolute top-0 left-8 right-8 h-px" style={{ background: `linear-gradient(90deg, transparent, ${m.color}88, transparent)` }} />
                         <QuantumOrbitIndicator label={m.label} value={m.value} max={m.max} unit={m.unit} color={m.color} glowColor={m.glow} icon={m.icon} displayValue={m.display} />
                       </div>
                     ))}
                  </div>
 
-                 <div className={`${theme === 'ir' ? 'bg-white/80 border-surface-border shadow-md' : 'bg-slate-900/60 border-slate-800'} border rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden`}>
+                 <div className={`${
+                   theme === 'ir'
+                     ? 'bg-white border-slate-200/80 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.08)]'
+                     : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-slate-700/60'
+                 } border rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden`}>
+                   {/* Emerald top accent stripe */}
+                   <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: 'linear-gradient(90deg, transparent 0%, #10b981 40%, #06b6d4 60%, transparent 100%)' }} />
                    <div className="absolute top-8 right-8 flex items-center gap-3 z-10">
                       <span className="flex h-2 w-2 relative">
                         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                         <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                       </span>
-                      <span className="text-[10px] font-mono text-emerald-500 font-bold tracking-widest uppercase">SECURE ENTROPY QUANTUM FLOW (D3)</span>
+                      <span className="text-[10px] font-mono text-emerald-500 font-bold tracking-widest uppercase">SECURE ENTROPY FLOW · D3 ENGINE</span>
                    </div>
-                   <h3 className="text-[10px] font-mono tracking-[0.3em] text-content-sub uppercase mb-8 flex items-center gap-2">
-                     <iconify-icon icon="solar:round-alt-arrow-right-line-duotone" class="text-emerald-500"></iconify-icon>
-                     Key Exchange Rate [Last 60 Seconds History]
-                   </h3>
+                   <div className="flex items-baseline gap-3 mb-6">
+                     <h3 className="text-[10px] font-mono tracking-[0.3em] text-content-sub uppercase flex items-center gap-2">
+                       <iconify-icon icon="solar:round-alt-arrow-right-line-duotone" className="text-emerald-500"></iconify-icon>
+                       Key Exchange Rate
+                     </h3>
+                     <span className="text-[9px] font-mono text-content-dim opacity-50 ml-2">Last 60s · 1800–2150 bps range</span>
+                   </div>
                    <div className="w-full" style={{ height: 240 }}>
                       <D3KeyExchangeChart data={keyExchangeHistory} theme={theme} />
                    </div>
@@ -667,67 +642,105 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}
                 className="grid grid-cols-12 gap-8"
               >
-                <div className={`col-span-12 lg:col-span-6 ${theme === 'ir' ? 'bg-white/80 border-surface-border shadow-md' : 'bg-slate-900/60 border-slate-800'} border rounded-[2.5rem] p-8 flex flex-col`}>
-                   <h3 className="text-[10px] font-mono tracking-[0.3em] text-content-sub uppercase mb-4 flex items-center gap-2">
-                     <iconify-icon icon="solar:round-alt-arrow-right-line-duotone" class="text-cyan-500"></iconify-icon>
-                     Singles [k] Radar
-                   </h3>
+                <div className={`col-span-12 lg:col-span-6 ${
+                  theme === 'ir'
+                    ? 'bg-white border-slate-200/80 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.08)]'
+                    : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-slate-700/60'
+                } border rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden`}>
+                  {/* Cyan top accent stripe */}
+                  <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: 'linear-gradient(90deg, transparent, #06b6d4cc, #d946efcc, transparent)' }} />
+                  <div className="flex items-center gap-2 mb-1">
+                    <iconify-icon icon="solar:round-alt-arrow-right-line-duotone" className="text-cyan-500"></iconify-icon>
+                    <h3 className="text-[10px] font-mono tracking-[0.3em] text-content-sub uppercase">Singles [k] Radar</h3>
+                    <span className="ml-auto text-[9px] font-mono text-content-dim opacity-40">H · V · D · A polarization</span>
+                  </div>
                    <div style={{ height: 300 }}>
                       <ResponsiveContainer width="100%" height="100%">
-                         <RadarChart cx="50%" cy="50%" outerRadius="70%" data={singlesRadarData}>
-                           <PolarGrid stroke={theme === 'ir' ? '#e2e8f0' : '#1e293b'} />
-                           <PolarAngleAxis dataKey="subject" tick={{ fill: theme === 'ir' ? '#475569' : '#94a3b8', fontSize: 10, fontFamily: 'monospace' }} />
+                         <RadarChart cx="50%" cy="50%" outerRadius="72%" data={singlesRadarData}>
+                           <PolarGrid stroke={theme === 'ir' ? '#94a3b8' : '#1e3a5f'} strokeOpacity={theme === 'ir' ? 0.6 : 0.5} />
+                           <PolarAngleAxis dataKey="subject" tick={{ fill: theme === 'ir' ? '#334155' : '#94a3b8', fontSize: 11, fontFamily: 'monospace', fontWeight: 700 }} />
                            <PolarRadiusAxis angle={30} domain={[0, 500]} tick={false} axisLine={false} />
-                           <Radar name="Local" dataKey="local" stroke="#06b6d4" fill="#06b6d4" fillOpacity={0.3} />
-                           <Radar name="Remote" dataKey="remote" stroke="#d946ef" fill="#d946ef" fillOpacity={0.3} />
-                           <Legend wrapperStyle={{ fontSize: '10px', fontFamily: 'monospace', textTransform: 'uppercase', color: theme === 'ir' ? '#475569' : '#94a3b8' }} iconType="circle"/>
-                           <RechartsTooltip contentStyle={{ backgroundColor: theme === 'ir' ? '#fff' : '#020617', borderColor: theme === 'ir' ? '#e2e8f0' : '#1e293b', fontFamily: 'monospace' }} itemStyle={{color: theme === 'ir' ? '#0f172a' : '#fff'}} />
+                           <Radar name="Local" dataKey="local" stroke="#06b6d4" strokeWidth={2} fill="#06b6d4" fillOpacity={0.35} />
+                           <Radar name="Remote" dataKey="remote" stroke="#d946ef" strokeWidth={2} fill="#d946ef" fillOpacity={0.25} />
+                           <Legend wrapperStyle={{ fontSize: '10px', fontFamily: 'monospace', textTransform: 'uppercase', color: theme === 'ir' ? '#334155' : '#94a3b8', letterSpacing: '0.1em' }} iconType="circle" />
+                           <RechartsTooltip contentStyle={{ backgroundColor: theme === 'ir' ? 'rgba(255,255,255,0.97)' : 'rgba(2,6,23,0.95)', borderColor: theme === 'ir' ? '#cbd5e1' : '#1e3a5f', fontFamily: 'monospace', borderRadius: 12, boxShadow: '0 8px 24px rgba(0,0,0,0.2)', backdropFilter: 'blur(12px)' }} itemStyle={{ color: theme === 'ir' ? '#0f172a' : '#e2e8f0' }} />
                          </RadarChart>
                       </ResponsiveContainer>
                    </div>
                 </div>
 
-                 <div className={`${theme === 'ir' ? 'bg-white/80 border-surface-border shadow-md' : 'bg-slate-900/60 border-slate-800'} col-span-12 lg:col-span-6 border rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden`}>
+                 <div className={`col-span-12 lg:col-span-6 ${
+                   theme === 'ir'
+                     ? 'bg-white border-slate-200/80 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.08)]'
+                     : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-slate-700/60'
+                 } border rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden`}>
+                    {/* Cyan top accent stripe */}
+                    <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: 'linear-gradient(90deg, transparent, #06b6d4cc, transparent)' }} />
                     <div className="absolute top-8 right-8 flex items-center gap-3 z-10">
-                       <div className="px-3 py-1 rounded bg-cyan-500/20 text-cyan-400 border border-cyan-500/50 text-[10px] font-mono shadow-[0_0_15px_rgba(6,182,212,0.3)]">
-                          LIVE: {Math.round(coincidencesData?.[coincidencesData.length-1]?.value ?? 0)} pairs/s
+                       <div className="px-3 py-1 rounded-full flex items-center gap-2" style={{ background: theme === 'ir' ? 'rgba(6,182,212,0.1)' : 'rgba(6,182,212,0.12)', border: '1px solid rgba(6,182,212,0.4)' }}>
+                         <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
+                         <span className="text-[9px] font-mono text-cyan-400 font-bold">LIVE: {Math.round(coincidencesData?.[coincidencesData.length-1]?.value ?? 0)} pairs/s</span>
                        </div>
                     </div>
-                    <h3 className="text-[10px] font-mono tracking-[0.3em] text-content-sub uppercase mb-4 flex items-center gap-2 relative z-10">
-                      <iconify-icon icon="solar:round-alt-arrow-right-line-duotone" class="text-cyan-500"></iconify-icon>
-                      Photon Pair Density
-                    </h3>
-                    <div className="relative overflow-hidden rounded-2xl border border-slate-800/50" style={{ height: 260, background: theme === 'ir' ? '#f0f0f0' : '#020617' }}>
+                    <div className="flex items-center gap-2 mb-4 relative z-10">
+                      <iconify-icon icon="solar:round-alt-arrow-right-line-duotone" className="text-cyan-500"></iconify-icon>
+                      <h3 className="text-[10px] font-mono tracking-[0.3em] text-content-sub uppercase">Photon Pair Density</h3>
+                    </div>
+                    <div className="relative overflow-hidden rounded-2xl" style={{ height: 260, background: theme === 'ir' ? 'linear-gradient(135deg, #f1f5f9, #e8f4fd)' : 'linear-gradient(135deg, #020617, #0a1628)', border: '1px solid', borderColor: theme === 'ir' ? '#bae6fd' : 'rgba(6,182,212,0.2)' }}>
                        <PhotonDensityViz coincidences={coincidencesData?.[coincidencesData.length-1]?.value ?? 0} />
                     </div>
                  </div>
 
-                 <div className={`col-span-12 lg:col-span-6 ${theme === 'ir' ? 'bg-white/80 border-surface-border shadow-md' : 'bg-slate-900/60 border-slate-800'} border rounded-[2.5rem] p-8 flex flex-col`}>
-                    <h3 className="text-[10px] font-mono tracking-[0.3em] text-content-sub uppercase mb-4 flex items-center gap-2">
-                      <iconify-icon icon="solar:round-alt-arrow-right-line-duotone" class="text-[#22c55e]"></iconify-icon>
-                      Polarization Analysis
-                    </h3>
-                    <div className="flex-grow" style={{ height: 260 }}>
+                 <div className={`col-span-12 lg:col-span-6 ${
+                   theme === 'ir'
+                     ? 'bg-white border-slate-200/80 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.08)]'
+                     : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-slate-700/60'
+                 } border rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden`}>
+                    {/* Green top accent stripe */}
+                    <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: 'linear-gradient(90deg, transparent, #22c55ecc, #d946efcc, transparent)' }} />
+                    <div className="flex items-center gap-2 mb-1">
+                      <iconify-icon icon="solar:round-alt-arrow-right-line-duotone" className="text-[#22c55e]"></iconify-icon>
+                      <h3 className="text-[10px] font-mono tracking-[0.3em] text-content-sub uppercase">Polarization Analysis</h3>
+                      <span className="ml-auto text-[9px] font-mono text-content-dim opacity-40">HH · VV · DD · AA</span>
+                    </div>
+                    <div className="flex-grow mt-3" style={{ height: 280 }}>
                        <ResponsiveContainer width="100%" height="100%">
-                          <BarChart data={polarizationData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={theme === 'ir' ? '#e2e8f0' : '#1e293b'} />
-                             <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: theme === 'ir' ? '#475569' : '#94a3b8', fontFamily: 'monospace' }} />
-                             <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: theme === 'ir' ? '#64748b' : '#64748b', fontFamily: 'monospace' }} unit="k" />
-                             <RechartsTooltip cursor={{fill: theme === 'ir' ? '#f1f5f9' : '#1e293b', opacity: 0.4}} contentStyle={{ backgroundColor: theme === 'ir' ? '#fff' : '#020617', borderColor: theme === 'ir' ? '#e2e8f0' : '#1e293b', fontFamily: 'monospace', color: theme === 'ir' ? '#0f172a' : '#fff' }} />
-                             <Bar dataKey="value1" fill="#22c55e" radius={[4,4,0,0]} barSize={12} name="Set Alpha" />
-                             <Bar dataKey="value2" fill="#d946ef" radius={[4,4,0,0]} barSize={12} name="Set Beta" />
-                             <Legend wrapperStyle={{ fontSize: '10px', fontFamily: 'monospace', textTransform: 'uppercase', color: theme === 'ir' ? '#475569' : '#94a3b8' }} iconType="circle"/>
+                          <BarChart data={polarizationData} margin={{ top: 10, right: 16, left: -16, bottom: 0 }}>
+                            <defs>
+                              <linearGradient id="barGradAlpha" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stopColor="#22c55e" stopOpacity={1} />
+                                <stop offset="100%" stopColor="#16a34a" stopOpacity={0.6} />
+                              </linearGradient>
+                              <linearGradient id="barGradBeta" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stopColor="#d946ef" stopOpacity={1} />
+                                <stop offset="100%" stopColor="#a21caf" stopOpacity={0.6} />
+                              </linearGradient>
+                            </defs>
+                            <CartesianGrid strokeDasharray="4 4" vertical={false} stroke={theme === 'ir' ? '#e2e8f0' : '#1e3a5f'} strokeOpacity={theme === 'ir' ? 0.8 : 0.5} />
+                            <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: theme === 'ir' ? '#334155' : '#94a3b8', fontFamily: 'monospace', fontWeight: 700 }} />
+                            <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: theme === 'ir' ? '#475569' : '#64748b', fontFamily: 'monospace' }} unit="k" />
+                            <RechartsTooltip cursor={{ fill: theme === 'ir' ? '#f1f5f9' : '#0f172a', opacity: 0.6, radius: 6 }} contentStyle={{ backgroundColor: theme === 'ir' ? 'rgba(255,255,255,0.97)' : 'rgba(2,6,23,0.95)', borderColor: theme === 'ir' ? '#cbd5e1' : '#1e3a5f', fontFamily: 'monospace', borderRadius: 12, boxShadow: '0 8px 24px rgba(0,0,0,0.2)', backdropFilter: 'blur(12px)' }} itemStyle={{ color: theme === 'ir' ? '#0f172a' : '#e2e8f0' }} />
+                            <Bar dataKey="value1" fill="url(#barGradAlpha)" radius={[5,5,0,0]} barSize={10} name="Set Alpha" />
+                            <Bar dataKey="value2" fill="url(#barGradBeta)" radius={[5,5,0,0]} barSize={10} name="Set Beta" />
+                            <Legend wrapperStyle={{ fontSize: '10px', fontFamily: 'monospace', textTransform: 'uppercase', color: theme === 'ir' ? '#334155' : '#94a3b8', letterSpacing: '0.1em' }} iconType="circle" />
                           </BarChart>
                        </ResponsiveContainer>
                     </div>
                  </div>
 
-                 <div className={`col-span-12 lg:col-span-6 ${theme === 'ir' ? 'bg-white/80 border-surface-border shadow-md' : 'bg-slate-900/60 border-slate-800'} border rounded-[2.5rem] p-8 flex flex-col`}>
-                    <h3 className="text-[10px] font-mono tracking-[0.3em] text-content-sub uppercase mb-4 flex items-center gap-2">
-                      <iconify-icon icon="solar:round-alt-arrow-right-line-duotone" class="text-blue-500"></iconify-icon>
-                      Coincidence Rate Ribbon
-                    </h3>
-                    <div className="relative rounded-2xl overflow-hidden" style={{ height: 220, background: theme === 'ir' ? '#f0f2f5' : '#020617', border: '1px solid', borderColor: theme === 'ir' ? 'rgba(249,115,22,0.15)' : '#1e293b' }}>
+                 <div className={`col-span-12 lg:col-span-6 ${
+                   theme === 'ir'
+                     ? 'bg-white border-slate-200/80 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.08)]'
+                     : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-slate-700/60'
+                 } border rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden`}>
+                    {/* Blue top accent stripe */}
+                    <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: 'linear-gradient(90deg, transparent, #3b82f6cc, #06b6d4cc, transparent)' }} />
+                    <div className="flex items-center gap-2 mb-4">
+                      <iconify-icon icon="solar:round-alt-arrow-right-line-duotone" className="text-blue-500"></iconify-icon>
+                      <h3 className="text-[10px] font-mono tracking-[0.3em] text-content-sub uppercase">Coincidence Rate Ribbon</h3>
+                      <span className="ml-auto text-[9px] font-mono" style={{ color: '#06b6d4', opacity: 0.7 }}>{Math.round(coincidencesData?.[coincidencesData.length-1]?.value ?? 0)} c/s</span>
+                    </div>
+                    <div className="relative rounded-2xl overflow-hidden" style={{ height: 220, background: theme === 'ir' ? 'linear-gradient(180deg, #eff6ff 0%, #f0f9ff 100%)' : 'linear-gradient(180deg, #020617 0%, #0a1628 100%)', border: '1px solid', borderColor: theme === 'ir' ? '#bfdbfe' : 'rgba(59,130,246,0.2)' }}>
                        <QuantumWaveRibbon
                          data={coincidencesData.map(d => d.value)}
                          color="#06b6d4"
@@ -737,12 +750,19 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                     </div>
                  </div>
 
-                 <div className={`col-span-12 ${theme === 'ir' ? 'bg-white/80 border-surface-border shadow-md' : 'bg-slate-900/60 border-slate-800'} border rounded-[2.5rem] p-8 flex flex-col`}>
-                    <h3 className="text-[10px] font-mono tracking-[0.3em] text-content-sub uppercase mb-4 flex items-center gap-2">
-                      <iconify-icon icon="solar:round-alt-arrow-right-line-duotone" class="text-purple-500"></iconify-icon>
-                      Quantum Interference Oscilloscope — Heralding Efficiency
-                    </h3>
-                    <div className="relative rounded-2xl overflow-hidden" style={{ height: 240, background: theme === 'ir' ? '#f0f2f5' : '#020617', border: '1px solid', borderColor: theme === 'ir' ? 'rgba(249,115,22,0.15)' : '#1e293b' }}>
+                 <div className={`col-span-12 ${
+                   theme === 'ir'
+                     ? 'bg-white border-slate-200/80 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.08)]'
+                     : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-slate-700/60'
+                 } border rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden`}>
+                    {/* Purple top accent stripe */}
+                    <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: 'linear-gradient(90deg, transparent, #a855f7cc, #d946efcc, transparent)' }} />
+                    <div className="flex items-center gap-2 mb-4">
+                      <iconify-icon icon="solar:round-alt-arrow-right-line-duotone" className="text-purple-500"></iconify-icon>
+                      <h3 className="text-[10px] font-mono tracking-[0.3em] text-content-sub uppercase">Quantum Interference Oscilloscope</h3>
+                      <span className="ml-auto text-[9px] font-mono text-purple-400 opacity-80">Heralding Efficiency</span>
+                    </div>
+                    <div className="relative rounded-2xl overflow-hidden" style={{ height: 240, background: theme === 'ir' ? 'linear-gradient(135deg, #faf5ff 0%, #f3e8ff 100%)' : 'linear-gradient(135deg, #020617 0%, #0d0520 100%)', border: '1px solid', borderColor: theme === 'ir' ? '#e9d5ff' : 'rgba(168,85,247,0.2)' }}>
                        <QuantumInterferenceOscilloscope
                          localEff={heraldingData[heraldingData.length-1]?.local ?? 2}
                          remoteEff={heraldingData[heraldingData.length-1]?.remote ?? 1.5}
@@ -770,20 +790,28 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                       { label: 'Polarization D', color: '#d946ef', peak: 2, tag: '0.23 ns' }, // Magenta
                       { label: 'Polarization A', color: '#ef4444', peak: 1, tag: '0.14 ns' }  // Red
                      ].map((cfg, i) => (
-                       <div key={i} className={`h-48 ${theme === 'ir' ? 'bg-white/90 border-surface-border shadow' : 'bg-slate-900/40 border-slate-800/50'} border rounded-2xl p-6 relative group overflow-hidden`}>
-                          <h4 className="text-[10px] font-mono text-content-sub absolute top-4 left-6 uppercase tracking-widest">{cfg.label}</h4>
-                          <div className="absolute top-4 right-6 text-[10px] font-mono font-black px-2 py-1 rounded border shadow-lg z-10" style={{ borderColor: cfg.color, color: cfg.color, backgroundColor: theme === 'ir' ? '#fff' : '#020617' }}>
+                       <div key={i} className={`h-56 ${
+                         theme === 'ir'
+                           ? 'bg-white border-slate-200/80 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.08)]'
+                           : 'bg-gradient-to-b from-slate-900/90 to-slate-900/60 border-slate-700/50'
+                       } border rounded-2xl relative group overflow-hidden`}>
+                          {/* Colored left accent bar */}
+                          <div className="absolute left-0 top-3 bottom-3 w-[3px] rounded-full" style={{ background: `linear-gradient(180deg, ${cfg.color}, ${cfg.color}55)` }} />
+                          <div className="absolute top-0 left-0 right-0 h-px" style={{ background: `linear-gradient(90deg, transparent, ${cfg.color}66, transparent)` }} />
+                          <h4 className="text-[9px] font-mono text-content-sub absolute top-3 left-5 uppercase tracking-widest z-10">{cfg.label}</h4>
+                          <div className="absolute top-3 right-4 text-[10px] font-mono font-black px-2.5 py-1 rounded-full z-10" style={{ border: `1px solid ${cfg.color}80`, color: cfg.color, background: theme === 'ir' ? `${cfg.color}12` : `${cfg.color}18` }}>
                             {cfg.tag}
                           </div>
-                          <ResponsiveContainer width="100%" height="100%" className="-ml-4 mt-4">
-                             <AreaChart data={delayDataGen(cfg.peak, 3)}>
+                          <ResponsiveContainer width="100%" height="100%" className="-ml-1 mt-2">
+                             <AreaChart data={delayDataGen(cfg.peak, 3)} margin={{ top: 24, right: 8, left: -28, bottom: 4 }}>
                                <defs>
                                  <linearGradient id={`gradS1_${i}`} x1="0" y1="0" x2="0" y2="1">
-                                   <stop offset="5%" stopColor={cfg.color} stopOpacity={0.4}/>
-                                   <stop offset="95%" stopColor={cfg.color} stopOpacity={0}/>
+                                   <stop offset="0%" stopColor={cfg.color} stopOpacity={theme === 'ir' ? 0.5 : 0.45}/>
+                                   <stop offset="100%" stopColor={cfg.color} stopOpacity={0}/>
                                  </linearGradient>
                                </defs>
-                               <Area type="monotone" dataKey="y" stroke={cfg.color} strokeWidth={2} fill={`url(#gradS1_${i})`} />
+                               <CartesianGrid strokeDasharray="3 4" vertical={false} stroke={theme === 'ir' ? '#e2e8f0' : '#1e293b'} strokeOpacity={theme === 'ir' ? 0.7 : 0.4} />
+                               <Area type="monotone" dataKey="y" stroke={cfg.color} strokeWidth={2} fill={`url(#gradS1_${i})`} style={{ filter: `drop-shadow(0 0 6px ${cfg.color}66)` }} />
                              </AreaChart>
                           </ResponsiveContainer>
                        </div>
@@ -800,20 +828,28 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                       { label: 'Polarization D', color: '#d946ef', peak: 1, tag: '0.15 ns' }, // Magenta
                       { label: 'Polarization A', color: '#ef4444', peak: 4, tag: '0.55 ns' }  // Red
                      ].map((cfg, i) => (
-                       <div key={i} className={`h-48 ${theme === 'ir' ? 'bg-white/90 border-surface-border shadow' : 'bg-slate-900/40 border-slate-800/50'} border rounded-2xl p-6 relative group overflow-hidden`}>
-                          <h4 className="text-[10px] font-mono text-content-sub absolute top-4 left-6 uppercase tracking-widest">{cfg.label}</h4>
-                          <div className="absolute top-4 right-6 text-[10px] font-mono font-black px-2 py-1 rounded border shadow-lg z-10" style={{ borderColor: cfg.color, color: cfg.color, backgroundColor: theme === 'ir' ? '#fff' : '#020617' }}>
+                       <div key={i} className={`h-56 ${
+                         theme === 'ir'
+                           ? 'bg-white border-slate-200/80 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.08)]'
+                           : 'bg-gradient-to-b from-slate-900/90 to-slate-900/60 border-slate-700/50'
+                       } border rounded-2xl relative group overflow-hidden`}>
+                          {/* Colored left accent bar */}
+                          <div className="absolute left-0 top-3 bottom-3 w-[3px] rounded-full" style={{ background: `linear-gradient(180deg, ${cfg.color}, ${cfg.color}55)` }} />
+                          <div className="absolute top-0 left-0 right-0 h-px" style={{ background: `linear-gradient(90deg, transparent, ${cfg.color}66, transparent)` }} />
+                          <h4 className="text-[9px] font-mono text-content-sub absolute top-3 left-5 uppercase tracking-widest z-10">{cfg.label}</h4>
+                          <div className="absolute top-3 right-4 text-[10px] font-mono font-black px-2.5 py-1 rounded-full z-10" style={{ border: `1px solid ${cfg.color}80`, color: cfg.color, background: theme === 'ir' ? `${cfg.color}12` : `${cfg.color}18` }}>
                             {cfg.tag}
                           </div>
-                          <ResponsiveContainer width="100%" height="100%" className="-ml-4 mt-4">
-                             <AreaChart data={delayDataGen(cfg.peak, 4)}>
+                          <ResponsiveContainer width="100%" height="100%" className="-ml-1 mt-2">
+                             <AreaChart data={delayDataGen(cfg.peak, 4)} margin={{ top: 24, right: 8, left: -28, bottom: 4 }}>
                                <defs>
                                  <linearGradient id={`gradS2_${i}`} x1="0" y1="0" x2="0" y2="1">
-                                   <stop offset="5%" stopColor={cfg.color} stopOpacity={0.4}/>
-                                   <stop offset="95%" stopColor={cfg.color} stopOpacity={0}/>
+                                   <stop offset="0%" stopColor={cfg.color} stopOpacity={theme === 'ir' ? 0.5 : 0.45}/>
+                                   <stop offset="100%" stopColor={cfg.color} stopOpacity={0}/>
                                  </linearGradient>
                                </defs>
-                               <Area type="monotone" dataKey="y" stroke={cfg.color} strokeWidth={2} fill={`url(#gradS2_${i})`} />
+                               <CartesianGrid strokeDasharray="3 4" vertical={false} stroke={theme === 'ir' ? '#e2e8f0' : '#1e293b'} strokeOpacity={theme === 'ir' ? 0.7 : 0.4} />
+                               <Area type="monotone" dataKey="y" stroke={cfg.color} strokeWidth={2} fill={`url(#gradS2_${i})`} style={{ filter: `drop-shadow(0 0 6px ${cfg.color}66)` }} />
                              </AreaChart>
                           </ResponsiveContainer>
                        </div>
@@ -837,26 +873,39 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
 
                 <div className="grid grid-cols-12 gap-8">
                   {/* Bloch Sphere */}
-                  <div className={`col-span-12 lg:col-span-5 ${theme === 'ir' ? 'bg-white/80 border-purple-300/40 shadow-md' : 'bg-slate-900/60 border-purple-500/20'} border rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden`} style={{ minHeight: 380 }}>
-                    <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-purple-500/50 to-transparent" />
-                    <h3 className="text-[10px] font-mono tracking-[0.3em] text-content-sub uppercase mb-2 flex items-center gap-2">
-                      <iconify-icon icon="solar:atom-bold-duotone" class="text-purple-500"></iconify-icon>
-                      Bloch Sphere — Live |ψ⟩ State
-                    </h3>
-                    <p className="text-[9px] font-mono text-content-sub mb-4">Drag to rotate · Precessing qubit state vector</p>
+                  <div className={`col-span-12 lg:col-span-5 ${
+                    theme === 'ir'
+                      ? 'bg-white border-purple-200/60 shadow-[0_4px_24px_-4px_rgba(168,85,247,0.12)]'
+                      : 'bg-gradient-to-b from-slate-900/90 to-[#120a1f]/80 backdrop-blur-xl border-purple-500/25'
+                  } border rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden`} style={{ minHeight: 380 }}>
+                    <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: 'linear-gradient(90deg, transparent, #a855f7cc, #d946efcc, transparent)' }} />
+                    <div className="absolute bottom-0 left-0 right-0 h-px" style={{ background: 'linear-gradient(90deg, transparent, #a855f720, transparent)' }} />
+                    <div className="flex items-center gap-2 mb-1">
+                      <iconify-icon icon="solar:atom-bold-duotone" className="text-purple-500"></iconify-icon>
+                      <h3 className="text-[10px] font-mono tracking-[0.3em] text-content-sub uppercase">Bloch Sphere — Live |ψ⟩ State</h3>
+                    </div>
+                    <p className="text-[9px] font-mono mb-4" style={{ color: theme === 'ir' ? '#94a3b8' : '#64748b' }}>Drag to rotate · Precessing qubit state vector</p>
                     <div className="flex-grow">
                       <BlochSphere3D live={!isPaused} />
                     </div>
                   </div>
 
                   {/* Entanglement Network */}
-                  <div className={`col-span-12 lg:col-span-7 ${theme === 'ir' ? 'bg-white/80 border-cyan-300/40 shadow-md' : 'bg-slate-900/60 border-cyan-500/20'} border rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden`} style={{ minHeight: 380 }}>
-                    <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-cyan-500/40 to-transparent" />
-                    <h3 className="text-[10px] font-mono tracking-[0.3em] text-content-sub uppercase mb-2 flex items-center gap-2">
-                      <iconify-icon icon="solar:share-circle-bold-duotone" class="text-cyan-500"></iconify-icon>
-                      Entanglement Network Topology
-                    </h3>
-                    <p className="text-[9px] font-mono text-content-sub mb-4">Hover nodes for live quantum channel metrics</p>
+                  <div className={`col-span-12 lg:col-span-7 ${
+                    theme === 'ir'
+                      ? 'bg-white border-cyan-200/60 shadow-[0_4px_24px_-4px_rgba(6,182,212,0.12)]'
+                      : 'bg-gradient-to-b from-slate-900/90 to-[#041018]/80 backdrop-blur-xl border-cyan-500/25'
+                  } border rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden`} style={{ minHeight: 380 }}>
+                    <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: 'linear-gradient(90deg, transparent, #06b6d4cc, #22d3eecc, transparent)' }} />
+                    <div className="flex items-center gap-2 mb-1">
+                      <iconify-icon icon="solar:share-circle-bold-duotone" className="text-cyan-500"></iconify-icon>
+                      <h3 className="text-[10px] font-mono tracking-[0.3em] text-content-sub uppercase">Entanglement Network Topology</h3>
+                      <div className="ml-auto px-2.5 py-1 rounded-full flex items-center gap-1.5" style={{ background: theme === 'ir' ? 'rgba(6,182,212,0.08)' : 'rgba(6,182,212,0.12)', border: '1px solid rgba(6,182,212,0.3)' }}>
+                        <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
+                        <span className="text-[8px] font-mono text-cyan-400">5 NODES LIVE</span>
+                      </div>
+                    </div>
+                    <p className="text-[9px] font-mono mb-4" style={{ color: theme === 'ir' ? '#94a3b8' : '#64748b' }}>Hover nodes for live quantum channel metrics</p>
                     <div className="flex-grow">
                       <EntanglementNetwork
                         theme={theme}
@@ -872,13 +921,21 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                   </div>
 
                   {/* Wave Ribbon showing fidelity history */}
-                  <div className={`col-span-12 ${theme === 'ir' ? 'bg-white/80 border-surface-border shadow-md' : 'bg-slate-900/60 border-slate-800'} border rounded-[2.5rem] p-8 flex flex-col`} style={{ minHeight: 260 }}>
-                    <h3 className="text-[10px] font-mono tracking-[0.3em] text-content-sub uppercase mb-4 flex items-center gap-2">
-                      <iconify-icon icon="solar:round-alt-arrow-right-line-duotone" class="text-pink-500"></iconify-icon>
-                      Entanglement Fidelity — Quantum Wave Ribbon
-                      <span className="ml-auto text-[9px] font-mono text-pink-500">{(stats?.fidelity ?? 95).toFixed(2)}%</span>
-                    </h3>
-                    <div className="overflow-hidden rounded-2xl" style={{ height: 200, background: theme === 'ir' ? '#f0f2f5' : '#020617', border: '1px solid', borderColor: theme === 'ir' ? 'rgba(249,115,22,0.15)' : '#1e293b' }}>
+                  <div className={`col-span-12 ${
+                    theme === 'ir'
+                      ? 'bg-white border-pink-200/60 shadow-[0_4px_24px_-4px_rgba(217,70,239,0.1)]'
+                      : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-pink-500/20'
+                  } border rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden`} style={{ minHeight: 260 }}>
+                    {/* Pink/fuchsia accent stripe */}
+                    <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: 'linear-gradient(90deg, transparent, #d946efcc, #ec4899cc, transparent)' }} />
+                    <div className="flex items-center gap-2 mb-4">
+                      <iconify-icon icon="solar:round-alt-arrow-right-line-duotone" className="text-pink-500"></iconify-icon>
+                      <h3 className="text-[10px] font-mono tracking-[0.3em] text-content-sub uppercase">Entanglement Fidelity — Quantum Wave Ribbon</h3>
+                      <div className="ml-auto px-3 py-1 rounded-full" style={{ background: theme === 'ir' ? 'rgba(217,70,239,0.08)' : 'rgba(217,70,239,0.12)', border: '1px solid rgba(217,70,239,0.3)' }}>
+                        <span className="text-[10px] font-mono font-bold" style={{ color: '#d946ef' }}>{(stats?.fidelity ?? 95).toFixed(2)}%</span>
+                      </div>
+                    </div>
+                    <div className="overflow-hidden rounded-2xl" style={{ height: 200, background: theme === 'ir' ? 'linear-gradient(135deg, #fdf4ff 0%, #fce7f3 100%)' : 'linear-gradient(135deg, #020617 0%, #150520 100%)', border: '1px solid', borderColor: theme === 'ir' ? '#f5d0fe' : 'rgba(217,70,239,0.2)' }}>
                       <QuantumWaveRibbon
                         data={keyExchangeHistory.map((_, i) => 94 + Math.sin(i * 0.3) * 3 + Math.random() * 1.5)}
                         color="#d946ef"
@@ -902,7 +959,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                    <div className="absolute -bottom-40 -right-40 w-80 h-80 bg-pink-500/10 rounded-full blur-3xl"></div>
                    
                    <div className={`w-32 h-32 rounded-full border flex items-center justify-center mx-auto mb-12 relative z-10 ${theme === 'ir' ? 'border-slate-300 bg-slate-50' : 'border-slate-700 bg-slate-950'}`}>
-                      <iconify-icon icon="solar:shield-keyhole-bold-duotone" width="60" class="text-cyan-500"></iconify-icon>
+                      <iconify-icon icon="solar:shield-keyhole-bold-duotone" width="60" className="text-cyan-500"></iconify-icon>
                       <div className="absolute -inset-4 border border-cyan-500/20 rounded-full animate-spin-slow" style={{ animationDuration: '10s' }}></div>
                    </div>
                    

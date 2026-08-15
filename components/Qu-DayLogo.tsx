@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import { motion } from "framer-motion";
 
 interface QuDayLogoProps {
   size?: "sm" | "md" | "lg" | "xl";
@@ -59,28 +58,33 @@ const QuDayLogo: React.FC<QuDayLogoProps> = ({
         width: logoSize,
         height: "auto",
         maxHeight: logoSize * 1.25,
-        // Screen blend mode for dark mode renders dark background 100% invisible
-        mixBlendMode: resolvedIsDark ? "screen" : "normal",
+        mixBlendMode: "normal",
         filter: resolvedIsDark
-          ? "drop-shadow(0 0 16px rgba(168,85,247,0.60)) drop-shadow(0 0 4px rgba(192,132,252,0.30))"
-          : "drop-shadow(0 4px 14px rgba(255,90,0,0.35))",
+          ? "drop-shadow(0 0 18px rgba(168,85,247,0.55)) drop-shadow(0 0 6px rgba(192,132,252,0.22))"
+          : "drop-shadow(0 4px 16px rgba(234,88,12,0.25))",
       }}
     />
   );
 
   if (!animated) return imgElement;
 
+  const wrapperStyle = {
+    backgroundColor: resolvedIsDark ? 'rgba(15, 23, 42, 0.24)' : 'rgba(255, 255, 255, 0.96)',
+    border: resolvedIsDark ? '1px solid rgba(255, 255, 255, 0.14)' : '1px solid rgba(249, 115, 22, 0.18)',
+    borderRadius: '50%',
+    padding: resolvedIsDark ? 14 : 12,
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxShadow: resolvedIsDark
+      ? '0 0 28px rgba(168, 85, 247, 0.18), 0 0 0 1px rgba(255, 255, 255, 0.04)'
+      : '0 18px 42px -18px rgba(249, 115, 22, 0.28)',
+  };
+
   return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.9 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.4, type: "spring", stiffness: 180, damping: 20 }}
-      whileHover={{ scale: 1.06 }}
-      whileTap={{ scale: 0.94 }}
-      className="inline-flex items-center justify-center select-none cursor-pointer"
-    >
+    <div className="inline-flex items-center justify-center select-none" style={wrapperStyle}>
       {imgElement}
-    </motion.div>
+    </div>
   );
 };
 

@@ -10,7 +10,6 @@ import ConsultancyPage from './components/ConsultancyPage';
 import SoftwarePage from './components/SoftwarePage';
 import HardwarePage from './components/HardwarePage';
 import QKDDashboard from './components/QKDDashboard';
-import QuantumAssistant from './components/QuantumAssistant';
 import PulsePage from './components/PulsePage';
 import MagneticButton from './components/MagneticButton';
 import AboutPage from './components/AboutPage';
@@ -19,7 +18,7 @@ import FAQSection from './components/FAQSection';
 import HowItWorks from './components/HowItWorks';
 import ErrorBoundary from './components/ErrorBoundary';
 
-import { Language, Product, JourneyMilestone } from './types';
+import { Language, Product, JourneyMilestone, TelemetryMetrics } from './types';
 import { getLocalizedContent } from './constants';
 
 const SearchOverlay: React.FC<{ 
@@ -275,13 +274,56 @@ const SearchOverlay: React.FC<{
 const App: React.FC = () => {
   const [lang, setLang] = useState<Language>(Language.EN);
   const [theme, setTheme] = useState<'uv' | 'ir'>(() => {
-    return (localStorage.getItem('Qu‑Day-theme') as 'uv' | 'ir') || 'ir';
+    // Always default to light mode ('ir') on first load.
+    // Only restore dark mode if the user explicitly toggled it this session.
+    const stored = localStorage.getItem('Qu‑Day-theme');
+    // Clear any stale dark-mode preference so the site always opens in light mode
+    // unless the user has already toggled within this session.
+    if (!sessionStorage.getItem('Qu‑Day-theme-set')) {
+      localStorage.setItem('Qu‑Day-theme', 'ir');
+      return 'ir';
+    }
+    return (stored as 'uv' | 'ir') || 'ir';
   });
   const [activeSection, setActiveSection] = useState('home');
   const [view, setView] = useState<'home' | 'consultancy' | 'software' | 'hardware' | 'qkd-dashboard' | 'pulse' | 'about'>('home');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [preDashboardTheme, setPreDashboardTheme] = useState<'uv' | 'ir' | null>(null);
+  const [telemetry, setTelemetry] = useState<TelemetryMetrics>({
+    fidelity: 98.1,
+    qber: 1.1,
+    secureKeyRate: 16.8,
+    sync: 99.9,
+    photonPairs: 5620,
+    channelLoss: 6.4,
+    heralding: 44.3,
+  });
+
+  // Central telemetry update loop — keeps SystemHUD, QKDDashboard, and ticker in 100% sync
+  useEffect(() => {
+    const id = setInterval(() => {
+      setTelemetry(prev => {
+        const fidelity = Math.min(98.8, Math.max(95.8, prev.fidelity + (Math.random() - 0.48) * 0.40));
+        const qber     = Math.min(2.4,  Math.max(0.9,  prev.qber     + (Math.random() - 0.46) * 0.18));
+        const secureKeyRate = Math.min(18.8, Math.max(11.5, prev.secureKeyRate + (Math.random() - 0.5) * 1.2));
+        const sync     = Math.min(100,  Math.max(99.4, prev.sync     + (Math.random() - 0.5) * 0.04));
+        const photonPairs   = Math.min(6100, Math.max(4400, prev.photonPairs   + (Math.random() - 0.5) * 220));
+        const channelLoss   = Math.min(8.4,  Math.max(6.5,  prev.channelLoss   + (Math.random() - 0.5) * 0.25));
+        const heralding     = Math.min(44.9, Math.max(39.4, prev.heralding     + (Math.random() - 0.5) * 0.5));
+        return {
+          fidelity,
+          qber,
+          secureKeyRate,
+          sync,
+          photonPairs,
+          channelLoss,
+          heralding,
+        };
+      });
+    }, 1200);
+    return () => clearInterval(id);
+  }, []);
 
   const content = useMemo(() => getLocalizedContent(lang), [lang]);
 
@@ -326,7 +368,19 @@ const App: React.FC = () => {
     return () => observer.disconnect();
   }, [view]);
 
-  const toggleTheme = () => setTheme(prev => prev === 'uv' ? 'ir' : 'uv');
+  const toggleTheme = () => {
+    setTheme(prev => {
+      const next = prev === 'uv' ? 'ir' : 'uv';
+      // Mark that user has explicitly toggled the theme in this session
+      sessionStorage.setItem('Qu‑Day-theme-set', '1');
+      return next;
+    });
+    window.dispatchEvent(new CustomEvent('quantum-disturbance', {
+      detail: { x: window.innerWidth / 2, y: window.innerHeight / 2 },
+    }));
+  };
+
+
 
   const handleNavigate = (id: string) => {
     const fullPageViews = ['consultancy', 'software', 'hardware', 'qkd-dashboard', 'pulse', 'about'];
@@ -364,7 +418,7 @@ const App: React.FC = () => {
 
   return (
     <>
-      <div className="min-h-screen flex flex-col transition-colors duration-700 bg-surface-base text-content-main selection:bg-quantum-500/20">
+      <div className="min-h-screen flex flex-col transition-colors duration-700 bg-surface-base text-content-main selection:bg-quantum-500/20 overflow-x-hidden">
         <QuantumBackground theme={theme} />
       
       <Navbar 
@@ -392,7 +446,7 @@ const App: React.FC = () => {
               {view === 'consultancy' && <ConsultancyPage lang={lang} content={content.consultancyPage} onBack={() => setView('home')} onNavigate={handleNavigate} />}
               {view === 'software' && <SoftwarePage lang={lang} content={content.softwarePage} onBack={() => setView('home')} onLaunchDashboard={() => handleNavigate('qkd-dashboard')} />}
               {view === 'hardware' && <HardwarePage lang={lang} content={content.hardwarePage} protocols={content.protocols} products={content.products.items} onBack={() => setView('home')} onProductSelect={setSelectedProduct} theme={theme} />}
-              {view === 'qkd-dashboard' && <QKDDashboard lang={lang} onBack={() => handleNavigate('home')} theme={theme} toggleTheme={toggleTheme} />}
+              {view === 'qkd-dashboard' && <QKDDashboard lang={lang} onBack={() => handleNavigate('home')} theme={theme} toggleTheme={toggleTheme} telemetry={telemetry} />}
               {view === 'pulse' && <PulsePage lang={lang} />}
               {view === 'about' && <AboutPage lang={lang} content={content} onBack={() => setView('home')} />}
 
@@ -447,14 +501,30 @@ const App: React.FC = () => {
                   </div>
 
                   <div className="lg:col-span-5">
-                    <SystemHUD />
+                    <SystemHUD telemetry={telemetry} />
                   </div>
                 </div>
               </div>
 
               <div className="absolute bottom-0 left-0 right-0 border-y border-surface-border py-4 bg-surface-base/50 backdrop-blur-sm overflow-hidden">
                 <div className="flex gap-20 animate-marquee whitespace-nowrap text-[9px] font-mono text-quantum-500/60 uppercase tracking-[0.3em] font-bold">
-                  {[...content.ticker, ...content.ticker].map((item, i) => <span key={i} className="flex items-center gap-3"><iconify-icon icon="solar:star-bold"></iconify-icon> {item}</span>)}
+                  {[...[
+                    `// ENTANGLEMENT FIDELITY: ${telemetry.fidelity.toFixed(2)}%`,
+                    '// STATUS: OPTIMAL',
+                    '// NODE: JENA_HUB_01',
+                    '// PROTOCOL: BBM92 | BB84 | E91 | RI-QKD',
+                    `// SECURED KEY RATE: ${telemetry.secureKeyRate.toFixed(1)} Mb/s`,
+                    `// QBER: ${telemetry.qber.toFixed(2)}%`,
+                    '// ORIGIN: JENA_GER',
+                  ], ...[
+                    `// ENTANGLEMENT FIDELITY: ${telemetry.fidelity.toFixed(2)}%`,
+                    '// STATUS: OPTIMAL',
+                    '// NODE: JENA_HUB_01',
+                    '// PROTOCOL: BBM92 | BB84 | E91 | RI-QKD',
+                    `// SECURED KEY RATE: ${telemetry.secureKeyRate.toFixed(1)} Mb/s`,
+                    `// QBER: ${telemetry.qber.toFixed(2)}%`,
+                    '// ORIGIN: JENA_GER',
+                  ]].map((item, i) => <span key={i} className="flex items-center gap-3"><iconify-icon icon="solar:star-bold"></iconify-icon> {item}</span>)}
                 </div>
               </div>
             </section>
@@ -532,13 +602,13 @@ const App: React.FC = () => {
                         <div className="flex-1 hidden md:block"></div>
                         <div className="relative flex-shrink-0 w-[32px] flex justify-center">
                           <motion.div 
-                            className={`w-3.5 h-3.5 rounded-full border-2 border-surface-base z-10 relative ${i === 2 ? 'bg-quantum-500 shadow-[0_0_16px_var(--q-500)]' : 'bg-surface-border'}`}
+                            className={`w-3.5 h-3.5 rounded-full border-2 border-surface-base z-10 relative ${milestone.year === 'NOW' ? 'bg-quantum-500 shadow-[0_0_16px_var(--q-500)]' : 'bg-surface-border'}`}
                             initial={{ scale: 0 }}
                             whileInView={{ scale: 1 }}
                             viewport={{ once: true }}
                             transition={{ delay: i * 0.15 + 0.3, type: 'spring', stiffness: 200 }}
                           >
-                             {i === 2 && <div className="absolute inset-0 rounded-full bg-quantum-500 animate-ping opacity-40"></div>}
+                             {milestone.year === 'NOW' && <div className="absolute inset-0 rounded-full bg-quantum-500 animate-ping opacity-40"></div>}
                           </motion.div>
                         </div>
                         <div className={`flex-1 pl-10 md:pl-0 ${i % 2 === 0 ? 'md:pr-12' : 'md:pl-12'}`}>
@@ -546,7 +616,7 @@ const App: React.FC = () => {
                               <div className={`hidden md:block absolute top-6 w-10 h-[1px] bg-quantum-500/20 ${i % 2 === 0 ? '-right-12' : '-left-12'}`}></div>
                               
                               <div className="flex justify-between items-center mb-3">
-                                <span className={`text-2xl md:text-3xl font-display font-black tracking-tighter ${i === 2 ? 'text-quantum-500' : 'text-content-sub'}`}>{milestone.year}</span>
+                                <span className={`text-2xl md:text-3xl font-display font-black tracking-tighter ${milestone.year === 'NOW' ? 'text-quantum-500' : 'text-content-sub'}`}>{milestone.year}</span>
                                 <div className="w-8 h-8 rounded-full bg-surface-panel flex items-center justify-center text-content-dim group-hover:text-quantum-500 transition-colors">
                                    <iconify-icon icon={milestone.icon} width="16"></iconify-icon>
                                 </div>
@@ -593,7 +663,6 @@ const App: React.FC = () => {
         {isSearchOpen && <SearchOverlay isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} lang={lang} onNavigate={handleNavigate} />}
         {selectedProduct && <ProductDetailsModal product={selectedProduct} onClose={() => setSelectedProduct(null)} lang={lang} onNavigate={handleNavigate} />}
       </AnimatePresence>
-      <QuantumAssistant />
       </div>
     </>
   );

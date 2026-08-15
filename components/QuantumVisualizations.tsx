@@ -841,7 +841,11 @@ export const EntanglementNetwork: React.FC<EntanglementNetworkProps> = ({ nodes,
           ctx.strokeStyle = isLight ? '#f97316' : '#a855f7';
           ctx.lineWidth = 1;
           ctx.beginPath();
-          ctx.roundRect(bx, by, 120, 72, 6);
+          if (typeof ctx.roundRect === 'function') {
+            ctx.roundRect(bx, by, 120, 72, 6);
+          } else {
+            ctx.rect(bx, by, 120, 72);
+          }
           ctx.fill();
           ctx.stroke();
           ctx.fillStyle = isLight ? '#f97316' : '#06b6d4';

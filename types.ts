@@ -5,6 +5,16 @@ export enum Language {
   DE = 'DE'
 }
 
+export interface TelemetryMetrics {
+  fidelity: number;
+  qber: number;
+  secureKeyRate: number;
+  sync: number;
+  photonPairs: number;
+  channelLoss: number;
+  heralding: number;
+}
+
 export type DetailSection = 
   | { type: 'text'; content: string }
   | { type: 'image'; src: string; alt: string; caption?: string }

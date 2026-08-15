@@ -69,7 +69,7 @@ const AboutPage: React.FC<AboutPageProps> = ({ lang, content, onBack }) => {
                 {lang === Language.EN ? 'Our Vision' : 'Unsere Vision'}
               </h3>
               <p className="text-3xl md:text-4xl font-light leading-snug text-content-main font-display italic">
-                "{content.about.vision}"
+              “{content.about.vision}”
               </p>
             </motion.div>
 

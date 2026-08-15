@@ -7,7 +7,8 @@ interface FAQSectionProps {
 }
 
 const FAQSection: React.FC<FAQSectionProps> = ({ lang }) => {
-  const [openIndex, setOpenIndex] = useState<number | null>(0);
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const [showAll, setShowAll] = useState(false);
 
   const faqs = [
     { 
@@ -62,7 +63,7 @@ const FAQSection: React.FC<FAQSectionProps> = ({ lang }) => {
         </div>
 
         <div className="space-y-4">
-          {faqs.map((faq, i) => (
+          {(showAll ? faqs : faqs.slice(0, 3)).map((faq, i) => (
             <div key={i} className="border border-surface-border rounded-2xl overflow-hidden bg-surface-panel/30">
               <button
                 onClick={() => setOpenIndex(openIndex === i ? null : i)}
@@ -89,6 +90,16 @@ const FAQSection: React.FC<FAQSectionProps> = ({ lang }) => {
               </AnimatePresence>
             </div>
           ))}
+        </div>
+
+        <div className="flex justify-center mt-8">
+          <button
+            type="button"
+            onClick={() => setShowAll(prev => !prev)}
+            className="px-6 py-3 rounded-full bg-quantum-500 text-surface-base font-semibold hover:bg-quantum-400 transition-colors"
+          >
+            {showAll ? (lang === Language.EN ? 'Show less' : 'Weniger anzeigen') : (lang === Language.EN ? 'Show more' : 'Mehr anzeigen')}
+          </button>
         </div>
       </div>
     </div>

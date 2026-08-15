@@ -136,7 +136,7 @@ const SoftwarePage: React.FC<SoftwarePageProps> = ({ lang, content, onBack, onLa
                className="group relative px-12 py-5 bg-[#FF3333] hover:bg-[#FF4444] text-white rounded-full font-black text-xs uppercase tracking-[0.2em] transition-all hover:scale-105 shadow-[0_0_40px_rgba(255,51,51,0.3)] hover:shadow-[0_0_60px_rgba(255,51,51,0.5)] active:scale-95 flex items-center gap-3"
              >
                Launch QKD Dashboard Suite
-               <iconify-icon icon="solar:round-alt-arrow-right-bold" class="text-lg"></iconify-icon>
+               <iconify-icon icon="solar:round-alt-arrow-right-bold" className="text-lg"></iconify-icon>
                <div className="absolute inset-0 rounded-full bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
              </button>
            </motion.div>

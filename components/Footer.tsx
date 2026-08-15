@@ -237,7 +237,7 @@ const Footer: React.FC<FooterProps> = ({ lang, content, theme }) => {
   };
 
   return (
-    <footer className="relative bg-surface-base pt-48 pb-12 border-t border-surface-border transition-all overflow-hidden">
+    <footer className="relative bg-surface-base pt-24 pb-12 border-t border-surface-border transition-all overflow-hidden">
       {/* Absolute Ambient Canvas Background inside footer */}
       <canvas
         ref={footerCanvasRef}
@@ -274,7 +274,7 @@ const Footer: React.FC<FooterProps> = ({ lang, content, theme }) => {
                     className="flex items-center justify-between bg-quantum-500/10 border border-quantum-500/30 rounded-full px-8 py-5"
                   >
                     <div className="flex items-center gap-3">
-                      <iconify-icon icon="solar:check-circle-bold" class="text-quantum-400 text-xl"></iconify-icon>
+                      <iconify-icon icon="solar:check-circle-bold" className="text-quantum-400 text-xl"></iconify-icon>
                       <span className="text-[10px] text-quantum-400 font-black uppercase tracking-[0.2em]">{content.success}</span>
                     </div>
                     <button onClick={() => setSubscribed(false)} className="text-quantum-400 hover:text-white transition-colors">

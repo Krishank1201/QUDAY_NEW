@@ -650,7 +650,7 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme }) => {
     <canvas
       ref={canvasRef}
       className="fixed inset-0 pointer-events-none"
-      style={{ zIndex: 0, mixBlendMode: theme === 'uv' ? 'screen' : 'multiply' }}
+      style={{ zIndex: 0, mixBlendMode: theme === 'uv' ? 'screen' : 'normal', opacity: theme === 'ir' ? 0.35 : 1 }}
     />
   );
 };

@@ -193,26 +193,6 @@ export const getLocalizedContent = (lang: Language) => ({
   },
   journey: [
     {
-      year: '2025',
-      title: lang === Language.EN ? 'Genesis Node' : 'Genesis-Knoten',
-      content: lang === Language.EN 
-        ? "In the heart of Jena's Optics Valley, we stabilized our first 405nm entangled source. It wasn't just an experiment; it was the proof that physics could outpace algorithms."
-        : "Im Herzen des Jenaer Optics Valley haben wir unsere erste verschränkte 405-nm-Quelle stabilisiert. Es war der Beweis, dass Physik Algorithmen übertreffen kann.",
-      tag: 'R&D',
-      stats: 'Fidelity 92%',
-      icon: 'solar:atom-bold-duotone'
-    },
-    {
-      year: '2026',
-      title: lang === Language.EN ? 'The First Mile' : 'Die erste Meile',
-      content: lang === Language.EN
-        ? "We laid the first dark fiber link between the university and the city bank. 12km of absolute security. The noise floor was high, but our active polarization correction held the line."
-        : "Wir verlegten die erste Dark-Fiber-Verbindung zwischen Universität und Stadtbank. 12 km absolute Sicherheit.",
-      tag: 'Deployment',
-      stats: '12km Link',
-      icon: 'solar:routing-2-bold-duotone'
-    },
-    {
       year: 'NOW',
       title: lang === Language.EN ? 'Metropolitan Grid' : 'Stadtnetz',
       content: lang === Language.EN
@@ -298,7 +278,7 @@ export const getLocalizedContent = (lang: Language) => ({
     }
   },
   footer: {
-    rights: '© 2025 QU‑DAY QUANTUM TECHNOLOGIES GMBH. JENA, GERMANY.',
+    rights: '© 2026 QU‑DAY QUANTUM TECHNOLOGIES GMBH. JENA, GERMANY.',
     newsletter: 'Quantum Pulse',
     success: 'Securely Subscribed.'
   }

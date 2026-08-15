@@ -45,7 +45,9 @@ const ContactPage: React.FC<ContactPageProps> = ({ lang, content }) => {
         body: JSON.stringify({
           name: formData.name,
           email: formData.email,
+          _replyto: formData.email,
           _subject: formData.subject || "Qu‑Day Connect Form Inquiry",
+          _captcha: false,
           message: formData.message
         })
       });

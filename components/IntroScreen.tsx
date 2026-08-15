@@ -9,34 +9,39 @@ interface IntroScreenProps {
 const IntroScreen: React.FC<IntroScreenProps> = ({ onComplete }) => {
   const [isVisible, setIsVisible] = useState(true);
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsVisible(false);
-      setTimeout(onComplete, 800);
-    }, 5500);
-
-    return () => clearTimeout(timer);
+  const handleDismiss = React.useCallback(() => {
+    setIsVisible(false);
+    setTimeout(onComplete, 400);
   }, [onComplete]);
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      handleDismiss();
+    }, 2800);
+
+    return () => clearTimeout(timer);
+  }, [handleDismiss]);
+
   // Quantum wave lines animation
-  const generateWaveLines = (count: number) => {
-    return [...Array(count)].map((_, i) => ({
+  const waveLines = React.useMemo(() => {
+    return Array.from({ length: 20 }, (_, i) => ({
       id: i,
       delay: i * 0.08,
-      duration: 3 + Math.random() * 1.5,
+      duration: 2.5 + (i % 5) * 0.3,
     }));
-  };
+  }, []);
 
-  const waveLines = generateWaveLines(20);
-
-  // Floating quantum particles
-  const quantumParticles = [...Array(25)].map((_, i) => ({
-    id: i,
-    x: Math.random() * 400 - 200,
-    y: Math.random() * 600 - 300,
-    delay: i * 0.1,
-    duration: 4 + Math.random() * 2,
-  }));
+  // Floating quantum particles memoized
+  const quantumParticles = React.useMemo(() => {
+    return Array.from({ length: 25 }, (_, i) => ({
+      id: i,
+      x: ((i * 37) % 400) - 200,
+      y: ((i * 53) % 600) - 300,
+      delay: i * 0.08,
+      duration: 3 + (i % 4) * 0.5,
+      hue: 190 + (i * 15) % 60,
+    }));
+  }, []);
 
   return (
     <AnimatePresence>
@@ -96,11 +101,19 @@ const IntroScreen: React.FC<IntroScreenProps> = ({ onComplete }) => {
             </motion.div>
           ))}
 
+          {/* Skip Intro button */}
+          <button
+            onClick={handleDismiss}
+            className="absolute top-6 right-6 z-30 px-4 py-2 rounded-full border border-cyan-400/30 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 text-[10px] font-mono font-bold tracking-widest uppercase transition-all cursor-pointer"
+          >
+            SKIP ✕
+          </button>
+
           {/* Quantum particles */}
           {quantumParticles.map((particle) => (
             <motion.div
               key={`particle-${particle.id}`}
-              className="absolute"
+              className="absolute pointer-events-none"
               style={{
                 left: '50%',
                 top: '50%',
@@ -121,8 +134,8 @@ const IntroScreen: React.FC<IntroScreenProps> = ({ onComplete }) => {
               <div
                 className="w-1.5 h-1.5 rounded-full"
                 style={{
-                  background: `hsl(${200 + Math.random() * 60}, 100%, ${50 + Math.random() * 30}%)`,
-                  boxShadow: `0 0 8px hsl(${200 + Math.random() * 60}, 100%, ${60 + Math.random() * 20}%)`,
+                  background: `hsl(${particle.hue}, 100%, 60%)`,
+                  boxShadow: `0 0 8px hsl(${particle.hue}, 100%, 65%)`,
                 }}
               />
             </motion.div>
@@ -286,11 +299,8 @@ const IntroScreen: React.FC<IntroScreenProps> = ({ onComplete }) => {
               transition={{ delay: 2.5, duration: 0.8, type: 'spring', stiffness: 100 }}
               whileHover={{ scale: 1.08, boxShadow: '0 20px 60px rgba(14, 165, 233, 0.6)' }}
               whileTap={{ scale: 0.95 }}
-              onClick={() => {
-                setIsVisible(false);
-                setTimeout(onComplete, 600);
-              }}
-              className="absolute bottom-1/3 px-10 py-4 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold text-lg rounded-full shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer border border-cyan-300/50 z-20"
+              onClick={handleDismiss}
+              className="absolute bottom-10 px-8 py-3.5 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold text-base rounded-full shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer border border-cyan-300/50 z-20"
               style={{
                 textShadow: '0 2px 10px rgba(0,0,0,0.3)',
                 backdropFilter: 'blur(10px)',

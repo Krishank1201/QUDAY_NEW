@@ -10,10 +10,10 @@
 :root {
     /* Morning Laboratory — Light Mode defaults */
     --surface-base: #faf9f6;
-    --surface-panel: rgba(255, 255, 255, 0.88);
-    --surface-border: rgba(249, 115, 22, 0.18);
-    --content-main: #0f172a;
-    --content-dim: #334155;
+    --surface-panel: rgba(255, 255, 255, 0.96);
+    --surface-border: rgba(249, 115, 22, 0.24);
+    --content-main: #081025;
+    --content-dim: #475569;
     --content-sub: #64748b;
     /* Quantum Orange palette */
     --q-50: #fff7ed;
@@ -26,11 +26,11 @@
     --q-700: #c2410c;
     --q-800: #9a3412;
     --q-900: #7c2d12;
-    --accent: #f97316;
-    --accent-rgb: 249, 115, 22;
-    --cursor-glow: rgba(249, 115, 22, 0.35);
+    --accent: #ea580c;
+    --accent-rgb: 234, 88, 12;
+    --cursor-glow: rgba(234, 88, 12, 0.40);
     --secondary-accent: #f59e0b;
-    --pulse-color: #f97316;
+    --pulse-color: #ea580c;
 }
 
 
@@ -42,9 +42,14 @@ html {
     scroll-behavior: smooth;
     scroll-padding-top: 80px;
     -webkit-tap-highlight-color: transparent;
+    min-height: 100%;
+    height: 100%;
 }
 
 body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
     background-color: var(--surface-base);
     color: var(--content-main);
     overflow-x: hidden;
@@ -53,6 +58,12 @@ body {
     text-rendering: geometricPrecision;
     font-feature-settings: "kern" 1;
     font-family: 'Inter', sans-serif;
+    background-image: radial-gradient(circle at 10% 10%, rgba(250, 168, 65, 0.08), transparent 18%),
+                      radial-gradient(circle at 90% 20%, rgba(249, 115, 22, 0.05), transparent 22%);
+}
+
+#root {
+    min-height: 100%;
 }
 
 /* ============================================================
@@ -279,16 +290,18 @@ body::before {
     transition: box-shadow 0.35s ease, border-color 0.35s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .theme-uv .glass-panel {
-    box-shadow: 0 20px 50px -15px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.05);
+    background: rgba(9, 14, 26, 0.94);
+    box-shadow: 0 24px 64px -24px rgba(0, 0, 0, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.06);
 }
 .theme-ir .glass-panel {
-    background: rgba(255, 255, 255, 0.92);
-    box-shadow: 0 4px 24px -4px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(249,115,22,0.08),
-                inset 0 1px 0 rgba(255,255,255,1);
+    background: rgba(255, 255, 255, 0.98);
+    border-color: rgba(234, 88, 12, 0.18);
+    box-shadow: 0 10px 40px -14px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(234, 88, 12, 0.14),
+                inset 0 1px 0 rgba(255,255,255,0.94);
 }
 .theme-ir .glass-panel:hover {
-    box-shadow: 0 16px 48px -8px rgba(249,115,22,0.18), 0 0 0 1px rgba(249,115,22,0.2),
-                inset 0 1px 0 rgba(255,255,255,1);
+    box-shadow: 0 20px 48px -10px rgba(234, 88, 12, 0.22), 0 0 0 1px rgba(234, 88, 12, 0.24),
+                inset 0 1px 0 rgba(255,255,255,0.95);
     transform: translateY(-3px);
 }
 
@@ -354,12 +367,12 @@ body::before {
     border-color: rgba(var(--accent-rgb, 249, 115, 22), 0.35);
 }
 .theme-ir .spotlight-card {
-    background: rgba(255, 255, 255, 0.88);
-    box-shadow: 0 4px 20px -6px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 1);
+    background: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 6px 28px -10px rgba(15, 23, 42, 0.1), inset 0 1px 0 rgba(255, 255, 255, 1);
 }
 .theme-ir .spotlight-card:hover {
-    background: rgba(255, 255, 255, 0.95);
-    box-shadow: 0 24px 56px -12px rgba(249, 115, 22, 0.2), 0 0 0 1px rgba(249, 115, 22, 0.15),
+    background: rgba(255, 255, 255, 0.98);
+    box-shadow: 0 26px 60px -14px rgba(249, 115, 22, 0.22), 0 0 0 1px rgba(249, 115, 22, 0.18),
                 inset 0 1px 0 rgba(255, 255, 255, 1);
 }
 
@@ -367,27 +380,27 @@ body::before {
    THEME — IR (Light Orange) & UV (Dark Purple)
    ============================================================ */
 .theme-ir {
-    --surface-base: #faf9f6;
-    --surface-panel: rgba(255, 255, 255, 0.88);
-    --surface-border: rgba(249, 115, 22, 0.20);
-    --content-main: #0f172a;
-    --content-dim: #334155;
+    --surface-base: #fbf7f0;
+    --surface-panel: rgba(255, 255, 255, 0.96);
+    --surface-border: rgba(234, 88, 12, 0.22);
+    --content-main: #081025;
+    --content-dim: #475569;
     --content-sub: #64748b;
     --q-50: #fff7ed;
     --q-100: #ffedd5;
     --q-200: #fed7aa;
     --q-300: #fdba74;
     --q-400: #fb923c;
-    --q-500: #f97316;
-    --q-600: #ea580c;
-    --q-700: #c2410c;
-    --q-800: #9a3412;
-    --q-900: #7c2d12;
-    --accent: #f97316;
-    --accent-rgb: 249, 115, 22;
-    --cursor-glow: rgba(249, 115, 22, 0.45);
-    --secondary-accent: #fbbf24;
-    --pulse-color: #f97316;
+    --q-500: #ea580c;
+    --q-600: #d9480f;
+    --q-700: #b45309;
+    --q-800: #92400e;
+    --q-900: #78350f;
+    --accent: #ea580c;
+    --accent-rgb: 234, 88, 12;
+    --cursor-glow: rgba(234, 88, 12, 0.45);
+    --secondary-accent: #f59e0b;
+    --pulse-color: #ea580c;
     background-image:
         radial-gradient(at 0% 0%, rgba(249, 115, 22, 0.08) 0px, transparent 45%),
         radial-gradient(at 100% 0%, rgba(251, 191, 36, 0.06) 0px, transparent 45%),
@@ -398,12 +411,12 @@ body::before {
 
 
 .theme-uv {
-    --surface-base: #030712;
-    --surface-panel: rgba(11, 16, 30, 0.82);
-    --surface-border: rgba(255, 255, 255, 0.07);
-    --content-main: #ffffff;
-    --content-dim: #cbd5e1;
-    --content-sub: #64748b;
+    --surface-base: #02060f;
+    --surface-panel: rgba(9, 14, 26, 0.90);
+    --surface-border: rgba(255, 255, 255, 0.10);
+    --content-main: #e2e8f0;
+    --content-dim: #94a3b8;
+    --content-sub: #718096;
     --q-50: #faf5ff;
     --q-100: #f3e8ff;
     --q-200: #e9d5ff;
@@ -416,7 +429,7 @@ body::before {
     --q-900: #5b21b6;
     --accent: #a855f7;
     --accent-rgb: 168, 85, 247;
-    --cursor-glow: rgba(168, 85, 247, 0.4);
+    --cursor-glow: rgba(168, 85, 247, 0.5);
     --secondary-accent: #ef4444;
     --pulse-color: #a855f7;
     background-image:
@@ -604,12 +617,18 @@ nav button:hover { text-shadow: 0 0 20px var(--accent); }
 }
 
 /* ============================================================
-   THEME TRANSITION — global smooth swap
+   THEME TRANSITION — smooth color-only swap (NOT transforms/filters)
+   Only apply to color-related properties to avoid interfering with
+   canvas animations and Framer Motion transform transitions.
    ============================================================ */
 *, *::before, *::after {
     transition: background-color 0.5s cubic-bezier(0.16, 1, 0.3, 1),
                 border-color 0.5s cubic-bezier(0.16, 1, 0.3, 1),
                 color 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+/* Canvas, SVG and animation containers must NOT inherit the global transition */
+canvas, svg, [data-framer-motion], .spotlight-card::before, .spotlight-card::after {
+    transition: none !important;
 }
 
 /* ============================================================
@@ -754,10 +773,10 @@ nav button:hover { text-shadow: 0 0 20px var(--accent); }
 .journey-card,
 .quantum-btn,
 #cursor-outline,
-#cursor-dot,
-canvas,
-svg {
+#cursor-dot {
     will-change: transform, opacity;
     transform: translateZ(0);
 }
+/* Canvases and SVGs handle their own GPU compositing — don't add will-change */
+canvas { display: block; }
 
