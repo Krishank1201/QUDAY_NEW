@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Language } from '../types';
+import { useCanvasLoop } from '../hooks/useCanvasLifecycle';
 
 interface ConsultancyPageProps {
   lang: Language;
@@ -23,57 +24,66 @@ const ConsultancyPage: React.FC<ConsultancyPageProps> = ({ lang, content, onBack
     return () => obs.disconnect();
   }, []);
 
-  // Ambient particle canvas (same pattern as SoftwarePage)
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    let animId: number;
-    let width = (canvas.width = canvas.parentElement?.clientWidth || window.innerWidth);
-    let height = (canvas.height = canvas.parentElement?.clientHeight || window.innerHeight);
-    const onResize = () => {
-      width = canvas.width = canvas.parentElement?.clientWidth || window.innerWidth;
-      height = canvas.height = canvas.parentElement?.clientHeight || window.innerHeight;
-    };
-    window.addEventListener('resize', onResize);
+  const particlesRef = useRef<Array<{
+    x: number; y: number; vx: number; vy: number; size: number; phase: number;
+  }>>([]);
 
-    const particles = Array.from({ length: 32 }, () => ({
-      x: Math.random() * width,
-      y: Math.random() * height,
-      vx: (Math.random() - 0.5) * 0.35,
-      vy: (Math.random() - 0.5) * 0.35,
-      size: Math.random() * 2 + 0.8,
-      phase: Math.random() * Math.PI * 2,
-    }));
+  // Ambient particle canvas with IntersectionObserver, visibility, and reduced-motion support
+  useCanvasLoop(
+    canvasRef,
+    ({ ctx, width, height, isReducedMotion, isMobile }) => {
+      const targetCount = isMobile ? 18 : 32;
+      if (particlesRef.current.length !== targetCount) {
+        particlesRef.current = Array.from({ length: targetCount }, () => ({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          vx: (Math.random() - 0.5) * 0.35,
+          vy: (Math.random() - 0.5) * 0.35,
+          size: Math.random() * 2 + 0.8,
+          phase: Math.random() * Math.PI * 2,
+        }));
+      }
 
-    const draw = () => {
-      if (document.hidden) { animId = requestAnimationFrame(draw); return; }
       ctx.clearRect(0, 0, width, height);
-      const uv = document.documentElement.classList.contains('theme-uv');
+      const uv = isUV;
       const dotColor = uv ? 'rgba(168,85,247,0.4)' : 'rgba(234,88,12,0.18)';
       const lineColor = uv ? 'rgba(6,182,212,0.07)' : 'rgba(249,115,22,0.05)';
-      particles.forEach((p, i) => {
-        p.x += p.vx; p.y += p.vy; p.phase += 0.018;
-        if (p.x < 0 || p.x > width) p.vx *= -1;
-        if (p.y < 0 || p.y > height) p.vy *= -1;
+      const particles = particlesRef.current;
+
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        if (!isReducedMotion) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.phase += 0.018;
+          if (p.x < 0 || p.x > width) p.vx *= -1;
+          if (p.y < 0 || p.y > height) p.vy *= -1;
+        }
         const r = Math.max(0.4, p.size + Math.sin(p.phase) * 0.5);
-        ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-        ctx.fillStyle = dotColor; ctx.fill();
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = dotColor;
+        ctx.fill();
+
         for (let j = i + 1; j < particles.length; j++) {
           const q = particles[j];
-          const d = Math.hypot(p.x - q.x, p.y - q.y);
-          if (d < 130) {
-            ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y);
-            ctx.strokeStyle = lineColor; ctx.lineWidth = (1 - d / 130) * 0.7; ctx.stroke();
+          const dx = p.x - q.x;
+          const dy = p.y - q.y;
+          const dSq = dx * dx + dy * dy;
+          if (dSq < 130 * 130) {
+            const d = Math.sqrt(dSq);
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(q.x, q.y);
+            ctx.strokeStyle = lineColor;
+            ctx.lineWidth = (1 - d / 130) * 0.7;
+            ctx.stroke();
           }
         }
-      });
-      animId = requestAnimationFrame(draw);
-    };
-    draw();
-    return () => { window.removeEventListener('resize', onResize); cancelAnimationFrame(animId); };
-  }, []);
+      }
+    },
+    { defaultWidth: 1200, defaultHeight: 800, deps: [isUV] }
+  );
 
   const stats = [
     { label: 'Protocols', value: `${content.protocols?.length ?? 4}+` },

@@ -106,4 +106,4 @@ const FAQSection: React.FC<FAQSectionProps> = ({ lang }) => {
   );
 };
 
-export default FAQSection;
+export default React.memo(FAQSection);

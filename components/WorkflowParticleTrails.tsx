@@ -181,14 +181,30 @@ export const WorkflowParticleTrails: React.FC<WorkflowParticleTrailsProps> = ({ 
     });
     resizeObserver.observe(container);
 
-    let animationFrameId: number;
-    let clock = new THREE.Clock();
+    let animationFrameId = 0;
+    let isDisposed = false;
+    let isVisible = true;
+    let isHidden = document.hidden;
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let isReducedMotion = motionQuery.matches;
+    const clock = new THREE.Clock();
+
+    // Pre-allocated scratch vectors (eliminates 600 Vector3 allocations/frame)
+    const p0 = new THREE.Vector3();
+    const p1 = new THREE.Vector3();
+    const p2 = new THREE.Vector3();
+    const p3 = new THREE.Vector3();
+    const currentPos = new THREE.Vector3();
 
     const animate = () => {
+      if (isDisposed || !isVisible || isHidden) {
+        animationFrameId = 0;
+        return;
+      }
+
       const time = clock.getElapsedTime();
-      
-      // Periodically sync coordinates to keep alignments precise
-      if (!positionsCalibrated || Math.floor(time * 10) % 20 === 0) {
+
+      if (!positionsCalibrated) {
         updateTargetCoords();
       }
 
@@ -196,36 +212,30 @@ export const WorkflowParticleTrails: React.FC<WorkflowParticleTrailsProps> = ({ 
       const pColorAttr = geometry.attributes.color as THREE.BufferAttribute;
       const pSizeAttr = geometry.attributes.size as THREE.BufferAttribute;
 
-      // Accelerated speed and expansion on hover
       const hoverSpeedFactor = containerHovered ? 2.4 : 1.0;
 
-      particles.forEach((p, idx) => {
-        p.progress += p.speed * hoverSpeedFactor;
-        if (p.progress > 1) {
-          p.progress = 0;
-          p.speed = 0.0025 + Math.random() * 0.0035;
+      for (let idx = 0; idx < particles.length; idx++) {
+        const p = particles[idx];
+        if (!isReducedMotion) {
+          p.progress += p.speed * hoverSpeedFactor;
+          if (p.progress > 1) {
+            p.progress = 0;
+            p.speed = 0.0025 + Math.random() * 0.0035;
+          }
         }
 
         const t = p.progress;
-
-        // Curve start/finish pairs based on assigned segment
-        let s2d = start2D;
-        let e2d = mid2D;
-        if (p.pathSegment === 2) {
-          s2d = mid2D;
-          e2d = end2D;
-        }
+        const s2d = p.pathSegment === 2 ? mid2D : start2D;
+        const e2d = p.pathSegment === 2 ? end2D : mid2D;
 
         const deltaX = e2d.x - s2d.x;
-        const deltaY = e2d.y - s2d.y;
-
         const streamOffsetY = (p.streamIndex - 1) * 12;
         const cpOffsetY = deltaX > 80 ? 45 : 22;
 
-        const p0 = new THREE.Vector3(s2d.x, s2d.y, 0);
-        const p1 = new THREE.Vector3(s2d.x + deltaX * 0.35, s2d.y + cpOffsetY + streamOffsetY, 0);
-        const p2 = new THREE.Vector3(s2d.x + deltaX * 0.65, s2d.y - cpOffsetY - streamOffsetY, 0);
-        const p3 = new THREE.Vector3(e2d.x, e2d.y, 0);
+        p0.set(s2d.x, s2d.y, 0);
+        p1.set(s2d.x + deltaX * 0.35, s2d.y + cpOffsetY + streamOffsetY, 0);
+        p2.set(s2d.x + deltaX * 0.65, s2d.y - cpOffsetY - streamOffsetY, 0);
+        p3.set(e2d.x, e2d.y, 0);
 
         const oneMinusT = 1 - t;
         const mt2 = oneMinusT * oneMinusT;
@@ -233,7 +243,7 @@ export const WorkflowParticleTrails: React.FC<WorkflowParticleTrailsProps> = ({ 
         const t2 = t * t;
         const t3 = t2 * t;
 
-        const currentPos = new THREE.Vector3()
+        currentPos.set(0, 0, 0)
           .addScaledVector(p0, mt3)
           .addScaledVector(p1, 3 * mt2 * t)
           .addScaledVector(p2, 3 * oneMinusT * t2)
@@ -241,7 +251,7 @@ export const WorkflowParticleTrails: React.FC<WorkflowParticleTrailsProps> = ({ 
 
         const frequencyMultiplier = 3.0 + p.streamIndex * 1.5;
         const amplitude = (3.5 + Math.sin(time * 3 + p.noiseOffset.z) * 2.5) * (containerHovered ? 1.6 : 1.0);
-        
+
         currentPos.x += Math.sin(t * Math.PI * frequencyMultiplier + time * 1.4) * amplitude * 0.4;
         currentPos.y += Math.cos(t * Math.PI * frequencyMultiplier + time * 1.8) * amplitude * 0.5;
         currentPos.z += Math.sin(time * 1.5 + p.noiseOffset.x) * 8;
@@ -252,39 +262,82 @@ export const WorkflowParticleTrails: React.FC<WorkflowParticleTrailsProps> = ({ 
         const alphaPulse = containerHovered ? 1.25 : 1.0;
 
         pColorAttr.setXYZ(
-          idx, 
-          p.color.r * fadeValue * alphaPulse, 
-          p.color.g * fadeValue * alphaPulse, 
+          idx,
+          p.color.r * fadeValue * alphaPulse,
+          p.color.g * fadeValue * alphaPulse,
           p.color.b * fadeValue * alphaPulse
         );
 
         const sizeMultiplier = containerHovered ? 1.55 : 1.0;
         const pulse = 1 + Math.sin(time * 6.5 + p.noiseOffset.y) * 0.22;
         pSizeAttr.setX(idx, p.size * pulse * fadeValue * sizeMultiplier);
-      });
+      }
 
       pPosAttr.needsUpdate = true;
       pColorAttr.needsUpdate = true;
       pSizeAttr.needsUpdate = true;
 
       renderer.render(scene, camera);
-      if (!document.hidden) {
+      if (!isReducedMotion && isVisible && !isHidden && !isDisposed) {
+        animationFrameId = requestAnimationFrame(animate);
+      } else {
+        animationFrameId = 0;
+      }
+    };
+
+    const stopLoop = () => {
+      if (animationFrameId) {
+        cancelAnimationFrame(animationFrameId);
+        animationFrameId = 0;
+      }
+    };
+
+    const startLoop = () => {
+      if (isDisposed || !isVisible || isHidden) return;
+      if (isReducedMotion) {
+        stopLoop();
+        animate();
+        return;
+      }
+      if (!animationFrameId) {
         animationFrameId = requestAnimationFrame(animate);
       }
     };
 
+    const intersectionObserver = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        isVisible = entry.isIntersecting;
+        if (isVisible && !isHidden) startLoop();
+        else stopLoop();
+      },
+      { threshold: 0.01 }
+    );
+    intersectionObserver.observe(container);
+
     const handleVisibilityChange = () => {
-      if (!document.hidden) {
-        animationFrameId = requestAnimationFrame(animate);
-      }
+      isHidden = document.hidden;
+      if (!isHidden && isVisible) startLoop();
+      else stopLoop();
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
-    animate();
+    const handleMotionChange = (e: MediaQueryListEvent) => {
+      isReducedMotion = e.matches;
+      stopLoop();
+      startLoop();
+    };
+    motionQuery.addEventListener?.('change', handleMotionChange);
+
+    startLoop();
 
     return () => {
-      cancelAnimationFrame(animationFrameId);
+      isDisposed = true;
+      stopLoop();
+      intersectionObserver.disconnect();
       document.removeEventListener('visibilitychange', handleVisibilityChange);
+      motionQuery.removeEventListener?.('change', handleMotionChange);
       container.removeEventListener('mouseenter', handleMouseEnter);
       container.removeEventListener('mouseleave', handleMouseLeave);
       resizeObserver.disconnect();

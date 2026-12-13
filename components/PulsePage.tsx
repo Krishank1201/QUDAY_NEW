@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Language } from '../types';
+import { useCanvasLoop } from '../hooks/useCanvasLifecycle';
 
 interface PulsePageProps {
   lang: Language;
@@ -54,53 +55,49 @@ const NEWSLETTERS = [
 const PulsePage: React.FC<PulsePageProps> = ({ lang }) => {
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
   const [selectedIssue, setSelectedIssue] = React.useState<typeof NEWSLETTERS[0] | null>(null);
+  const channelsRef = React.useRef<Array<{
+    yRatio: number;
+    amplitude: number;
+    frequency: number;
+    phase: number;
+    speed: number;
+    pulses: Array<{ progress: number; speed: number; size: number }>;
+  }> | null>(null);
 
-  React.useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
+  useCanvasLoop(
+    canvasRef,
+    ({ ctx, width, height, isReducedMotion, isMobile }) => {
+      if (!channelsRef.current) {
+        const channelCount = isMobile ? 4 : 6;
+        channelsRef.current = Array.from({ length: channelCount }, (_, i) => ({
+          yRatio: 0.2 + i * 0.12,
+          amplitude: 15 + Math.random() * 25,
+          frequency: 0.002 + Math.random() * 0.003,
+          phase: Math.random() * Math.PI * 2,
+          speed: 0.01 + Math.random() * 0.015,
+          pulses: Array.from({ length: 3 }, () => ({
+            progress: Math.random(),
+            speed: 0.002 + Math.random() * 0.004,
+            size: 3 + Math.random() * 5,
+          })),
+        }));
+      }
 
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    let animId: number;
-    let width = (canvas.width = canvas.parentElement?.clientWidth || window.innerWidth);
-    let height = (canvas.height = canvas.parentElement?.clientHeight || window.innerHeight);
-
-    const handleResize = () => {
-      width = canvas.width = canvas.parentElement?.clientWidth || window.innerWidth;
-      height = canvas.height = canvas.parentElement?.clientHeight || window.innerHeight;
-    };
-    window.addEventListener('resize', handleResize);
-
-    // Flow path configuration representing quantum digital channels
-    const channels = Array.from({ length: 6 }, (_, i) => ({
-      y: height * (0.2 + i * 0.12),
-      amplitude: 15 + Math.random() * 25,
-      frequency: 0.002 + Math.random() * 0.003,
-      phase: Math.random() * Math.PI * 2,
-      speed: 0.01 + Math.random() * 0.015,
-      pulses: Array.from({ length: 3 }, () => ({
-        progress: Math.random(),
-        speed: 0.002 + Math.random() * 0.004,
-        size: 3 + Math.random() * 5,
-      })),
-    }));
-
-    const draw = () => {
       ctx.clearRect(0, 0, width, height);
 
-      // Detect current active theme colors dynamically
       const isUV = document.documentElement.classList.contains('theme-uv');
       const pulseColor = isUV ? 'rgba(168, 85, 247, 0.07)' : 'rgba(239, 68, 68, 0.035)';
       const activeSignalColor = isUV ? '168, 85, 247' : '239, 68, 68';
+      const channels = channelsRef.current;
 
-      channels.forEach((channel) => {
-        channel.phase += channel.speed;
+      for (let cIdx = 0; cIdx < channels.length; cIdx++) {
+        const channel = channels[cIdx];
+        const baseY = height * channel.yRatio;
+        if (!isReducedMotion) channel.phase += channel.speed;
 
-        // 1. Draw sine fiber-optic channel pathways
         ctx.beginPath();
         for (let x = 0; x <= width; x += 15) {
-          const y = channel.y + Math.sin(x * channel.frequency + channel.phase) * channel.amplitude;
+          const y = baseY + Math.sin(x * channel.frequency + channel.phase) * channel.amplitude;
           if (x === 0) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }
@@ -108,46 +105,34 @@ const PulsePage: React.FC<PulsePageProps> = ({ lang }) => {
         ctx.lineWidth = 1;
         ctx.stroke();
 
-        // 2. Draw high-speed data packets sliding on the waveguides
-        channel.pulses.forEach((pulse) => {
-          pulse.progress += pulse.speed;
-          if (pulse.progress > 1) {
-            pulse.progress = 0;
-            pulse.speed = 0.002 + Math.random() * 0.004;
+        for (let pIdx = 0; pIdx < channel.pulses.length; pIdx++) {
+          const pulse = channel.pulses[pIdx];
+          if (!isReducedMotion) {
+            pulse.progress += pulse.speed;
+            if (pulse.progress > 1) {
+              pulse.progress = 0;
+              pulse.speed = 0.002 + Math.random() * 0.004;
+            }
           }
 
           const currentX = pulse.progress * width;
-          const currentY = channel.y + Math.sin(currentX * channel.frequency + channel.phase) * channel.amplitude;
-
-          // Compute fade multiplier at boundaries
+          const currentY = baseY + Math.sin(currentX * channel.frequency + channel.phase) * channel.amplitude;
           const fade = Math.sin(pulse.progress * Math.PI);
 
-          ctx.save();
-          // Halo glow
           ctx.beginPath();
           ctx.arc(currentX, currentY, pulse.size * 3.2, 0, Math.PI * 2);
           ctx.fillStyle = `rgba(${activeSignalColor}, ${0.11 * fade})`;
           ctx.fill();
 
-          // Core point
           ctx.beginPath();
           ctx.arc(currentX, currentY, pulse.size, 0, Math.PI * 2);
           ctx.fillStyle = `rgba(${activeSignalColor}, ${0.55 * fade})`;
           ctx.fill();
-          ctx.restore();
-        });
-      });
-
-      animId = requestAnimationFrame(draw);
-    };
-
-    draw();
-
-    return () => {
-      window.removeEventListener('resize', handleResize);
-      cancelAnimationFrame(animId);
-    };
-  }, []);
+        }
+      }
+    },
+    { defaultWidth: 1200, defaultHeight: 800, deps: [] }
+  );
 
   return (
     <div className="relative pt-20 pb-24 min-h-screen z-10 flex flex-col items-center w-full overflow-hidden">

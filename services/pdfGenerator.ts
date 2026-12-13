@@ -1,7 +1,7 @@
-import { jsPDF } from 'jspdf';
 import { Product, Language } from '../types';
 
-export const generateProductPDF = (product: Product, lang: Language) => {
+export const generateProductPDF = async (product: Product, lang: Language) => {
+  const { jsPDF } = await import('jspdf');
   const isEn = lang === Language.EN;
   const doc = new jsPDF({
     orientation: 'portrait',

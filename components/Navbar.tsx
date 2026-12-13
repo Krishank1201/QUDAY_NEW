@@ -16,7 +16,7 @@ interface NavbarProps {
   serviceItems: { id: string; title: string; desc: string }[];
 }
 
-const Navbar: React.FC<NavbarProps> = ({ 
+const Navbar: React.FC<NavbarProps> = ({
   lang, setLang, onNavigate, currentPage, onOpenSearch, theme, toggleTheme, labels, serviceItems
 }) => {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -40,13 +40,13 @@ const Navbar: React.FC<NavbarProps> = ({
   ];
 
   return (
-    <nav 
-      className={`fixed top-0 left-0 right-0 z-[50000] transition-all duration-500 select-none ${(isScrolled || currentPage === 'qkd-dashboard' || currentPage !== 'home') ? 'py-3 border-b border-surface-border/40 shadow-lg' : 'py-6 bg-transparent'}`}
-      style={(isScrolled || currentPage === 'qkd-dashboard' || currentPage !== 'home') ? { backgroundColor: 'var(--surface-base)', backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)' } : undefined}
+    <nav
+      className={`fixed top-0 left-0 right-0 z-[50000] py-3.5 transition-colors duration-300 select-none ${(isScrolled || currentPage === 'qkd-dashboard' || currentPage !== 'home') ? 'border-b border-surface-border/40 shadow-lg' : 'bg-transparent'}`}
+      style={(isScrolled || currentPage === 'qkd-dashboard' || currentPage !== 'home') ? { backgroundColor: 'var(--surface-base)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)' } : undefined}
     >
       <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
         {/* Dynamic Logo */}
-        <motion.div 
+        <motion.div
           className="flex items-center gap-3 cursor-pointer group"
           onClick={() => {
             setIsMobileMenuOpen(false);
@@ -55,9 +55,9 @@ const Navbar: React.FC<NavbarProps> = ({
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
         >
-          <QuDayLogo 
-            size="sm" 
-            isDark={isDarkMode} 
+          <QuDayLogo
+            size="sm"
+            isDark={isDarkMode}
             animated={true}
           />
           <div className="flex flex-col">
@@ -69,17 +69,17 @@ const Navbar: React.FC<NavbarProps> = ({
         {/* Desktop Nav Items */}
         <div className="hidden lg:flex items-center gap-1 bg-surface-panel/15 backdrop-blur-md p-1 rounded-full border border-surface-border/30 relative z-[50001]">
           {menu.map((item) => (
-            <div 
-              key={item.id} 
+            <div
+              key={item.id}
               className={`relative animate-fade-in ${hoveredItem === item.id ? 'z-[60000]' : 'z-[50002]'}`}
               onMouseEnter={() => setHoveredItem(item.id)}
               onMouseLeave={() => setHoveredItem(null)}
             >
               <MagneticButton
                 onClick={() => onNavigate(item.id)}
-                className={`px-5 py-2.5 rounded-full text-[10px] font-black uppercase tracking-widest transition-all relative z-10 cursor-pointer border-none bg-transparent select-none ${
+                className={`px-5 py-2.5 rounded-full text-[10px] font-black uppercase tracking-widest transition-colors relative z-10 cursor-pointer border-none bg-transparent select-none ${
                   currentPage === item.id 
-                    ? 'text-quantum-500 font-extrabold' 
+                    ? 'text-quantum-500' 
                     : 'text-content-dim hover:text-content-main'
                 }`}
                 glowColor={theme === 'uv' ? 'rgba(168, 85, 247, 0.25)' : 'rgba(249, 115, 22, 0.20)'}
@@ -87,13 +87,13 @@ const Navbar: React.FC<NavbarProps> = ({
                 {item.label}
               </MagneticButton>
               {currentPage === item.id && (
-                <motion.div 
+                <motion.div
                   layoutId="nav-active"
                   className="absolute inset-0 bg-quantum-500/10 border border-quantum-500/35 rounded-full shadow-[0_0_15px_rgba(168,85,247,0.12)] theme-ir:shadow-[0_0_15px_rgba(239,68,68,0.12)]"
                   transition={{ type: "spring", bounce: 0.15, duration: 0.55 }}
                 />
               )}
-              
+
               {/* Dropdown */}
               <AnimatePresence>
                 {item.hasDropdown && hoveredItem === item.id && (
@@ -111,8 +111,8 @@ const Navbar: React.FC<NavbarProps> = ({
                           className="w-full text-left px-5 py-4 rounded-[1.8rem] hover:bg-quantum-500/15 transition-all group/item hover:translate-x-2 duration-300 mb-1 last:mb-0 cursor-pointer"
                         >
                           <div className="text-[12px] font-black text-content-main uppercase tracking-widest group-hover/item:text-quantum-500 transition-colors flex items-center gap-2">
-                             <div className="w-1.5 h-1.5 rounded-full bg-quantum-500 opacity-0 group-hover/item:opacity-100 transition-opacity"></div>
-                             {service.title}
+                            <div className="w-1.5 h-1.5 rounded-full bg-quantum-500 opacity-0 group-hover/item:opacity-100 transition-opacity"></div>
+                            {service.title}
                           </div>
                           <div className="text-[10px] text-content-dim group-hover/item:text-content-main font-medium mt-1.5 transition-colors pl-3.5 border-l border-surface-border group-hover/item:border-quantum-500/45">{service.desc}</div>
                         </button>
@@ -128,24 +128,24 @@ const Navbar: React.FC<NavbarProps> = ({
         {/* Actions & Mobile Toggle */}
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2.5 p-1 bg-surface-panel/15 rounded-full border border-surface-border/30 backdrop-blur-md">
-            <button 
+            <button
               onClick={onOpenSearch}
               className="w-9 h-9 flex items-center justify-center rounded-full text-content-dim hover:text-quantum-500 hover:bg-quantum-500/10 transition-all cursor-pointer"
             >
               <iconify-icon icon="solar:magnifer-linear" width="18"></iconify-icon>
             </button>
             <div className="w-[1px] h-4 bg-surface-border/40"></div>
-            <button 
+            <button
               onClick={toggleTheme}
               className="w-9 h-9 flex items-center justify-center rounded-full text-content-dim hover:text-quantum-500 hover:bg-quantum-500/10 transition-all cursor-pointer"
             >
               <iconify-icon icon={theme === 'uv' ? 'solar:sun-2-linear' : 'solar:moon-linear'} width="18"></iconify-icon>
             </button>
             <div className="w-[1px] h-4 bg-surface-border/40"></div>
-            
+
             {/* Language toggle switcher */}
             <div className="h-9 flex items-center bg-surface-base/40 p-0.5 rounded-full border border-surface-border/40 relative overflow-hidden select-none w-[88px]">
-              <div 
+              <div
                 className="absolute top-0.5 bottom-0.5 rounded-full bg-quantum-500/15 border border-quantum-500/40 transition-all duration-300 shadow-[0_0_8px_rgba(168,85,247,0.12)] theme-ir:shadow-[0_0_8px_rgba(239,68,68,0.12)]"
                 style={{
                   left: lang === Language.EN ? '2px' : '44px',
@@ -154,17 +154,15 @@ const Navbar: React.FC<NavbarProps> = ({
               />
               <button
                 onClick={() => setLang(Language.EN)}
-                className={`w-10 h-full flex items-center justify-center text-[9px] font-mono font-black tracking-wider transition-colors z-10 cursor-pointer ${
-                  lang === Language.EN ? 'text-quantum-500' : 'text-content-dim/70 hover:text-content-main'
-                }`}
+                className={`w-10 h-full flex items-center justify-center text-[9px] font-mono font-black tracking-wider transition-colors z-10 cursor-pointer ${lang === Language.EN ? 'text-quantum-500' : 'text-content-dim/70 hover:text-content-main'
+                  }`}
               >
                 EN
               </button>
               <button
                 onClick={() => setLang(Language.DE)}
-                className={`w-10 h-full flex items-center justify-center text-[9px] font-mono font-black tracking-wider transition-colors z-10 cursor-pointer ${
-                  lang === Language.DE ? 'text-quantum-500' : 'text-content-dim/70 hover:text-content-main'
-                }`}
+                className={`w-10 h-full flex items-center justify-center text-[9px] font-mono font-black tracking-wider transition-colors z-10 cursor-pointer ${lang === Language.DE ? 'text-quantum-500' : 'text-content-dim/70 hover:text-content-main'
+                  }`}
               >
                 DE
               </button>
@@ -172,7 +170,7 @@ const Navbar: React.FC<NavbarProps> = ({
           </div>
 
           {/* Mobile Hamburger Toggle Button */}
-          <button 
+          <button
             onClick={() => setIsMobileMenuOpen(prev => !prev)}
             className="lg:hidden w-10 h-10 flex items-center justify-center rounded-full bg-surface-panel/30 border border-surface-border text-content-main hover:text-quantum-500 transition-all cursor-pointer"
             aria-label="Toggle Navigation Menu"
@@ -200,11 +198,10 @@ const Navbar: React.FC<NavbarProps> = ({
                       setIsMobileMenuOpen(false);
                       onNavigate(item.id);
                     }}
-                    className={`w-full text-left px-5 py-3.5 rounded-2xl text-xs font-black uppercase tracking-widest transition-all cursor-pointer flex items-center justify-between ${
-                      currentPage === item.id 
-                        ? 'bg-quantum-500/15 text-quantum-500 border border-quantum-500/30' 
-                        : 'text-content-main hover:bg-surface-panel/20'
-                    }`}
+                    className={`w-full text-left px-5 py-3.5 rounded-2xl text-xs font-black uppercase tracking-widest transition-all cursor-pointer flex items-center justify-between ${currentPage === item.id
+                      ? 'bg-quantum-500/15 text-quantum-500 border border-quantum-500/30'
+                      : 'text-content-main hover:bg-surface-panel/20'
+                      }`}
                   >
                     <span>{item.label}</span>
                     {currentPage === item.id && <span className="w-2 h-2 rounded-full bg-quantum-500 animate-pulse" />}
@@ -235,4 +232,4 @@ const Navbar: React.FC<NavbarProps> = ({
   );
 };
 
-export default Navbar;
+export default React.memo(Navbar);

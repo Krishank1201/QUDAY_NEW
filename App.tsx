@@ -1,25 +1,36 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef, Suspense } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import ContactPage from './components/ContactPage';
 import QuantumBackground from './components/QuantumBackground';
 import SystemHUD from './components/SystemHUD';
-import ProductDetailsModal from './components/ProductDetailsModal';
-import ConsultancyPage from './components/ConsultancyPage';
-import SoftwarePage from './components/SoftwarePage';
-import HardwarePage from './components/HardwarePage';
-import QKDDashboard from './components/QKDDashboard';
-import PulsePage from './components/PulsePage';
 import MagneticButton from './components/MagneticButton';
-import AboutPage from './components/AboutPage';
 import ComplianceBadges from './components/ComplianceBadges';
 import FAQSection from './components/FAQSection';
 import HowItWorks from './components/HowItWorks';
 import ErrorBoundary from './components/ErrorBoundary';
 
-import { Language, Product, JourneyMilestone, TelemetryMetrics } from './types';
+import { Language, Product, JourneyMilestone } from './types';
 import { getLocalizedContent } from './constants';
+import { useTelemetrySelector } from './services/telemetryStore';
+
+const ProductDetailsModal = React.lazy(() => import('./components/ProductDetailsModal'));
+const ConsultancyPage = React.lazy(() => import('./components/ConsultancyPage'));
+const SoftwarePage = React.lazy(() => import('./components/SoftwarePage'));
+const HardwarePage = React.lazy(() => import('./components/HardwarePage'));
+const QKDDashboard = React.lazy(() => import('./components/QKDDashboard'));
+const PulsePage = React.lazy(() => import('./components/PulsePage'));
+const AboutPage = React.lazy(() => import('./components/AboutPage'));
+
+const PageLoader: React.FC = () => (
+  <div className="min-h-screen flex items-center justify-center bg-surface-base pt-20">
+    <div className="flex flex-col items-center gap-4">
+      <div className="w-8 h-8 rounded-full border-2 border-quantum-500/30 border-t-quantum-500 animate-spin" />
+      <span className="text-[10px] font-mono uppercase tracking-[0.3em] text-content-sub">Loading Module</span>
+    </div>
+  </div>
+);
 
 const SearchOverlay: React.FC<{ 
   isOpen: boolean; 
@@ -271,6 +282,42 @@ const SearchOverlay: React.FC<{
   );
 };
 
+const TelemetryMarquee: React.FC = React.memo(() => {
+  const { fidelity, secureKeyRate, qber } = useTelemetrySelector(
+    (s) => ({
+      fidelity: s.metrics.fidelity,
+      secureKeyRate: s.metrics.secureKeyRate,
+      qber: s.metrics.qber,
+    }),
+    (a, b) =>
+      a.fidelity === b.fidelity &&
+      a.secureKeyRate === b.secureKeyRate &&
+      a.qber === b.qber
+  );
+
+  const items = [
+    `// ENTANGLEMENT FIDELITY: ${fidelity.toFixed(2)}%`,
+    '// STATUS: OPTIMAL',
+    '// NODE: JENA_HUB_01',
+    '// PROTOCOL: BBM92 | BB84 | E91 | RI-QKD',
+    `// SECURED KEY RATE: ${secureKeyRate.toFixed(1)} Mb/s`,
+    `// QBER: ${qber.toFixed(2)}%`,
+    '// ORIGIN: JENA_GER',
+  ];
+
+  return (
+    <div className="absolute bottom-0 left-0 right-0 border-y border-surface-border py-4 bg-surface-base/50 backdrop-blur-sm overflow-hidden">
+      <div className="flex gap-20 animate-marquee whitespace-nowrap text-[9px] font-mono text-quantum-500/60 uppercase tracking-[0.3em] font-bold">
+        {[...items, ...items].map((item, i) => (
+          <span key={i} className="flex items-center gap-3">
+            <iconify-icon icon="solar:star-bold"></iconify-icon> {item}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+});
+
 const App: React.FC = () => {
   const [lang, setLang] = useState<Language>(Language.EN);
   const [theme, setTheme] = useState<'uv' | 'ir'>(() => {
@@ -287,43 +334,10 @@ const App: React.FC = () => {
   });
   const [activeSection, setActiveSection] = useState('home');
   const [view, setView] = useState<'home' | 'consultancy' | 'software' | 'hardware' | 'qkd-dashboard' | 'pulse' | 'about'>('home');
+  const viewRef = useRef(view);
+  viewRef.current = view;
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const [preDashboardTheme, setPreDashboardTheme] = useState<'uv' | 'ir' | null>(null);
-  const [telemetry, setTelemetry] = useState<TelemetryMetrics>({
-    fidelity: 98.1,
-    qber: 1.1,
-    secureKeyRate: 16.8,
-    sync: 99.9,
-    photonPairs: 5620,
-    channelLoss: 6.4,
-    heralding: 44.3,
-  });
-
-  // Central telemetry update loop — keeps SystemHUD, QKDDashboard, and ticker in 100% sync
-  useEffect(() => {
-    const id = setInterval(() => {
-      setTelemetry(prev => {
-        const fidelity = Math.min(98.8, Math.max(95.8, prev.fidelity + (Math.random() - 0.48) * 0.40));
-        const qber     = Math.min(2.4,  Math.max(0.9,  prev.qber     + (Math.random() - 0.46) * 0.18));
-        const secureKeyRate = Math.min(18.8, Math.max(11.5, prev.secureKeyRate + (Math.random() - 0.5) * 1.2));
-        const sync     = Math.min(100,  Math.max(99.4, prev.sync     + (Math.random() - 0.5) * 0.04));
-        const photonPairs   = Math.min(6100, Math.max(4400, prev.photonPairs   + (Math.random() - 0.5) * 220));
-        const channelLoss   = Math.min(8.4,  Math.max(6.5,  prev.channelLoss   + (Math.random() - 0.5) * 0.25));
-        const heralding     = Math.min(44.9, Math.max(39.4, prev.heralding     + (Math.random() - 0.5) * 0.5));
-        return {
-          fidelity,
-          qber,
-          secureKeyRate,
-          sync,
-          photonPairs,
-          channelLoss,
-          heralding,
-        };
-      });
-    }, 1200);
-    return () => clearInterval(id);
-  }, []);
 
   const content = useMemo(() => getLocalizedContent(lang), [lang]);
 
@@ -368,7 +382,7 @@ const App: React.FC = () => {
     return () => observer.disconnect();
   }, [view]);
 
-  const toggleTheme = () => {
+  const toggleTheme = useCallback(() => {
     setTheme(prev => {
       const next = prev === 'uv' ? 'ir' : 'uv';
       // Mark that user has explicitly toggled the theme in this session
@@ -378,18 +392,21 @@ const App: React.FC = () => {
     window.dispatchEvent(new CustomEvent('quantum-disturbance', {
       detail: { x: window.innerWidth / 2, y: window.innerHeight / 2 },
     }));
-  };
+  }, []);
 
+  const handleOpenSearch = useCallback(() => setIsSearchOpen(true), []);
+  const handleCloseSearch = useCallback(() => setIsSearchOpen(false), []);
+  const handleGoHome = useCallback(() => setView('home'), []);
+  const handleClearProduct = useCallback(() => setSelectedProduct(null), []);
 
-
-  const handleNavigate = (id: string) => {
+  const handleNavigate = useCallback((id: string) => {
     const fullPageViews = ['consultancy', 'software', 'hardware', 'qkd-dashboard', 'pulse', 'about'];
     if (fullPageViews.includes(id)) {
       window.scrollTo(0, 0);
       setView(id as any);
     } else {
       // Navigating to a home section
-      if (view !== 'home') {
+      if (viewRef.current !== 'home') {
         // Switch to home immediately - no setTimeout race condition
         window.scrollTo(0, 0);
         setView('home');
@@ -414,7 +431,10 @@ const App: React.FC = () => {
         if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     }
-  };
+  }, []);
+
+  const handleLaunchDashboard = useCallback(() => handleNavigate('qkd-dashboard'), [handleNavigate]);
+  const handleBackToHome = useCallback(() => handleNavigate('home'), [handleNavigate]);
 
   return (
     <>
@@ -426,35 +446,35 @@ const App: React.FC = () => {
         setLang={setLang} 
         onNavigate={handleNavigate} 
         currentPage={view === 'home' ? activeSection : view} 
-        onOpenSearch={() => setIsSearchOpen(true)} 
+        onOpenSearch={handleOpenSearch} 
         theme={theme} 
         toggleTheme={toggleTheme} 
         labels={content.nav} 
         serviceItems={content.services}
       />
 
-      <main className="flex-grow relative z-10">
-        <ErrorBoundary title="Page Rendering Alert" onReset={() => setView('home')}>
-          <AnimatePresence mode="popLayout">
-            <motion.div
-              key={view}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.2, ease: 'easeOut' }}
-            >
-              {view === 'consultancy' && <ConsultancyPage lang={lang} content={content.consultancyPage} onBack={() => setView('home')} onNavigate={handleNavigate} />}
-              {view === 'software' && <SoftwarePage lang={lang} content={content.softwarePage} onBack={() => setView('home')} onLaunchDashboard={() => handleNavigate('qkd-dashboard')} />}
-              {view === 'hardware' && <HardwarePage lang={lang} content={content.hardwarePage} protocols={content.protocols} products={content.products.items} onBack={() => setView('home')} onProductSelect={setSelectedProduct} theme={theme} />}
-              {view === 'qkd-dashboard' && <QKDDashboard lang={lang} onBack={() => handleNavigate('home')} theme={theme} toggleTheme={toggleTheme} telemetry={telemetry} />}
-              {view === 'pulse' && <PulsePage lang={lang} />}
-              {view === 'about' && <AboutPage lang={lang} content={content} onBack={() => setView('home')} />}
+      <main className="flex-grow relative z-10 min-h-screen">
+        <ErrorBoundary title="Page Rendering Alert" onReset={handleGoHome}>
+          <motion.div
+            key={view}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
+          >
+              <Suspense fallback={<PageLoader />}>
+                {view === 'consultancy' && <ConsultancyPage lang={lang} content={content.consultancyPage} onBack={handleGoHome} onNavigate={handleNavigate} />}
+                {view === 'software' && <SoftwarePage lang={lang} content={content.softwarePage} onBack={handleGoHome} onLaunchDashboard={handleLaunchDashboard} />}
+                {view === 'hardware' && <HardwarePage lang={lang} content={content.hardwarePage} protocols={content.protocols} products={content.products.items} onBack={handleGoHome} onProductSelect={setSelectedProduct} theme={theme} />}
+                {view === 'qkd-dashboard' && <QKDDashboard lang={lang} onBack={handleBackToHome} theme={theme} toggleTheme={toggleTheme} />}
+                {view === 'pulse' && <PulsePage lang={lang} />}
+                {view === 'about' && <AboutPage lang={lang} content={content} onBack={handleGoHome} />}
+              </Suspense>
 
         {view === 'home' && (
           <>
-            <section id="home" className="relative pt-20 pb-16 min-h-[70vh] flex flex-col justify-center overflow-hidden">
+            <section id="home" className="relative pt-28 pb-24 min-h-[82vh] flex flex-col justify-center overflow-hidden">
               <div className="max-w-7xl mx-auto px-6 w-full relative z-10">
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20 items-center">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20 items-start">
                   <div className="lg:col-span-7">
                     <div className="flex flex-wrap gap-4 mb-8">
                       <motion.div 
@@ -501,32 +521,12 @@ const App: React.FC = () => {
                   </div>
 
                   <div className="lg:col-span-5">
-                    <SystemHUD telemetry={telemetry} />
+                    <SystemHUD />
                   </div>
                 </div>
               </div>
 
-              <div className="absolute bottom-0 left-0 right-0 border-y border-surface-border py-4 bg-surface-base/50 backdrop-blur-sm overflow-hidden">
-                <div className="flex gap-20 animate-marquee whitespace-nowrap text-[9px] font-mono text-quantum-500/60 uppercase tracking-[0.3em] font-bold">
-                  {[...[
-                    `// ENTANGLEMENT FIDELITY: ${telemetry.fidelity.toFixed(2)}%`,
-                    '// STATUS: OPTIMAL',
-                    '// NODE: JENA_HUB_01',
-                    '// PROTOCOL: BBM92 | BB84 | E91 | RI-QKD',
-                    `// SECURED KEY RATE: ${telemetry.secureKeyRate.toFixed(1)} Mb/s`,
-                    `// QBER: ${telemetry.qber.toFixed(2)}%`,
-                    '// ORIGIN: JENA_GER',
-                  ], ...[
-                    `// ENTANGLEMENT FIDELITY: ${telemetry.fidelity.toFixed(2)}%`,
-                    '// STATUS: OPTIMAL',
-                    '// NODE: JENA_HUB_01',
-                    '// PROTOCOL: BBM92 | BB84 | E91 | RI-QKD',
-                    `// SECURED KEY RATE: ${telemetry.secureKeyRate.toFixed(1)} Mb/s`,
-                    `// QBER: ${telemetry.qber.toFixed(2)}%`,
-                    '// ORIGIN: JENA_GER',
-                  ]].map((item, i) => <span key={i} className="flex items-center gap-3"><iconify-icon icon="solar:star-bold"></iconify-icon> {item}</span>)}
-                </div>
-              </div>
+              <TelemetryMarquee />
             </section>
 
             <ComplianceBadges />
@@ -653,15 +653,18 @@ const App: React.FC = () => {
           </>
         )}
           </motion.div>
-        </AnimatePresence>
         </ErrorBoundary>
       </main>
 
       <Footer lang={lang} content={content.footer} theme={theme} />
       
       <AnimatePresence>
-        {isSearchOpen && <SearchOverlay isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} lang={lang} onNavigate={handleNavigate} />}
-        {selectedProduct && <ProductDetailsModal product={selectedProduct} onClose={() => setSelectedProduct(null)} lang={lang} onNavigate={handleNavigate} />}
+        {isSearchOpen && <SearchOverlay isOpen={isSearchOpen} onClose={handleCloseSearch} lang={lang} onNavigate={handleNavigate} />}
+        {selectedProduct && (
+          <Suspense fallback={null}>
+            <ProductDetailsModal product={selectedProduct} onClose={handleClearProduct} lang={lang} onNavigate={handleNavigate} />
+          </Suspense>
+        )}
       </AnimatePresence>
       </div>
     </>

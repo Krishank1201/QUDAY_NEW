@@ -36,4 +36,4 @@ const ComplianceBadges: React.FC = () => {
   );
 };
 
-export default ComplianceBadges;
+export default React.memo(ComplianceBadges);

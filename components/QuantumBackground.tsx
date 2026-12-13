@@ -10,6 +10,8 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme }) => {
   const ripplesRef = useRef<Array<{ x: number; y: number; r: number; maxR: number; speed: number; opacity: number }>>([]);
   const lastClickTime = useRef<number>(0);
   const scrollRef = useRef({ current: 0, target: 0 });
+  const themeRef = useRef(theme);
+  themeRef.current = theme;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -18,20 +20,84 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme }) => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    let animationFrameId: number;
+    let animationFrameId = 0;
+    let isDisposed = false;
+    let isHidden = document.hidden;
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let isReducedMotion = motionQuery.matches;
+    const isMobile = window.innerWidth < 768;
+
     let width = (canvas.width = window.innerWidth);
     let height = (canvas.height = window.innerHeight);
+    let maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+
+    // Pre-allocated grid buffers (resized only on viewport change)
+    let gridRows = 0;
+    let gridCols = 0;
+    let gridX = new Float32Array(0);
+    let gridY = new Float32Array(0);
+
+    const ensureGridBuffers = (rows: number, cols: number) => {
+      const needed = rows * cols;
+      if (gridX.length < needed) {
+        gridX = new Float32Array(needed);
+        gridY = new Float32Array(needed);
+      }
+      gridRows = rows;
+      gridCols = cols;
+    };
+
+    // Cached ambient radial gradients (invalidated on resize or theme change)
+    let cachedGradW = 0;
+    let cachedGradH = 0;
+    let cachedGradTheme: 'uv' | 'ir' | null = null;
+    let cachedUvGrad: CanvasGradient | null = null;
+    let cachedIrGradLeft: CanvasGradient | null = null;
+    let cachedIrGradRight: CanvasGradient | null = null;
+
+    const ensureGradients = (isUV: boolean) => {
+      const tKey = isUV ? 'uv' : 'ir';
+      if (cachedGradW === width && cachedGradH === height && cachedGradTheme === tKey) return;
+      cachedGradW = width;
+      cachedGradH = height;
+      cachedGradTheme = tKey;
+      if (isUV) {
+        const radialGrad = ctx.createRadialGradient(width * 0.5, height * 0.5, 0, width * 0.5, height * 0.5, Math.max(width, height) * 0.75);
+        radialGrad.addColorStop(0, 'rgba(15, 23, 42, 0)');
+        radialGrad.addColorStop(0.65, 'rgba(3, 7, 18, 0.16)');
+        radialGrad.addColorStop(1, 'rgba(1, 3, 10, 0.52)');
+        cachedUvGrad = radialGrad;
+        cachedIrGradLeft = null;
+        cachedIrGradRight = null;
+      } else {
+        const labGradLeft = ctx.createRadialGradient(width * 0.15, height * 0.85, 0, width * 0.15, height * 0.85, width * 0.6);
+        labGradLeft.addColorStop(0, 'rgba(239, 68, 68, 0.024)');
+        labGradLeft.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        cachedIrGradLeft = labGradLeft;
+
+        const labGradRight = ctx.createRadialGradient(width * 0.85, height * 0.15, 0, width * 0.85, height * 0.15, width * 0.5);
+        labGradRight.addColorStop(0, 'rgba(249, 115, 22, 0.016)');
+        labGradRight.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        cachedIrGradRight = labGradRight;
+        cachedUvGrad = null;
+      }
+    };
 
     // Dynamic rotation angles for laboratory scientific dials
     let rotAngle = 0;
     let fineMeasureAngle = 0;
 
-    // Handle initial resize and clean window binding
     const handleResize = () => {
       width = canvas.width = window.innerWidth;
       height = canvas.height = window.innerHeight;
+      maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
     };
     window.addEventListener('resize', handleResize);
+
+    const docResizeObserver = new ResizeObserver(() => {
+      maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    });
+    docResizeObserver.observe(document.documentElement);
 
     // Track cursor movement on screen with gentle lerp target
     const handleMouseMove = (e: MouseEvent) => {
@@ -129,7 +195,7 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme }) => {
     window.addEventListener('quantum-disturbance', handleDisturbance);
 
     // Setup multi-layered particle system (Foreground, Midground, Background)
-    const particleCount = 65;
+    const particleCount = isMobile ? 38 : 65;
     const particles: Array<{
       x: number;
       y: number;
@@ -170,14 +236,13 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme }) => {
 
     // Main rendering clock loop
     const render = () => {
-      // Pause drawing computations when the tab is in the background
-      if (document.hidden) {
-        animationFrameId = requestAnimationFrame(render);
+      if (isDisposed || isHidden) {
+        animationFrameId = 0;
         return;
       }
 
       // Dynamic colors based on active theme
-      const isUV = theme === 'uv';
+      const isUV = themeRef.current === 'uv';
       const pColor = isUV ? '168, 85, 247' : '249, 115, 22'; // Purple vs Orange
       const sColor = isUV ? '6, 182, 212' : '251, 146, 60';  // Cyan vs Amber
       const gridOpacity = isUV ? 0.038 : 0.022;
@@ -185,8 +250,10 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme }) => {
       ctx.clearRect(0, 0, width, height);
 
       // Increment clock phases
-      rotAngle += 0.0008;
-      fineMeasureAngle -= 0.0022;
+      if (!isReducedMotion) {
+        rotAngle += 0.0008;
+        fineMeasureAngle -= 0.0022;
+      }
 
       // Smooth mouse coordinate interpolation (inertia filter)
       const mouse = mouseRef.current;
@@ -202,10 +269,10 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme }) => {
       const scroll = scrollRef.current;
       scroll.current += (scroll.target - scroll.current) * 0.065;
 
-      // Section depth evolutionary multiplier: transitions evolve with down-scroll
-      const scrollFraction = Math.min(1.0, scroll.current / (document.documentElement.scrollHeight - window.innerHeight || 1));
-      const sectionGridMultiplier = 1.0 + scrollFraction * 0.35; // lines widen slightly as user scrolls deeper
-      const particleSpeedFactor = 1.0 + scrollFraction * 0.5;   // particles float with increased kinetic energy on deep sections
+      // Section depth evolutionary multiplier (uses cached maxScroll — zero layout read!)
+      const scrollFraction = Math.min(1.0, scroll.current / maxScroll);
+      const sectionGridMultiplier = 1.0 + scrollFraction * 0.35;
+      const particleSpeedFactor = 1.0 + scrollFraction * 0.5;
 
       // 1. LIGHT MODE RENDERING (LAB EXPERIMENT ATOMOSPHERE)
       if (!isUV) {
@@ -332,120 +399,109 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme }) => {
         ctx.restore();
       }
 
-      // 3. PROPAGATE CLICK INTERACTIVE SHOCKWAVES
-      ripplesRef.current.forEach((ripple, rIdx) => {
+      // 3. PROPAGATE CLICK INTERACTIVE SHOCKWAVES (reverse loop avoids splice skip, no shadowBlur)
+      for (let rIdx = ripplesRef.current.length - 1; rIdx >= 0; rIdx--) {
+        const ripple = ripplesRef.current[rIdx];
         ripple.r += ripple.speed;
-        ripple.opacity *= 0.988; // subtle dampening exponential decay
+        ripple.opacity *= 0.988;
 
         if (ripple.opacity < 0.015 || ripple.r > ripple.maxR) {
           ripplesRef.current.splice(rIdx, 1);
-          return;
+          continue;
         }
 
-        ctx.save();
-        ctx.shadowBlur = isUV ? 16 : 8;
-        ctx.shadowColor = `rgba(${pColor}, 0.4)`;
+        // Soft outer halo + crisp wavefront
+        ctx.beginPath();
+        ctx.arc(ripple.x, ripple.y, ripple.r, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(${pColor}, ${ripple.opacity * (isUV ? 0.14 : 0.09)})`;
+        ctx.lineWidth = isUV ? 6 : 4;
+        ctx.stroke();
 
-        // Outer coherent shock wavefront
         ctx.beginPath();
         ctx.arc(ripple.x, ripple.y, ripple.r, 0, Math.PI * 2);
         ctx.strokeStyle = `rgba(${pColor}, ${ripple.opacity * 0.45})`;
         ctx.lineWidth = 2.0;
         ctx.stroke();
 
-        // Inner constructive interference ring
         ctx.beginPath();
         ctx.arc(ripple.x, ripple.y, ripple.r * 0.84, 0, Math.PI * 2);
         ctx.strokeStyle = `rgba(${sColor}, ${ripple.opacity * 0.26})`;
         ctx.lineWidth = 0.9;
         ctx.stroke();
+      }
 
-        ctx.restore();
-      });
-
-      // 4. COORDINATE DISTORTION & ADAPTIVE LENSING GRID
+      // 4. COORDINATE DISTORTION & ADAPTIVE LENSING GRID (pre-allocated flat Float32Arrays)
       const gridSpacingX = 75 * sectionGridMultiplier;
       const gridSpacingY = 75 * sectionGridMultiplier;
       const cols = Math.ceil(width / gridSpacingX) + 1;
       const rows = Math.ceil(height / gridSpacingY) + 1;
+      ensureGridBuffers(rows, cols);
 
-      const gridPoints: Array<Array<{ x: number; y: number }>> = [];
+      const hasMouse = mouse.x !== -1000;
+      const activeRipples = ripplesRef.current;
 
       for (let r = 0; r < rows; r++) {
-        gridPoints[r] = [];
+        const rowOffset = r * cols;
+        const origY = r * gridSpacingY;
+        let basePtY = origY - scroll.current * 0.072;
+        while (basePtY < -gridSpacingY) basePtY += height + gridSpacingY * 2;
+        while (basePtY > height + gridSpacingY) basePtY -= height + gridSpacingY * 2;
+
         for (let c = 0; c < cols; c++) {
-          const origX = c * gridSpacingX;
-          const origY = r * gridSpacingY;
+          let ptX = c * gridSpacingX;
+          let ptY = basePtY;
 
-          let ptX = origX;
-          let ptY = origY;
-
-          // Parallax depth drift on scroll within the coordinate points
-          ptY -= scroll.current * 0.072;
-
-          // Align grid perfectly with the bottom of the visible screen boundaries
-          while (ptY < -gridSpacingY) ptY += height + gridSpacingY * 2;
-          while (ptY > height + gridSpacingY) ptY -= height + gridSpacingY * 2;
-
-          // 4a. Electromagnetic bending lens around cursor
-          if (mouse.x !== -1000) {
+          if (hasMouse) {
             const dx = ptX - mouse.x;
             const dy = ptY - mouse.y;
-            const dist = Math.sqrt(dx * dx + dy * dy);
-            const influenceRadius = 260;
-
-            if (dist < influenceRadius) {
-              const strength = (1 - dist / influenceRadius) * 26;
-              const angle = Math.atan2(dy, dx);
-              // Gently lens grids outwards representationally
-              ptX += Math.cos(angle) * strength;
-              ptY += Math.sin(angle) * strength;
+            const distSq = dx * dx + dy * dy;
+            if (distSq < 260 * 260 && distSq > 0.001) {
+              const dist = Math.sqrt(distSq);
+              const strength = (1 - dist / 260) * 26;
+              const invDist = 1 / dist;
+              ptX += dx * invDist * strength;
+              ptY += dy * invDist * strength;
             }
           }
 
-          // 4b. Ripple wave warping on passing click waves
-          ripplesRef.current.forEach((ripple) => {
+          for (let ri = 0; ri < activeRipples.length; ri++) {
+            const ripple = activeRipples[ri];
             const dx = ptX - ripple.x;
             const dy = ptY - ripple.y;
             const dist = Math.sqrt(dx * dx + dy * dy);
             const rippleWidth = Math.abs(dist - ripple.r);
-
-            if (rippleWidth < 120) {
+            if (rippleWidth < 120 && dist > 0.001) {
               const strength = Math.sin((rippleWidth / 120) * Math.PI) * ripple.opacity * 16;
-              const angle = Math.atan2(dy, dx);
-              ptX += Math.cos(angle) * strength;
-              ptY += Math.sin(angle) * strength;
+              const invDist = 1 / dist;
+              ptX += dx * invDist * strength;
+              ptY += dy * invDist * strength;
             }
-          });
+          }
 
-          gridPoints[r].push({ x: ptX, y: ptY });
+          gridX[rowOffset + c] = ptX;
+          gridY[rowOffset + c] = ptY;
         }
       }
 
-      // Draw horizontal lines
+      // Draw horizontal & vertical lines using pre-allocated flat buffers
       ctx.lineWidth = 0.75;
-      for (let r = 0; r < rows; r++) {
-        ctx.beginPath();
-        for (let c = 0; c < cols; c++) {
-          const pt = gridPoints[r][c];
-          if (c === 0) ctx.moveTo(pt.x, pt.y);
-          else ctx.lineTo(pt.x, pt.y);
+      ctx.strokeStyle = `rgba(${pColor}, ${gridOpacity})`;
+      ctx.beginPath();
+      for (let r = 0; r < gridRows; r++) {
+        const rowOffset = r * gridCols;
+        ctx.moveTo(gridX[rowOffset], gridY[rowOffset]);
+        for (let c = 1; c < gridCols; c++) {
+          ctx.lineTo(gridX[rowOffset + c], gridY[rowOffset + c]);
         }
-        ctx.strokeStyle = `rgba(${pColor}, ${gridOpacity})`;
-        ctx.stroke();
       }
-
-      // Draw vertical lines
-      for (let c = 0; c < cols; c++) {
-        ctx.beginPath();
-        for (let r = 0; r < rows; r++) {
-          const pt = gridPoints[r][c];
-          if (r === 0) ctx.moveTo(pt.x, pt.y);
-          else ctx.lineTo(pt.x, pt.y);
+      for (let c = 0; c < gridCols; c++) {
+        ctx.moveTo(gridX[c], gridY[c]);
+        for (let r = 1; r < gridRows; r++) {
+          const idx = r * gridCols + c;
+          ctx.lineTo(gridX[idx], gridY[idx]);
         }
-        ctx.strokeStyle = `rgba(${pColor}, ${gridOpacity})`;
-        ctx.stroke();
       }
+      ctx.stroke();
 
       // 5. INTELLECTUAL MULTI-DEPTH PARTICLE SYSTEM
       particles.forEach((p, idx) => {
@@ -596,45 +652,67 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme }) => {
         }
       });
 
-      // 6. AMBIENT SCIENTIFIC LIGHTING GRADIENTS (Blending Overlays)
-      if (isUV) {
-        // Immersive Cosmic Nebula gradients
-        const radialGrad = ctx.createRadialGradient(width * 0.5, height * 0.5, 0, width * 0.5, height * 0.5, Math.max(width, height) * 0.75);
-        radialGrad.addColorStop(0, 'rgba(15, 23, 42, 0)');
-        radialGrad.addColorStop(0.65, 'rgba(3, 7, 18, 0.16)');
-        radialGrad.addColorStop(1, 'rgba(1, 3, 10, 0.52)'); // elegant dark vignetted edges
-        ctx.fillStyle = radialGrad;
+      // 6. AMBIENT SCIENTIFIC LIGHTING GRADIENTS (Cached per resize/theme)
+      ensureGradients(isUV);
+      if (isUV && cachedUvGrad) {
+        ctx.fillStyle = cachedUvGrad;
         ctx.fillRect(0, 0, width, height);
-      } else {
-        // Atmospheric clean labs gradient shifts
-        const labGradLeft = ctx.createRadialGradient(width * 0.15, height * 0.85, 0, width * 0.15, height * 0.85, width * 0.6);
-        labGradLeft.addColorStop(0, 'rgba(239, 68, 68, 0.024)');
-        labGradLeft.addColorStop(1, 'rgba(255, 255, 255, 0)');
-        ctx.fillStyle = labGradLeft;
+      } else if (!isUV && cachedIrGradLeft && cachedIrGradRight) {
+        ctx.fillStyle = cachedIrGradLeft;
         ctx.fillRect(0, 0, width, height);
-
-        const labGradRight = ctx.createRadialGradient(width * 0.85, height * 0.15, 0, width * 0.85, height * 0.15, width * 0.5);
-        labGradRight.addColorStop(0, 'rgba(249, 115, 22, 0.016)');
-        labGradRight.addColorStop(1, 'rgba(255, 255, 255, 0)');
-        ctx.fillStyle = labGradRight;
+        ctx.fillStyle = cachedIrGradRight;
         ctx.fillRect(0, 0, width, height);
       }
 
-      if (!document.hidden) {
+      if (!isReducedMotion && !isHidden && !isDisposed) {
+        animationFrameId = requestAnimationFrame(render);
+      } else {
+        animationFrameId = 0;
+      }
+    };
+
+    const stopLoop = () => {
+      if (animationFrameId) {
+        cancelAnimationFrame(animationFrameId);
+        animationFrameId = 0;
+      }
+    };
+
+    const startLoop = () => {
+      if (isDisposed || isHidden) return;
+      if (isReducedMotion) {
+        stopLoop();
+        render();
+        return;
+      }
+      if (!animationFrameId) {
         animationFrameId = requestAnimationFrame(render);
       }
     };
 
     const handleVisibilityChange = () => {
-      if (!document.hidden) {
-        animationFrameId = requestAnimationFrame(render);
+      isHidden = document.hidden;
+      if (!isHidden) {
+        startLoop();
+      } else {
+        stopLoop();
       }
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
-    render();
+    const handleMotionChange = (e: MediaQueryListEvent) => {
+      isReducedMotion = e.matches;
+      stopLoop();
+      startLoop();
+    };
+    motionQuery.addEventListener?.('change', handleMotionChange);
+
+    startLoop();
 
     return () => {
+      isDisposed = true;
+      stopLoop();
+      docResizeObserver.disconnect();
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('mousemove', handleMouseMove);
@@ -642,9 +720,9 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme }) => {
       window.removeEventListener('mousedown', handleMouseDown, true);
       window.removeEventListener('quantum-disturbance', handleDisturbance);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
-      cancelAnimationFrame(animationFrameId);
+      motionQuery.removeEventListener?.('change', handleMotionChange);
     };
-  }, [theme]);
+  }, []);
 
   return (
     <canvas

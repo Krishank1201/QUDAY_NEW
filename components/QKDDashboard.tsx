@@ -1,11 +1,12 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, 
-  BarChart, Bar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, Legend, LineChart, Line, ComposedChart
+  BarChart, Bar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, Legend
 } from 'recharts';
 import * as d3 from 'd3';
 import { Language, TelemetryMetrics } from '../types';
+import { useTelemetry } from '../services/telemetryStore';
 import ErrorBoundary from './ErrorBoundary';
 import {
   QuantumOrbitIndicator,
@@ -46,32 +47,99 @@ const delayDataGen = (peak: number, spread: number) => {
   });
 };
 
+const BOOT_LOGS = [
+  "[CALIBRATING] Coherent single-photon source frequency...",
+  "[CONNECTED] Symmetric physical key core established on 810nm channel.",
+  "[MEASURING] Entanglement state correlations... Fidelity: 95.00%",
+  "[INTERACTION] Sync level optimized at 99.8%. Phase lock: verified.",
+  "[QBER] Evaluating background dark count fault rate (QBER: 1.39%)",
+  "[SECURITY] Quantum key rate established: 1.95 kBps.",
+  "[SYSTEM] Authorization key link verified. Secure telemetry online."
+];
+
+const SINGLES_RADAR_DATA = [
+  { subject: 'H', local: 380, remote: 350, fullMark: 500 },
+  { subject: 'V', local: 390, remote: 340, fullMark: 500 },
+  { subject: 'D', local: 150, remote: 140, fullMark: 500 },
+  { subject: 'A', local: 280, remote: 260, fullMark: 500 },
+];
+
+const POLARIZATION_DATA = [
+  { name: 'HH', value1: 2.35, value2: 1.8 },
+  { name: 'VV', value1: 2.97, value2: 2.1 },
+  { name: 'HV', value1: 0.04, value2: 0.02 },
+  { name: 'VH', value1: 0.05, value2: 0.03 },
+  { name: 'DD', value1: 1.32, value2: 1.1 },
+  { name: 'AA', value1: 1.81, value2: 1.5 },
+  { name: 'DA', value1: 0.016, value2: 0.01 },
+  { name: 'AD', value1: 0.028, value2: 0.02 },
+];
+
+const SERVER1_DELAY_CHARTS = [
+  { label: 'Sync Channel', color: '#eab308', peak: 0, tag: '0.11 ns' },
+  { label: 'Polarization V', color: '#22c55e', peak: -5, tag: '-0.47 ns' },
+  { label: 'Polarization D', color: '#d946ef', peak: 2, tag: '0.23 ns' },
+  { label: 'Polarization A', color: '#ef4444', peak: 1, tag: '0.14 ns' },
+].map((cfg) => ({ ...cfg, data: delayDataGen(cfg.peak, 3) }));
+
+const SERVER2_DELAY_CHARTS = [
+  { label: 'Sync Channel', color: '#eab308', peak: 0, tag: '0.11 ns' },
+  { label: 'Polarization V', color: '#22c55e', peak: -3, tag: '-0.33 ns' },
+  { label: 'Polarization D', color: '#d946ef', peak: 1, tag: '0.15 ns' },
+  { label: 'Polarization A', color: '#ef4444', peak: 4, tag: '0.55 ns' },
+].map((cfg) => ({ ...cfg, data: delayDataGen(cfg.peak, 4) }));
+
+const NAV_TABS: Array<{ id: Tab; label: string; icon: string; accent?: string }> = [
+  { id: 'overview', label: 'Overview', icon: 'solar:widget-bold-duotone' },
+  { id: 'singles', label: 'Singles & Coincidences', icon: 'solar:chart-square-bold-duotone' },
+  { id: 'protocol', label: 'Delay Monitor', icon: 'solar:pulse-bold-duotone' },
+  { id: 'quantumlab', label: 'Quantum Lab', icon: 'solar:atom-bold-duotone', accent: 'purple' },
+  { id: 'support', label: 'Help & Support', icon: 'solar:question-circle-bold-duotone' },
+];
+
 // D3 engine chart visualizing secure key entropy rates
 interface D3LineChartProps {
   data: Array<{ time: number; rate: number }>;
   theme?: 'uv' | 'ir';
 }
 
-const D3KeyExchangeChart: React.FC<D3LineChartProps> = ({ data, theme = 'uv' }) => {
+const D3KeyExchangeChart: React.FC<D3LineChartProps> = React.memo(({ data, theme = 'uv' }) => {
   const svgRef = useRef<SVGSVGElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = useState({ width: 600, height: 220 });
+  const latestDataRef = useRef(data);
+  latestDataRef.current = data;
+
+  const chartPartsRef = useRef<{
+    x: d3.ScaleLinear<number, number>;
+    y: d3.ScaleLinear<number, number>;
+    xAxisG: d3.Selection<SVGGElement, unknown, null, undefined>;
+    areaPath: d3.Selection<SVGPathElement, Array<{ time: number; rate: number }>, null, undefined>;
+    glowPath: d3.Selection<SVGPathElement, Array<{ time: number; rate: number }>, null, undefined>;
+    linePath: d3.Selection<SVGPathElement, Array<{ time: number; rate: number }>, null, undefined>;
+    area: d3.Area<{ time: number; rate: number }>;
+    line: d3.Line<{ time: number; rate: number }>;
+    chartWidth: number;
+  } | null>(null);
 
   useEffect(() => {
     if (!containerRef.current) return;
     const resizeObserver = new ResizeObserver((entries) => {
-      for (let entry of entries) {
-        const { width, height } = entry.contentRect;
-        setDimensions({ width: width || 600, height: height || 220 });
+      for (const entry of entries) {
+        const nextW = Math.round(entry.contentRect.width) || 600;
+        const nextH = Math.round(entry.contentRect.height) || 220;
+        setDimensions((prev) => (prev.width === nextW && prev.height === nextH ? prev : { width: nextW, height: nextH }));
       }
     });
     resizeObserver.observe(containerRef.current);
     return () => resizeObserver.disconnect();
   }, []);
 
+  // Build static SVG structure & tooltip once per (dimensions, theme)
   useEffect(() => {
     const svg = svgRef.current;
-    if (!svg) return;
+    const container = containerRef.current;
+    if (!svg || !container) return;
     d3.select(svg).selectAll('*').remove();
 
     const margin = { top: 20, right: 30, bottom: 30, left: 62 };
@@ -79,131 +147,152 @@ const D3KeyExchangeChart: React.FC<D3LineChartProps> = ({ data, theme = 'uv' }) 
     const chartHeight = dimensions.height - margin.top - margin.bottom;
     if (chartWidth <= 0 || chartHeight <= 0) return;
 
+    const initialData = latestDataRef.current;
     const x = d3.scaleLinear()
-      .domain([d3.min(data, d => d.time) || 0, d3.max(data, d => d.time) || 60])
+      .domain([d3.min(initialData, d => d.time) || 0, d3.max(initialData, d => d.time) || 60])
       .range([0, chartWidth]);
     const y = d3.scaleLinear().domain([1800, 2150]).range([chartHeight, 0]);
 
-    const g = d3.select(svg)
+    const svgSel = d3.select(svg)
       .attr('width', dimensions.width)
-      .attr('height', dimensions.height)
-      .append('g')
-      .attr('transform', `translate(${margin.left},${margin.top})`);
+      .attr('height', dimensions.height);
 
-    const defs = d3.select(svg).append('defs');
+    const defs = svgSel.append('defs');
 
-    // Area fill gradient: green → cyan → transparent
-    const areaGrad = defs.append('linearGradient').attr('id', 'd3-area-grad').attr('x1','0%').attr('y1','0%').attr('x2','0%').attr('y2','100%');
-    areaGrad.append('stop').attr('offset','0%').attr('stop-color','#10b981').attr('stop-opacity', theme === 'ir' ? '0.32' : '0.40');
-    areaGrad.append('stop').attr('offset','55%').attr('stop-color','#06b6d4').attr('stop-opacity','0.07');
-    areaGrad.append('stop').attr('offset','100%').attr('stop-color','#06b6d4').attr('stop-opacity','0.00');
+    const areaGrad = defs.append('linearGradient').attr('id', 'd3-area-grad').attr('x1', '0%').attr('y1', '0%').attr('x2', '0%').attr('y2', '100%');
+    areaGrad.append('stop').attr('offset', '0%').attr('stop-color', '#10b981').attr('stop-opacity', theme === 'ir' ? '0.32' : '0.40');
+    areaGrad.append('stop').attr('offset', '55%').attr('stop-color', '#06b6d4').attr('stop-opacity', '0.07');
+    areaGrad.append('stop').attr('offset', '100%').attr('stop-color', '#06b6d4').attr('stop-opacity', '0.00');
 
-    // Stroke gradient: cyan → green → cyan
-    const lineGrad = defs.append('linearGradient').attr('id','d3-line-grad').attr('x1','0%').attr('y1','0%').attr('x2','100%').attr('y2','0%');
-    lineGrad.append('stop').attr('offset','0%').attr('stop-color','#06b6d4');
-    lineGrad.append('stop').attr('offset','50%').attr('stop-color','#10b981');
-    lineGrad.append('stop').attr('offset','100%').attr('stop-color','#06b6d4');
+    const lineGrad = defs.append('linearGradient').attr('id', 'd3-line-grad').attr('x1', '0%').attr('y1', '0%').attr('x2', '100%').attr('y2', '0%');
+    lineGrad.append('stop').attr('offset', '0%').attr('stop-color', '#06b6d4');
+    lineGrad.append('stop').attr('offset', '50%').attr('stop-color', '#10b981');
+    lineGrad.append('stop').attr('offset', '100%').attr('stop-color', '#06b6d4');
 
-    // SVG glow filter
-    const glowFilter = defs.append('filter').attr('id','d3-glow').attr('x','-30%').attr('y','-30%').attr('width','160%').attr('height','160%');
-    glowFilter.append('feGaussianBlur').attr('in','SourceGraphic').attr('stdDeviation','4').attr('result','blur');
+    const glowFilter = defs.append('filter').attr('id', 'd3-glow').attr('x', '-30%').attr('y', '-30%').attr('width', '160%').attr('height', '160%');
+    glowFilter.append('feGaussianBlur').attr('in', 'SourceGraphic').attr('stdDeviation', '4').attr('result', 'blur');
     const feMerge = glowFilter.append('feMerge');
-    feMerge.append('feMergeNode').attr('in','blur');
-    feMerge.append('feMergeNode').attr('in','SourceGraphic');
+    feMerge.append('feMergeNode').attr('in', 'blur');
+    feMerge.append('feMergeNode').attr('in', 'SourceGraphic');
+
+    const g = svgSel.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
 
     const gridStroke = theme === 'ir' ? '#94a3b8' : '#1e3a5f';
     const tickTextCol = theme === 'ir' ? '#475569' : '#64748b';
     const domainStroke = theme === 'ir' ? '#cbd5e1' : '#1e293b';
 
-    // Dashed horizontal gridlines
-    g.append('g').attr('class','grid')
+    g.append('g').attr('class', 'grid')
       .call(d3.axisLeft(y).tickSize(-chartWidth).tickFormat(() => ''))
       .call(gg => gg.select('.domain').remove())
       .selectAll('.tick line')
       .attr('stroke', gridStroke)
       .attr('stroke-opacity', theme === 'ir' ? '0.45' : '0.3')
-      .attr('stroke-dasharray','4,5');
+      .attr('stroke-dasharray', '4,5');
 
-    // X axis
-    g.append('g').attr('transform',`translate(0,${chartHeight})`)
-      .call(d3.axisBottom(x).ticks(Math.max(4, Math.floor(chartWidth / 80)))
-        .tickFormat((d) => { const l = data[data.length-1]; if(!l) return ''; const diff = l.time-(d as number); return diff===0?'Now':`-${diff}s`; }))
-      .attr('font-family','JetBrains Mono, monospace').attr('font-size','8px').attr('color',tickTextCol)
-      .call(gg => gg.select('.domain').attr('stroke', domainStroke))
-      .call(gg => gg.selectAll('.tick line').attr('stroke','none'));
+    const xAxisG = g.append('g')
+      .attr('transform', `translate(0,${chartHeight})`)
+      .attr('font-family', 'JetBrains Mono, monospace')
+      .attr('font-size', '8px')
+      .attr('color', tickTextCol);
 
-    // Y axis
     g.append('g').call(d3.axisLeft(y).ticks(5).tickFormat(d => `${d}bps`))
-      .attr('font-family','JetBrains Mono, monospace').attr('font-size','8px').attr('color',tickTextCol)
+      .attr('font-family', 'JetBrains Mono, monospace').attr('font-size', '8px').attr('color', tickTextCol)
       .call(gg => gg.select('.domain').attr('stroke', domainStroke))
-      .call(gg => gg.selectAll('.tick line').attr('stroke','none'));
+      .call(gg => gg.selectAll('.tick line').attr('stroke', 'none'));
 
-    const area = d3.area<{time:number;rate:number}>().x(d=>x(d.time)).y0(chartHeight).y1(d=>y(d.rate)).curve(d3.curveMonotoneX);
-    const line = d3.line<{time:number;rate:number}>().x(d=>x(d.time)).y(d=>y(d.rate)).curve(d3.curveMonotoneX);
+    const area = d3.area<{ time: number; rate: number }>().x(d => x(d.time)).y0(chartHeight).y1(d => y(d.rate)).curve(d3.curveMonotoneX);
+    const line = d3.line<{ time: number; rate: number }>().x(d => x(d.time)).y(d => y(d.rate)).curve(d3.curveMonotoneX);
 
-    // Area fill
-    g.append('path').datum(data).attr('fill','url(#d3-area-grad)').attr('d',area);
+    const areaPath = g.append('path').datum(initialData).attr('fill', 'url(#d3-area-grad)');
+    const glowPath = g.append('path').datum(initialData).attr('fill', 'none').attr('stroke', '#10b981').attr('stroke-width', 8).attr('opacity', 0.12).attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round');
+    const linePath = g.append('path').datum(initialData).attr('fill', 'none').attr('stroke', 'url(#d3-line-grad)').attr('stroke-width', 2.5).attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round').attr('filter', 'url(#d3-glow)');
 
-    // Glow shadow path
-    g.append('path').datum(data).attr('fill','none').attr('stroke','#10b981').attr('stroke-width',8).attr('opacity',0.12).attr('stroke-linejoin','round').attr('stroke-linecap','round').attr('d',line);
+    const focus = g.append('g').style('display', 'none');
+    focus.append('circle').attr('r', 5.5).attr('fill', '#10b981').attr('stroke', theme === 'ir' ? '#fff' : '#020617').attr('stroke-width', 2).attr('filter', 'url(#d3-glow)');
+    focus.append('line').attr('class', 'v-line').attr('y1', 0).attr('y2', chartHeight).attr('stroke', '#10b981').attr('stroke-width', 1).attr('stroke-dasharray', '4,3').attr('opacity', 0.5);
+    focus.append('line').attr('class', 'h-line').attr('x1', 0).attr('x2', chartWidth).attr('stroke', '#10b981').attr('stroke-width', 1).attr('stroke-dasharray', '4,3').attr('opacity', 0.3);
 
-    // Main gradient line
-    g.append('path').datum(data).attr('fill','none').attr('stroke','url(#d3-line-grad)').attr('stroke-width',2.5).attr('stroke-linejoin','round').attr('stroke-linecap','round').attr('filter','url(#d3-glow)').attr('d',line);
+    const tooltipDiv = d3.select(container).append('div')
+      .style('position', 'absolute').style('pointer-events', 'none').style('opacity', '0')
+      .style('transition', 'opacity 0.15s').style('z-index', '50')
+      .style('font-family', 'JetBrains Mono, monospace').style('font-size', '9px')
+      .style('padding', '8px 14px').style('border-radius', '12px')
+      .style('border', theme === 'ir' ? '1px solid rgba(16,185,129,0.35)' : '1px solid rgba(16,185,129,0.2)')
+      .style('background', theme === 'ir' ? 'rgba(255,255,255,0.97)' : 'rgba(2,6,23,0.95)')
+      .style('color', theme === 'ir' ? '#0f172a' : '#e2e8f0')
+      .style('box-shadow', '0 8px 24px rgba(0,0,0,0.25), 0 0 16px rgba(16,185,129,0.1)')
+      .style('backdrop-filter', 'blur(16px)');
 
-    // Crosshair group
-    const focus = g.append('g').style('display','none');
-    focus.append('circle').attr('r',5.5).attr('fill','#10b981').attr('stroke',theme==='ir'?'#fff':'#020617').attr('stroke-width',2).attr('filter','url(#d3-glow)');
-    focus.append('line').attr('class','v-line').attr('y1',0).attr('y2',chartHeight).attr('stroke','#10b981').attr('stroke-width',1).attr('stroke-dasharray','4,3').attr('opacity',0.5);
-    focus.append('line').attr('class','h-line').attr('x1',0).attr('x2',chartWidth).attr('stroke','#10b981').attr('stroke-width',1).attr('stroke-dasharray','4,3').attr('opacity',0.3);
+    const bisect = d3.bisector<{ time: number; rate: number }, number>(d => d.time).center;
 
-    const tooltipDiv = d3.select(containerRef.current).append('div')
-      .style('position','absolute').style('pointer-events','none').style('opacity','0')
-      .style('transition','opacity 0.15s').style('z-index','50')
-      .style('font-family','JetBrains Mono, monospace').style('font-size','9px')
-      .style('padding','8px 14px').style('border-radius','12px')
-      .style('border', theme==='ir'?'1px solid rgba(16,185,129,0.35)':'1px solid rgba(16,185,129,0.2)')
-      .style('background', theme==='ir'?'rgba(255,255,255,0.97)':'rgba(2,6,23,0.95)')
-      .style('color', theme==='ir'?'#0f172a':'#e2e8f0')
-      .style('box-shadow','0 8px 24px rgba(0,0,0,0.25), 0 0 16px rgba(16,185,129,0.1)')
-      .style('backdrop-filter','blur(16px)');
-
-    g.append('rect').attr('width',chartWidth).attr('height',chartHeight).attr('fill','none').attr('pointer-events','all')
-      .on('mouseover', () => { focus.style('display',null); tooltipDiv.style('opacity','1'); })
-      .on('mouseout',  () => { focus.style('display','none'); tooltipDiv.style('opacity','0'); })
+    g.append('rect').attr('width', chartWidth).attr('height', chartHeight).attr('fill', 'none').attr('pointer-events', 'all')
+      .on('mouseover', () => { focus.style('display', null); tooltipDiv.style('opacity', '1'); })
+      .on('mouseout', () => { focus.style('display', 'none'); tooltipDiv.style('opacity', '0'); })
       .on('mousemove', (event) => {
+        const curData = latestDataRef.current;
+        if (!curData.length) return;
         const [mouseX] = d3.pointer(event);
         const xValue = x.invert(mouseX);
-        const bisect = d3.bisector<{time:number;rate:number},number>(d=>d.time).center;
-        const d = data[bisect(data, xValue)];
+        const d = curData[bisect(curData, xValue)];
         if (d) {
           const px = x(d.time), py = y(d.rate);
-          focus.attr('transform',`translate(${px},${py})`);
-          focus.select('.v-line').attr('transform',`translate(0,${-py})`);
-          focus.select('.h-line').attr('transform',`translate(${-px},0)`);
-          const secAgo = Math.max(0,(data[data.length-1]?.time||0)-d.time);
+          focus.attr('transform', `translate(${px},${py})`);
+          focus.select('.v-line').attr('transform', `translate(0,${-py})`);
+          focus.select('.h-line').attr('transform', `translate(${-px},0)`);
+          const secAgo = Math.max(0, (curData[curData.length - 1]?.time || 0) - d.time);
           tooltipDiv
-            .html(`<div style="color:#10b981;font-weight:800;margin-bottom:3px;font-size:11px">⬤ ${Math.round(d.rate)} bps</div><div style="opacity:0.6;font-size:8px">${secAgo===0?'Live · Now':`${secAgo}s ago`}</div>`)
+            .html(`<div style="color:#10b981;font-weight:800;margin-bottom:3px;font-size:11px">⬤ ${Math.round(d.rate)} bps</div><div style="opacity:0.6;font-size:8px">${secAgo === 0 ? 'Live · Now' : `${secAgo}s ago`}</div>`)
             .style('right', (chartWidth - px > 130) ? 'auto' : '15px')
             .style('left', (chartWidth - px > 130) ? `${px + margin.left + 14}px` : 'auto')
             .style('top', `${Math.max(0, py - 14)}px`);
         }
       });
 
+    chartPartsRef.current = { x, y, xAxisG, areaPath, glowPath, linePath, area, line, chartWidth };
+
+    // Perform initial data render
+    xAxisG
+      .call(d3.axisBottom(x).ticks(Math.max(4, Math.floor(chartWidth / 80)))
+        .tickFormat((d) => { const l = initialData[initialData.length - 1]; if (!l) return ''; const diff = l.time - (d as number); return diff === 0 ? 'Now' : `-${diff}s`; }))
+      .call(gg => gg.select('.domain').attr('stroke', domainStroke))
+      .call(gg => gg.selectAll('.tick line').attr('stroke', 'none'));
+    areaPath.attr('d', area);
+    glowPath.attr('d', line);
+    linePath.attr('d', line);
+
     return () => {
+      chartPartsRef.current = null;
       try {
-        if (tooltipDiv) tooltipDiv.remove();
-      } catch (e) {
-        // Safe silent catch on unmount
-      }
+        tooltipDiv.remove();
+      } catch {}
     };
-  }, [data, dimensions, theme]);
+  }, [dimensions, theme]);
+
+  // Fast in-place path & axis update when data ticks (no SVG teardown!)
+  useEffect(() => {
+    const parts = chartPartsRef.current;
+    if (!parts || !data.length) return;
+    const { x, xAxisG, areaPath, glowPath, linePath, area, line, chartWidth } = parts;
+    const domainStroke = theme === 'ir' ? '#cbd5e1' : '#1e293b';
+
+    x.domain([d3.min(data, d => d.time) || 0, d3.max(data, d => d.time) || 60]);
+    xAxisG
+      .call(d3.axisBottom(x).ticks(Math.max(4, Math.floor(chartWidth / 80)))
+        .tickFormat((d) => { const l = data[data.length - 1]; if (!l) return ''; const diff = l.time - (d as number); return diff === 0 ? 'Now' : `-${diff}s`; }))
+      .call(gg => gg.select('.domain').attr('stroke', domainStroke))
+      .call(gg => gg.selectAll('.tick line').attr('stroke', 'none'));
+
+    areaPath.datum(data).attr('d', area);
+    glowPath.datum(data).attr('d', line);
+    linePath.datum(data).attr('d', line);
+  }, [data, theme]);
 
   return (
     <div ref={containerRef} className="w-full relative h-[220px]">
       <svg ref={svgRef} className="w-full h-full overflow-visible"></svg>
     </div>
   );
-};
+});
 
 // Helper for theme-adaptive card classes
 const card = (theme: string, extra = '') =>
@@ -212,33 +301,28 @@ const card = (theme: string, extra = '') =>
     : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-slate-700/60 text-slate-200'
   } border rounded-[2.5rem] ${extra}`;
 
-const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggleTheme, telemetry }) => {
+const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggleTheme, telemetry: externalTelemetry }) => {
+  const storeTelemetry = useTelemetry();
+  const telemetry = externalTelemetry ?? storeTelemetry;
+
   const [activeTab, setActiveTab] = useState<Tab>('overview');
   const [tick, setTick] = useState(0);
   const [isBooting, setIsBooting] = useState(true);
   const [bootProgress, setBootProgress] = useState(0);
   const [bootLogIndex, setBootLogIndex] = useState(0);
 
-  // Boot logs simulation
-  const bootLogs = [
-    "[CALIBRATING] Coherent single-photon source frequency...",
-    "[CONNECTED] Symmetric physical key core established on 810nm channel.",
-    "[MEASURING] Entanglement state correlations... Fidelity: 95.00%",
-    "[INTERACTION] Sync level optimized at 99.8%. Phase lock: verified.",
-    "[QBER] Evaluating background dark count fault rate (QBER: 1.39%)",
-    "[SECURITY] Quantum key rate established: 1.95 kBps.",
-    "[SYSTEM] Authorization key link verified. Secure telemetry online."
-  ];
-
   // Progressive Boot Loader
   useEffect(() => {
     if (!isBooting) return;
 
+    let finishTimeout: ReturnType<typeof setTimeout> | null = null;
     const progressInterval = setInterval(() => {
       setBootProgress((prev) => {
         if (prev >= 100) {
           clearInterval(progressInterval);
-          setTimeout(() => setIsBooting(false), 300);
+          if (finishTimeout === null) {
+            finishTimeout = setTimeout(() => setIsBooting(false), 300);
+          }
           return 100;
         }
         return prev + Math.floor(Math.random() * 15) + 5;
@@ -246,35 +330,39 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
     }, 150);
 
     const logInterval = setInterval(() => {
-      setBootLogIndex((prev) => (prev + 1) % bootLogs.length);
+      setBootLogIndex((prev) => (prev + 1) % BOOT_LOGS.length);
     }, 400);
 
     return () => {
       clearInterval(progressInterval);
       clearInterval(logInterval);
+      if (finishTimeout !== null) clearTimeout(finishTimeout);
     };
-  }, [isBooting, bootLogs.length]);
+  }, [isBooting]);
 
   // Live Data State & Controls
   const [isPaused, setIsPaused] = useState(false);
-  const [coincidencesData, setCoincidencesData] = useState(generateCoincidences());
-  const [heraldingData, setHeraldingData] = useState(generateHeralding());
+  const [coincidencesData, setCoincidencesData] = useState(generateCoincidences);
+  const [heraldingData, setHeraldingData] = useState(generateHeralding);
   const [keyExchangeHistory, setKeyExchangeHistory] = useState(() => 
     Array.from({ length: 60 }, (_, i) => ({
       time: i,
       rate: 1950 + Math.sin(i / 5) * 80 + Math.random() * 50
     }))
   );
+  const [fidelityRibbonData, setFidelityRibbonData] = useState(() =>
+    Array.from({ length: 60 }, (_, i) => 94 + Math.sin(i * 0.3) * 3 + Math.random() * 1.5)
+  );
 
-  const [stats, setStats] = useState({
+  const [stats, setStats] = useState(() => ({
     sync: telemetry?.sync ?? 99.8,
     qber: (telemetry?.qber ?? 1.42) / 2,
     fidelity: telemetry?.fidelity ?? 97.2,
     keyRate: telemetry?.secureKeyRate ? telemetry.secureKeyRate * 1000 : 2000
-  });
+  }));
 
   useEffect(() => {
-    if (telemetry) {
+    if (telemetry && !isPaused) {
       setStats({
         sync: telemetry.sync,
         qber: telemetry.qber / 2,
@@ -282,7 +370,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
         keyRate: telemetry.secureKeyRate * 1000,
       });
     }
-  }, [telemetry]);
+  }, [telemetry, isPaused]);
 
   useEffect(() => {
     if (isPaused) return;
@@ -290,80 +378,67 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
     const interval = setInterval(() => {
       setTick(t => t + 1);
 
-      if (!telemetry) {
-        // Each metric walks independently within realistic QKD bounds
-        setStats(prev => {
-          // Fidelity: 95.5–99.2 % — drifts slowly
-          const nextFidelity = Math.min(99.2, Math.max(95.5,
-            prev.fidelity + (Math.random() - 0.48) * 0.6
-          ));
-          // QBER: 0.8–3.8 % — independent random walk, NOT derived from fidelity
-          const nextQber = (Math.min(3.8, Math.max(0.8,
-            (prev.qber * 2) + (Math.random() - 0.46) * 0.22
-          ))) / 2;
-          const newKeyRate = Math.min(2400, Math.max(1500,
-            prev.keyRate + (Math.random() - 0.5) * 120
-          ));
-          return {
-            sync: Math.min(100, Math.max(99.1, prev.sync + (Math.random() - 0.5) * 0.04)),
-            qber: nextQber,
-            fidelity: nextFidelity,
-            keyRate: newKeyRate,
-          };
-        });
-      }
-
       setCoincidencesData(prev => {
-        const newData = [...prev.slice(1)];
-        newData.push({
-          time: prev[prev.length - 1].time + 1,
-          value: 4000 + Math.sin((prev[prev.length - 1].time + 1) / 3) * 2000 + Math.random() * 800
-        });
-        return newData;
+        const lastTime = prev[prev.length - 1].time;
+        return [
+          ...prev.slice(1),
+          {
+            time: lastTime + 1,
+            value: 4000 + Math.sin((lastTime + 1) / 3) * 2000 + Math.random() * 800
+          }
+        ];
       });
 
       setHeraldingData(prev => {
-        const newData = [...prev.slice(1)];
-        newData.push({
-          time: prev[prev.length - 1].time + 1,
-          local: 2 + Math.sin((prev[prev.length - 1].time + 1) / 2) * 0.5 + Math.random() * 0.2,
-          remote: 1.5 + Math.cos((prev[prev.length - 1].time + 1) / 2) * 0.4 + Math.random() * 0.2,
-        });
-        return newData;
+        const lastTime = prev[prev.length - 1].time;
+        return [
+          ...prev.slice(1),
+          {
+            time: lastTime + 1,
+            local: 2 + Math.sin((lastTime + 1) / 2) * 0.5 + Math.random() * 0.2,
+            remote: 1.5 + Math.cos((lastTime + 1) / 2) * 0.4 + Math.random() * 0.2,
+          }
+        ];
       });
 
       setKeyExchangeHistory(prev => {
-        const newData = [...prev.slice(1)];
         const lastTime = prev[prev.length - 1]?.time || 60;
-        newData.push({
-          time: lastTime + 1,
-          rate: Math.min(2400, Math.max(1500,
-            (prev[prev.length-1]?.rate ?? 2000) + (Math.random() - 0.5) * 120))
-        });
-        return newData;
+        const lastRate = prev[prev.length - 1]?.rate ?? 2000;
+        return [
+          ...prev.slice(1),
+          {
+            time: lastTime + 1,
+            rate: Math.min(2400, Math.max(1500, lastRate + (Math.random() - 0.5) * 120))
+          }
+        ];
+      });
+
+      setFidelityRibbonData(prev => {
+        const nextIdx = prev.length;
+        return [
+          ...prev.slice(1),
+          94 + Math.sin(nextIdx * 0.3) * 3 + Math.random() * 1.5
+        ];
       });
 
     }, 1000);
     return () => clearInterval(interval);
   }, [isPaused]);
 
-  const singlesRadarData = [
-    { subject: 'H', local: 380, remote: 350, fullMark: 500 },
-    { subject: 'V', local: 390, remote: 340, fullMark: 500 },
-    { subject: 'D', local: 150, remote: 140, fullMark: 500 },
-    { subject: 'A', local: 280, remote: 260, fullMark: 500 },
-  ];
+  const networkNodes = useMemo(() => [
+    { id: 'node-a', label: 'IOF-Demo-01', sub: 'Local Node', fidelity: stats.fidelity, qber: stats.qber, loss: 0.42 },
+    { id: 'node-b', label: 'Relay-01', sub: 'Fiber Relay', fidelity: stats.fidelity * 0.98, qber: stats.qber * 1.04, loss: 1.8 },
+    { id: 'node-c', label: 'BSM-01', sub: 'Bell Station', fidelity: stats.fidelity * 0.96, qber: stats.qber * 1.10, loss: 2.3 },
+    { id: 'node-d', label: 'Relay-02', sub: 'Satellite Uplink', fidelity: stats.fidelity * 0.94, qber: stats.qber * 1.18, loss: 3.1 },
+    { id: 'node-e', label: 'IOF-Demo-02', sub: 'Remote Node', fidelity: stats.fidelity * 0.92, qber: stats.qber * 1.25, loss: 4.2 },
+  ], [stats.fidelity, stats.qber]);
 
-  const polarizationData = [
-    { name: 'HH', value1: 2.35, value2: 1.8 },
-    { name: 'VV', value1: 2.97, value2: 2.1 },
-    { name: 'HV', value1: 0.04, value2: 0.02 },
-    { name: 'VH', value1: 0.05, value2: 0.03 },
-    { name: 'DD', value1: 1.32, value2: 1.1 },
-    { name: 'AA', value1: 1.81, value2: 1.5 },
-    { name: 'DA', value1: 0.016, value2: 0.01 },
-    { name: 'AD', value1: 0.028, value2: 0.02 },
-  ];
+  const coincidenceValues = useMemo(
+    () => coincidencesData.map((d) => d.value),
+    [coincidencesData]
+  );
+
+  const phaseShift = 0.8 + Math.sin(tick / 4) * 0.3;
 
   return (
     <div className={`w-full min-h-screen pt-28 pb-12 flex flex-col lg:flex-row font-sans selection:bg-cyan-500/30 relative z-10 overflow-hidden ${
@@ -416,7 +491,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                 theme === 'ir' ? 'bg-white/80 border-surface-border' : 'bg-slate-900/40 border-slate-800'
               }`}>
                 <div className="space-y-2 mt-auto text-left">
-                  {bootLogs.slice(0, bootLogIndex + 1).map((log, i) => (
+                  {BOOT_LOGS.slice(0, bootLogIndex + 1).map((log, i) => (
                     <motion.div
                       key={i}
                       initial={{ opacity: 0, x: -10 }}
@@ -474,13 +549,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
         </div>
 
         <nav className="space-y-3 flex-grow relative z-10">
-           {[
-             { id: 'overview', label: 'Overview', icon: 'solar:widget-bold-duotone' },
-             { id: 'singles', label: 'Singles & Coincidences', icon: 'solar:chart-square-bold-duotone' },
-             { id: 'protocol', label: 'Delay Monitor', icon: 'solar:pulse-bold-duotone' },
-             { id: 'quantumlab', label: 'Quantum Lab', icon: 'solar:atom-bold-duotone', accent: 'purple' },
-             { id: 'support', label: 'Help & Support', icon: 'solar:question-circle-bold-duotone' }
-           ].map((item: {id:string;label:string;icon:string;accent?:string}) => (
+           {NAV_TABS.map((item) => (
              <button
                key={item.id}
                onClick={() => setActiveTab(item.id as Tab)}
@@ -568,13 +637,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                    <div className="w-full h-full" style={{ minHeight: 320 }}>
                      <EntanglementNetwork
                        theme={theme}
-                       nodes={[
-                         { id: 'node-a', label: 'IOF-Demo-01', sub: 'Local Node', fidelity: stats?.fidelity ?? 95, qber: stats?.qber ?? 2.5, loss: 0.42 },
-                         { id: 'node-b', label: 'Relay-01', sub: 'Fiber Relay', fidelity: (stats?.fidelity ?? 95) * 0.98, qber: (stats?.qber ?? 2.5) * 1.04, loss: 1.8 },
-                         { id: 'node-c', label: 'BSM-01', sub: 'Bell Station', fidelity: (stats?.fidelity ?? 95) * 0.96, qber: (stats?.qber ?? 2.5) * 1.10, loss: 2.3 },
-                         { id: 'node-d', label: 'Relay-02', sub: 'Satellite Uplink', fidelity: (stats?.fidelity ?? 95) * 0.94, qber: (stats?.qber ?? 2.5) * 1.18, loss: 3.1 },
-                         { id: 'node-e', label: 'IOF-Demo-02', sub: 'Remote Node', fidelity: (stats?.fidelity ?? 95) * 0.92, qber: (stats?.qber ?? 2.5) * 1.25, loss: 4.2 },
-                       ]}
+                       nodes={networkNodes}
                      />
                    </div>
                  </div>
@@ -656,7 +719,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                   </div>
                    <div style={{ height: 300 }}>
                       <ResponsiveContainer width="100%" height="100%">
-                         <RadarChart cx="50%" cy="50%" outerRadius="72%" data={singlesRadarData}>
+                         <RadarChart cx="50%" cy="50%" outerRadius="72%" data={SINGLES_RADAR_DATA}>
                            <PolarGrid stroke={theme === 'ir' ? '#94a3b8' : '#1e3a5f'} strokeOpacity={theme === 'ir' ? 0.6 : 0.5} />
                            <PolarAngleAxis dataKey="subject" tick={{ fill: theme === 'ir' ? '#334155' : '#94a3b8', fontSize: 11, fontFamily: 'monospace', fontWeight: 700 }} />
                            <PolarRadiusAxis angle={30} domain={[0, 500]} tick={false} axisLine={false} />
@@ -705,7 +768,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                     </div>
                     <div className="flex-grow mt-3" style={{ height: 280 }}>
                        <ResponsiveContainer width="100%" height="100%">
-                          <BarChart data={polarizationData} margin={{ top: 10, right: 16, left: -16, bottom: 0 }}>
+                          <BarChart data={POLARIZATION_DATA} margin={{ top: 10, right: 16, left: -16, bottom: 0 }}>
                             <defs>
                               <linearGradient id="barGradAlpha" x1="0" y1="0" x2="0" y2="1">
                                 <stop offset="0%" stopColor="#22c55e" stopOpacity={1} />
@@ -742,7 +805,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                     </div>
                     <div className="relative rounded-2xl overflow-hidden" style={{ height: 220, background: theme === 'ir' ? 'linear-gradient(180deg, #eff6ff 0%, #f0f9ff 100%)' : 'linear-gradient(180deg, #020617 0%, #0a1628 100%)', border: '1px solid', borderColor: theme === 'ir' ? '#bfdbfe' : 'rgba(59,130,246,0.2)' }}>
                        <QuantumWaveRibbon
-                         data={coincidencesData.map(d => d.value)}
+                         data={coincidenceValues}
                          color="#06b6d4"
                          glowColor="rgba(6,182,212,0.5)"
                          height={220}
@@ -766,7 +829,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                        <QuantumInterferenceOscilloscope
                          localEff={heraldingData[heraldingData.length-1]?.local ?? 2}
                          remoteEff={heraldingData[heraldingData.length-1]?.remote ?? 1.5}
-                         phaseShift={0.8 + Math.sin(Date.now() / 4000) * 0.3}
+                         phaseShift={phaseShift}
                        />
                     </div>
                  </div>
@@ -785,11 +848,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                     <div className={`${theme === 'ir' ? 'bg-white border-surface-border' : 'bg-slate-950 border-slate-800'} border p-4 rounded-2xl text-center sticky top-0 z-10 shadow-lg`}>
                        <h3 className="text-xs font-mono font-black tracking-[0.3em] text-content-main uppercase">SERVER 1: DELAY DISTRIBUTION</h3>
                     </div>
-                    {[{ label: 'Sync Channel', color: '#eab308', peak: 0, tag: '0.11 ns' }, // Yellow
-                      { label: 'Polarization V', color: '#22c55e', peak: -5, tag: '-0.47 ns' }, // Green
-                      { label: 'Polarization D', color: '#d946ef', peak: 2, tag: '0.23 ns' }, // Magenta
-                      { label: 'Polarization A', color: '#ef4444', peak: 1, tag: '0.14 ns' }  // Red
-                     ].map((cfg, i) => (
+                    {SERVER1_DELAY_CHARTS.map((cfg, i) => (
                        <div key={i} className={`h-56 ${
                          theme === 'ir'
                            ? 'bg-white border-slate-200/80 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.08)]'
@@ -803,7 +862,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                             {cfg.tag}
                           </div>
                           <ResponsiveContainer width="100%" height="100%" className="-ml-1 mt-2">
-                             <AreaChart data={delayDataGen(cfg.peak, 3)} margin={{ top: 24, right: 8, left: -28, bottom: 4 }}>
+                             <AreaChart data={cfg.data} margin={{ top: 24, right: 8, left: -28, bottom: 4 }}>
                                <defs>
                                  <linearGradient id={`gradS1_${i}`} x1="0" y1="0" x2="0" y2="1">
                                    <stop offset="0%" stopColor={cfg.color} stopOpacity={theme === 'ir' ? 0.5 : 0.45}/>
@@ -823,11 +882,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                     <div className={`${theme === 'ir' ? 'bg-white border-surface-border' : 'bg-slate-950 border-slate-800'} border p-4 rounded-2xl text-center sticky top-0 z-10 shadow-lg`}>
                        <h3 className="text-xs font-mono font-black tracking-[0.3em] text-content-main uppercase">SERVER 2: DELAY DISTRIBUTION</h3>
                     </div>
-                    {[{ label: 'Sync Channel', color: '#eab308', peak: 0, tag: '0.11 ns' }, // Yellow
-                      { label: 'Polarization V', color: '#22c55e', peak: -3, tag: '-0.33 ns' }, // Green
-                      { label: 'Polarization D', color: '#d946ef', peak: 1, tag: '0.15 ns' }, // Magenta
-                      { label: 'Polarization A', color: '#ef4444', peak: 4, tag: '0.55 ns' }  // Red
-                     ].map((cfg, i) => (
+                    {SERVER2_DELAY_CHARTS.map((cfg, i) => (
                        <div key={i} className={`h-56 ${
                          theme === 'ir'
                            ? 'bg-white border-slate-200/80 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.08)]'
@@ -841,7 +896,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                             {cfg.tag}
                           </div>
                           <ResponsiveContainer width="100%" height="100%" className="-ml-1 mt-2">
-                             <AreaChart data={delayDataGen(cfg.peak, 4)} margin={{ top: 24, right: 8, left: -28, bottom: 4 }}>
+                             <AreaChart data={cfg.data} margin={{ top: 24, right: 8, left: -28, bottom: 4 }}>
                                <defs>
                                  <linearGradient id={`gradS2_${i}`} x1="0" y1="0" x2="0" y2="1">
                                    <stop offset="0%" stopColor={cfg.color} stopOpacity={theme === 'ir' ? 0.5 : 0.45}/>
@@ -909,13 +964,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                     <div className="flex-grow">
                       <EntanglementNetwork
                         theme={theme}
-                        nodes={[
-                          { id: 'node-a', label: 'IOF-Demo-01', sub: 'Local Node', fidelity: stats?.fidelity ?? 95, qber: stats?.qber ?? 2.5, loss: 0.42 },
-                          { id: 'node-b', label: 'Relay-01', sub: 'Fiber Relay', fidelity: (stats?.fidelity ?? 95) * 0.98, qber: (stats?.qber ?? 2.5) * 1.04, loss: 1.8 },
-                          { id: 'node-c', label: 'BSM-01', sub: 'Bell Station', fidelity: (stats?.fidelity ?? 95) * 0.96, qber: (stats?.qber ?? 2.5) * 1.1, loss: 2.3 },
-                          { id: 'node-d', label: 'Relay-02', sub: 'Satellite Link', fidelity: (stats?.fidelity ?? 95) * 0.94, qber: (stats?.qber ?? 2.5) * 1.18, loss: 3.1 },
-                          { id: 'node-e', label: 'IOF-Demo-02', sub: 'Remote Node', fidelity: (stats?.fidelity ?? 95) * 0.92, qber: (stats?.qber ?? 2.5) * 1.25, loss: 4.2 },
-                        ]}
+                        nodes={networkNodes}
                       />
                     </div>
                   </div>
@@ -937,7 +986,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                     </div>
                     <div className="overflow-hidden rounded-2xl" style={{ height: 200, background: theme === 'ir' ? 'linear-gradient(135deg, #fdf4ff 0%, #fce7f3 100%)' : 'linear-gradient(135deg, #020617 0%, #150520 100%)', border: '1px solid', borderColor: theme === 'ir' ? '#f5d0fe' : 'rgba(217,70,239,0.2)' }}>
                       <QuantumWaveRibbon
-                        data={keyExchangeHistory.map((_, i) => 94 + Math.sin(i * 0.3) * 3 + Math.random() * 1.5)}
+                        data={fidelityRibbonData}
                         color="#d946ef"
                         glowColor="rgba(217,70,239,0.5)"
                         height={200}
