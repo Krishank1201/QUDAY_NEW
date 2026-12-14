@@ -298,7 +298,7 @@ const D3KeyExchangeChart: React.FC<D3LineChartProps> = React.memo(({ data, theme
 const card = (theme: string, extra = '') =>
   `${theme === 'ir'
     ? 'bg-white border-slate-200/80 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.08),0_0_0_1px_rgba(249,115,22,0.06)] text-slate-900'
-    : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-slate-700/60 text-slate-200'
+    : 'bg-gradient-to-b from-slate-900/95 to-slate-900/90 border-slate-700/60 text-slate-200'
   } border rounded-[2.5rem] ${extra}`;
 
 const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggleTheme, telemetry: externalTelemetry }) => {
@@ -534,8 +534,8 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
       {/* Sidebar */}
       <aside className={`w-full lg:w-80 border-b lg:border-b-0 lg:border-r flex flex-col p-6 lg:p-8 relative z-10 flex-shrink-0 lg:sticky lg:top-28 lg:h-[calc(100vh-140px)] rounded-2xl lg:rounded-none lg:overflow-visible mx-4 lg:mx-0 ${
         theme === 'ir'
-          ? 'bg-white/95 backdrop-blur-xl border-slate-200/90 shadow-[0_10px_40px_-10px_rgba(0,0,0,0.08)]'
-          : 'bg-slate-950/80 backdrop-blur-xl border-slate-800 shadow-[4px_0_24px_rgba(0,0,0,0.5)]'
+          ? 'bg-white/95 border-slate-200/90 shadow-[0_10px_40px_-10px_rgba(0,0,0,0.08)]'
+          : 'bg-slate-950/95 border-slate-800 shadow-[4px_0_24px_rgba(0,0,0,0.5)]'
       }`}>
         <div className="mb-14 space-y-4">
            <div className="text-center space-y-1 relative">
@@ -625,7 +625,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}
                 className="flex flex-col gap-8"
               >
-                 <div className={`${theme === 'ir' ? 'bg-white/80 backdrop-blur-md border-surface-border shadow-md' : 'bg-slate-900/60 backdrop-blur-md border-cyan-500/20'} border rounded-[2rem] shadow-xl relative overflow-hidden flex-shrink-0`} style={{ minHeight: 320 }}>
+                 <div className={`${theme === 'ir' ? 'bg-white/90 border-surface-border shadow-md' : 'bg-slate-900/90 border-cyan-500/20'} border rounded-[2rem] shadow-xl relative overflow-hidden flex-shrink-0`} style={{ minHeight: 320 }}>
                    <div className="absolute top-5 left-7 z-10 flex items-center gap-2">
                      <span className="w-2 h-2 rounded-full bg-cyan-500 animate-pulse" />
                      <span className="text-[10px] font-mono text-content-sub uppercase tracking-[0.4em]">Live Entanglement Network</span>
@@ -674,7 +674,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                  <div className={`${
                    theme === 'ir'
                      ? 'bg-white border-slate-200/80 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.08)]'
-                     : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-slate-700/60'
+                     : 'bg-gradient-to-b from-slate-900/95 to-slate-900/90 border-slate-700/60'
                  } border rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden`}>
                    {/* Emerald top accent stripe */}
                    <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: 'linear-gradient(90deg, transparent 0%, #10b981 40%, #06b6d4 60%, transparent 100%)' }} />
@@ -708,7 +708,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                 <div className={`col-span-12 lg:col-span-6 ${
                   theme === 'ir'
                     ? 'bg-white border-slate-200/80 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.08)]'
-                    : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-slate-700/60'
+                    : 'bg-gradient-to-b from-slate-900/95 to-slate-900/90 border-slate-700/60'
                 } border rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden`}>
                   {/* Cyan top accent stripe */}
                   <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: 'linear-gradient(90deg, transparent, #06b6d4cc, #d946efcc, transparent)' }} />
@@ -735,7 +735,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                  <div className={`col-span-12 lg:col-span-6 ${
                    theme === 'ir'
                      ? 'bg-white border-slate-200/80 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.08)]'
-                     : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-slate-700/60'
+                     : 'bg-gradient-to-b from-slate-900/95 to-slate-900/90 border-slate-700/60'
                  } border rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden`}>
                     {/* Cyan top accent stripe */}
                     <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: 'linear-gradient(90deg, transparent, #06b6d4cc, transparent)' }} />
@@ -757,7 +757,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                  <div className={`col-span-12 lg:col-span-6 ${
                    theme === 'ir'
                      ? 'bg-white border-slate-200/80 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.08)]'
-                     : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-slate-700/60'
+                     : 'bg-gradient-to-b from-slate-900/95 to-slate-900/90 border-slate-700/60'
                  } border rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden`}>
                     {/* Green top accent stripe */}
                     <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: 'linear-gradient(90deg, transparent, #22c55ecc, #d946efcc, transparent)' }} />
@@ -794,7 +794,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                  <div className={`col-span-12 lg:col-span-6 ${
                    theme === 'ir'
                      ? 'bg-white border-slate-200/80 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.08)]'
-                     : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-slate-700/60'
+                     : 'bg-gradient-to-b from-slate-900/95 to-slate-900/90 border-slate-700/60'
                  } border rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden`}>
                     {/* Blue top accent stripe */}
                     <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: 'linear-gradient(90deg, transparent, #3b82f6cc, #06b6d4cc, transparent)' }} />
@@ -816,7 +816,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                  <div className={`col-span-12 ${
                    theme === 'ir'
                      ? 'bg-white border-slate-200/80 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.08)]'
-                     : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-slate-700/60'
+                     : 'bg-gradient-to-b from-slate-900/95 to-slate-900/90 border-slate-700/60'
                  } border rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden`}>
                     {/* Purple top accent stripe */}
                     <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: 'linear-gradient(90deg, transparent, #a855f7cc, #d946efcc, transparent)' }} />
@@ -931,7 +931,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                   <div className={`col-span-12 lg:col-span-5 ${
                     theme === 'ir'
                       ? 'bg-white border-purple-200/60 shadow-[0_4px_24px_-4px_rgba(168,85,247,0.12)]'
-                      : 'bg-gradient-to-b from-slate-900/90 to-[#120a1f]/80 backdrop-blur-xl border-purple-500/25'
+                      : 'bg-gradient-to-b from-slate-900/95 to-[#120a1f]/90 border-purple-500/25'
                   } border rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden`} style={{ minHeight: 380 }}>
                     <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: 'linear-gradient(90deg, transparent, #a855f7cc, #d946efcc, transparent)' }} />
                     <div className="absolute bottom-0 left-0 right-0 h-px" style={{ background: 'linear-gradient(90deg, transparent, #a855f720, transparent)' }} />
@@ -949,7 +949,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                   <div className={`col-span-12 lg:col-span-7 ${
                     theme === 'ir'
                       ? 'bg-white border-cyan-200/60 shadow-[0_4px_24px_-4px_rgba(6,182,212,0.12)]'
-                      : 'bg-gradient-to-b from-slate-900/90 to-[#041018]/80 backdrop-blur-xl border-cyan-500/25'
+                      : 'bg-gradient-to-b from-slate-900/95 to-[#041018]/90 border-cyan-500/25'
                   } border rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden`} style={{ minHeight: 380 }}>
                     <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: 'linear-gradient(90deg, transparent, #06b6d4cc, #22d3eecc, transparent)' }} />
                     <div className="flex items-center gap-2 mb-1">
@@ -973,7 +973,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                   <div className={`col-span-12 ${
                     theme === 'ir'
                       ? 'bg-white border-pink-200/60 shadow-[0_4px_24px_-4px_rgba(217,70,239,0.1)]'
-                      : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-pink-500/20'
+                      : 'bg-gradient-to-b from-slate-900/95 to-slate-900/90 border-pink-500/20'
                   } border rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden`} style={{ minHeight: 260 }}>
                     {/* Pink/fuchsia accent stripe */}
                     <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: 'linear-gradient(90deg, transparent, #d946efcc, #ec4899cc, transparent)' }} />

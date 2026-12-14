@@ -439,7 +439,7 @@ const App: React.FC = () => {
   return (
     <>
       <div className="min-h-screen flex flex-col transition-colors duration-700 bg-surface-base text-content-main selection:bg-quantum-500/20 overflow-x-hidden">
-        <QuantumBackground theme={theme} />
+        <QuantumBackground theme={theme} isStatic={view === 'qkd-dashboard'} />
       
       <Navbar 
         lang={lang} 

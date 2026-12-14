@@ -2,9 +2,10 @@ import React, { useEffect, useRef } from 'react';
 
 interface QuantumBackgroundProps {
   theme: 'uv' | 'ir';
+  isStatic?: boolean;
 }
 
-const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme }) => {
+const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme, isStatic = false }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const mouseRef = useRef({ x: -1000, y: -1000, tx: -1000, ty: -1000 });
   const ripplesRef = useRef<Array<{ x: number; y: number; r: number; maxR: number; speed: number; opacity: number }>>([]);
@@ -22,14 +23,25 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme }) => {
 
     let animationFrameId = 0;
     let isDisposed = false;
-    let isHidden = document.hidden;
+    let isHidden = document.visibilityState === 'hidden';
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     let isReducedMotion = motionQuery.matches;
     const isMobile = window.innerWidth < 768;
 
-    let width = (canvas.width = window.innerWidth);
-    let height = (canvas.height = window.innerHeight);
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
     let maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+
+    const resizeCanvas = () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resizeCanvas();
 
     // Pre-allocated grid buffers (resized only on viewport change)
     let gridRows = 0;
@@ -88,8 +100,7 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme }) => {
     let fineMeasureAngle = 0;
 
     const handleResize = () => {
-      width = canvas.width = window.innerWidth;
-      height = canvas.height = window.innerHeight;
+      resizeCanvas();
       maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
     };
     window.addEventListener('resize', handleResize);
@@ -611,8 +622,10 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme }) => {
         // Draw connective fiber lines (Neural Network entanglement links)
         // Link boundaries scale dynamically near active areas
         const connectDistance = p.depthLayer === 3 ? 0 : isFocusNode ? 160 : 105;
+        const maxConnections = 4;
+        let connectionCount = 0;
 
-        for (let j = idx + 1; j < particles.length; j++) {
+        for (let j = idx + 1; j < particles.length && connectionCount < maxConnections; j++) {
           const p2 = particles[j];
           if (p.depthLayer !== p2.depthLayer) continue; // Only link nodes on the same virtual depth plain
 
@@ -622,32 +635,33 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme }) => {
 
           const dxNode = p.x - p2.x;
           const dyNode = actualY - actualY2;
-          const dNodes = Math.sqrt(dxNode * dxNode + dyNode * dyNode);
+          const distanceSquared = dxNode * dxNode + dyNode * dyNode;
+          if (distanceSquared >= connectDistance * connectDistance) continue;
 
-          if (dNodes < connectDistance) {
+          const dNodes = Math.sqrt(distanceSquared);
+          connectionCount++;
+          ctx.beginPath();
+          ctx.moveTo(p.x, actualY);
+          ctx.lineTo(p2.x, actualY2);
+
+          const baseAlpha = (1 - dNodes / connectDistance);
+          const lineAlpha = baseAlpha * (0.09 + clickGlowMultiplier * 0.14) * (isUV ? 1.0 : 0.6);
+
+          ctx.strokeStyle = isFocusNode 
+            ? `rgba(${sColor}, ${lineAlpha * 1.4})` 
+            : `rgba(${pColor}, ${lineAlpha})`;
+          ctx.lineWidth = isFocusNode ? 0.75 + clickGlowMultiplier * 0.3 : 0.48;
+          ctx.stroke();
+
+          // Light pulse packets sliding along neural routes
+          if (isFocusNode && Math.random() < 0.04) {
+            const tracePos = (performance.now() * 0.0016 + p.pulsePhase * 0.1) % 1.0;
+            const px = p.x + (p2.x - p.x) * tracePos;
+            const py = actualY + (actualY2 - actualY) * tracePos;
             ctx.beginPath();
-            ctx.moveTo(p.x, actualY);
-            ctx.lineTo(p2.x, actualY2);
-
-            const baseAlpha = (1 - dNodes / connectDistance);
-            const lineAlpha = baseAlpha * (0.09 + clickGlowMultiplier * 0.14) * (isUV ? 1.0 : 0.6);
-
-            ctx.strokeStyle = isFocusNode 
-              ? `rgba(${sColor}, ${lineAlpha * 1.4})` 
-              : `rgba(${pColor}, ${lineAlpha})`;
-            ctx.lineWidth = isFocusNode ? 0.75 + clickGlowMultiplier * 0.3 : 0.48;
-            ctx.stroke();
-
-            // Light pulse packets sliding along neural routes
-            if (isFocusNode && Math.random() < 0.04) {
-              const tracePos = (performance.now() * 0.0016 + p.pulsePhase * 0.1) % 1.0;
-              const px = p.x + (p2.x - p.x) * tracePos;
-              const py = actualY + (actualY2 - actualY) * tracePos;
-              ctx.beginPath();
-              ctx.arc(px, py, 1.6, 0, Math.PI * 2);
-              ctx.fillStyle = `rgba(${sColor}, ${lineAlpha * 1.7})`;
-              ctx.fill();
-            }
+            ctx.arc(px, py, 1.6, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(${sColor}, ${lineAlpha * 1.7})`;
+            ctx.fill();
           }
         }
       });
@@ -664,7 +678,7 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme }) => {
         ctx.fillRect(0, 0, width, height);
       }
 
-      if (!isReducedMotion && !isHidden && !isDisposed) {
+      if (!isReducedMotion && !isStatic && !isHidden && !isDisposed) {
         animationFrameId = requestAnimationFrame(render);
       } else {
         animationFrameId = 0;
@@ -680,7 +694,7 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme }) => {
 
     const startLoop = () => {
       if (isDisposed || isHidden) return;
-      if (isReducedMotion) {
+      if (isReducedMotion || isStatic) {
         stopLoop();
         render();
         return;
@@ -691,8 +705,10 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme }) => {
     };
 
     const handleVisibilityChange = () => {
-      isHidden = document.hidden;
-      if (!isHidden) {
+      isHidden = document.visibilityState === 'hidden';
+      if (!isHidden && isStatic) {
+        render();
+      } else if (!isHidden) {
         startLoop();
       } else {
         stopLoop();
@@ -722,7 +738,7 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme }) => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       motionQuery.removeEventListener?.('change', handleMotionChange);
     };
-  }, []);
+  }, [isStatic, theme]);
 
   return (
     <canvas
