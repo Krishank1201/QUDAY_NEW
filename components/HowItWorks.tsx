@@ -86,4 +86,4 @@ const HowItWorks: React.FC<HowItWorksProps> = ({ lang }) => {
   );
 };
 
-export default React.memo(HowItWorks);
+export default HowItWorks;

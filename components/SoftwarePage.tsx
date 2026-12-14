@@ -1,7 +1,6 @@
-import React from 'react';
-import { motion } from 'framer-motion';
+import React, { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Language } from '../types';
-import { useCanvasLoop } from '../hooks/useCanvasLifecycle';
 
 interface SoftwarePageProps {
   lang: Language;
@@ -12,28 +11,44 @@ interface SoftwarePageProps {
 
 const SoftwarePage: React.FC<SoftwarePageProps> = ({ lang, content, onBack, onLaunchDashboard }) => {
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
-  const particlesRef = React.useRef<Array<{
-    x: number;
-    y: number;
-    vx: number;
-    vy: number;
-    size: number;
-    pulseAngle: number;
-  }>>([]);
 
-  useCanvasLoop(
-    canvasRef,
-    ({ ctx, width, height, isReducedMotion, isMobile }) => {
-      const targetCount = isMobile ? 16 : 28;
-      if (particlesRef.current.length !== targetCount) {
-        particlesRef.current = Array.from({ length: targetCount }, () => ({
-          x: Math.random() * width,
-          y: Math.random() * height,
-          vx: (Math.random() - 0.5) * 0.4,
-          vy: (Math.random() - 0.5) * 0.4,
-          size: Math.random() * 2 + 1,
-          pulseAngle: Math.random() * Math.PI * 2,
-        }));
+  React.useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let animId: number;
+    let width = (canvas.width = canvas.parentElement?.clientWidth || window.innerWidth);
+    let height = (canvas.height = canvas.parentElement?.clientHeight || window.innerHeight);
+
+    const handleResize = () => {
+      width = canvas.width = canvas.parentElement?.clientWidth || window.innerWidth;
+      height = canvas.height = canvas.parentElement?.clientHeight || window.innerHeight;
+    };
+    window.addEventListener('resize', handleResize);
+
+    const particles: Array<{
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      size: number;
+      pulseAngle: number;
+    }> = Array.from({ length: 28 }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      vx: (Math.random() - 0.5) * 0.4,
+      vy: (Math.random() - 0.5) * 0.4,
+      size: Math.random() * 2 + 1,
+      pulseAngle: Math.random() * Math.PI * 2,
+    }));
+
+    const draw = () => {
+      if (document.hidden) {
+        animId = requestAnimationFrame(draw);
+        return;
       }
 
       ctx.clearRect(0, 0, width, height);
@@ -41,17 +56,15 @@ const SoftwarePage: React.FC<SoftwarePageProps> = ({ lang, content, onBack, onLa
       const isUV = document.documentElement.classList.contains('theme-uv');
       const pointColor = isUV ? 'rgba(168, 85, 247, 0.45)' : 'rgba(239, 68, 68, 0.22)';
       const connectionColor = isUV ? 'rgba(6, 182, 212, 0.08)' : 'rgba(249, 115, 22, 0.04)';
-      const particles = particlesRef.current;
 
-      for (let index = 0; index < particles.length; index++) {
-        const p = particles[index];
-        if (!isReducedMotion) {
-          p.x += p.vx;
-          p.y += p.vy;
-          p.pulseAngle += 0.02;
-          if (p.x < 0 || p.x > width) p.vx *= -1;
-          if (p.y < 0 || p.y > height) p.vy *= -1;
-        }
+      // 1. Particle movement & rendering
+      particles.forEach((p, index) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.pulseAngle += 0.02;
+
+        if (p.x < 0 || p.x > width) p.vx *= -1;
+        if (p.y < 0 || p.y > height) p.vy *= -1;
 
         const sizeOffset = Math.sin(p.pulseAngle) * 0.6;
         const currentSize = Math.max(0.5, p.size + sizeOffset);
@@ -61,13 +74,11 @@ const SoftwarePage: React.FC<SoftwarePageProps> = ({ lang, content, onBack, onLa
         ctx.fillStyle = pointColor;
         ctx.fill();
 
+        // 2. Connect near elements
         for (let j = index + 1; j < particles.length; j++) {
           const p2 = particles[j];
-          const dx = p.x - p2.x;
-          const dy = p.y - p2.y;
-          const distSq = dx * dx + dy * dy;
-          if (distSq < 140 * 140) {
-            const dist = Math.sqrt(distSq);
+          const dist = Math.sqrt((p.x - p2.x) ** 2 + (p.y - p2.y) ** 2);
+          if (dist < 140) {
             ctx.beginPath();
             ctx.moveTo(p.x, p.y);
             ctx.lineTo(p2.x, p2.y);
@@ -76,10 +87,18 @@ const SoftwarePage: React.FC<SoftwarePageProps> = ({ lang, content, onBack, onLa
             ctx.stroke();
           }
         }
-      }
-    },
-    { defaultWidth: 1200, defaultHeight: 800, deps: [] }
-  );
+      });
+
+      animId = requestAnimationFrame(draw);
+    };
+
+    draw();
+
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      cancelAnimationFrame(animId);
+    };
+  }, []);
 
   return (
     <div className="pt-20 min-h-screen bg-surface-base relative z-20 overflow-hidden w-full">

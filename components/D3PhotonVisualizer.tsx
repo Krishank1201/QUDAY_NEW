@@ -22,16 +22,16 @@ export const D3PhotonVisualizer: React.FC<D3PhotonVisualizerProps> = ({ sourceTy
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const [dimensions, setDimensions] = useState({ width: 300, height: 160 });
-  const isHoveredRef = useRef(false);
+  const [isHovered, setIsHovered] = useState(false);
   const mouseRef = useRef<{ x: number; y: number } | null>(null);
 
   // Monitor parent dimensions and keep centering perfect
   useEffect(() => {
     if (!containerRef.current) return;
     const resizeObserver = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        const nextW = Math.round(entry.contentRect.width) || 300;
-        setDimensions((prev) => (prev.width === nextW ? prev : { width: nextW, height: 160 }));
+      for (let entry of entries) {
+        const { width } = entry.contentRect;
+        setDimensions({ width: width || 300, height: 160 });
       }
     });
     resizeObserver.observe(containerRef.current);
@@ -40,10 +40,9 @@ export const D3PhotonVisualizer: React.FC<D3PhotonVisualizerProps> = ({ sourceTy
 
   useEffect(() => {
     const svg = svgRef.current;
-    const container = containerRef.current;
-    if (!svg || !container) return;
+    if (!svg) return;
 
-    // Clear previous elements on dimension or sourceType change only
+    // Clear previous elements
     d3.select(svg).selectAll('*').remove();
 
     const width = dimensions.width;
@@ -55,8 +54,10 @@ export const D3PhotonVisualizer: React.FC<D3PhotonVisualizerProps> = ({ sourceTy
       .attr('width', width)
       .attr('height', height);
 
-    // Defs for glowing crystal (single static element)
+    // Defs for glowing and gradient styles
     const defs = svgSelect.append('defs');
+
+    // Create a radial glow filter for the central non-linear BBO crystal
     const filter = defs.append('filter')
       .attr('id', `glow-${sourceType}`)
       .attr('x', '-50%')
@@ -73,24 +74,37 @@ export const D3PhotonVisualizer: React.FC<D3PhotonVisualizerProps> = ({ sourceTy
       .append('feMergeNode')
       .attr('in', d => d);
 
-    const primaryColor = sourceType === 'A' ? '#a855f7' : '#ff5a36';
-    const secondaryColor = sourceType === 'A' ? '#3b82f6' : '#ec4899';
+    // Define colors depending on the selected optical channel spectrum
+    const primaryColor = sourceType === 'A' ? '#a855f7' : '#ff5a36'; // Purple (405nm UV) vs Orange (775nm Red)
+    const secondaryColor = sourceType === 'A' ? '#3b82f6' : '#ec4899'; // Blue (810nm Red) vs Pink (1550nm IR)
 
+    // Center Quantum Crystal
     const centerGroup = svgSelect.append('g')
       .attr('transform', `translate(${cx}, ${cy})`);
 
+    // Subtle background targeting crosshair matching our aerospace system design
     const bgGroup = svgSelect.append('g').attr('opacity', 0.25);
+    
+    // Circle rings
+    bgGroup.append('circle')
+      .attr('cx', cx)
+      .attr('cy', cy)
+      .attr('r', 50)
+      .attr('fill', 'none')
+      .attr('stroke', '#334155')
+      .attr('stroke-width', 1)
+      .attr('stroke-dasharray', '3, 4');
 
     bgGroup.append('circle')
-      .attr('cx', cx).attr('cy', cy).attr('r', 50)
-      .attr('fill', 'none').attr('stroke', '#334155')
-      .attr('stroke-width', 1).attr('stroke-dasharray', '3, 4');
+      .attr('cx', cx)
+      .attr('cy', cy)
+      .attr('r', 75)
+      .attr('fill', 'none')
+      .attr('stroke', '#334155')
+      .attr('stroke-width', 1)
+      .attr('stroke-dasharray', '1, 5');
 
-    bgGroup.append('circle')
-      .attr('cx', cx).attr('cy', cy).attr('r', 75)
-      .attr('fill', 'none').attr('stroke', '#334155')
-      .attr('stroke-width', 1).attr('stroke-dasharray', '1, 5');
-
+    // Target axes
     bgGroup.append('line')
       .attr('x1', cx - 90).attr('y1', cy).attr('x2', cx + 90).attr('y2', cy)
       .attr('stroke', '#334155').attr('stroke-width', 0.5);
@@ -98,6 +112,7 @@ export const D3PhotonVisualizer: React.FC<D3PhotonVisualizerProps> = ({ sourceTy
       .attr('x1', cx).attr('y1', cy - 70).attr('x2', cx).attr('y2', cy + 70)
       .attr('stroke', '#334155').attr('stroke-width', 0.5);
 
+    // Dynamic crystal scale
     const crystal = centerGroup.append('polygon')
       .attr('points', '-10,0 -5,-9 5,-9 10,0 5,9 -5,9')
       .attr('fill', primaryColor)
@@ -105,12 +120,14 @@ export const D3PhotonVisualizer: React.FC<D3PhotonVisualizerProps> = ({ sourceTy
       .style('filter', `url(#glow-${sourceType})`)
       .style('cursor', 'pointer');
 
-    centerGroup.append('circle')
+    const crystalCore = centerGroup.append('circle')
       .attr('r', 4)
       .attr('fill', '#ffffff');
 
-    svgSelect.append('text')
-      .attr('x', 15).attr('y', 20)
+    // Holographic measurement reading overlay
+    const overlayText = svgSelect.append('text')
+      .attr('x', 15)
+      .attr('y', 20)
       .attr('font-family', 'JetBrains Mono, monospace')
       .attr('font-size', '8px')
       .attr('fill', '#e2e8f0')
@@ -118,195 +135,144 @@ export const D3PhotonVisualizer: React.FC<D3PhotonVisualizerProps> = ({ sourceTy
       .text('SYS://QUANTUM_SPONTANEOUS_DOWN_CONVERSION');
 
     const rateText = svgSelect.append('text')
-      .attr('x', 15).attr('y', 32)
+      .attr('x', 15)
+      .attr('y', 32)
       .attr('font-family', 'JetBrains Mono, monospace')
       .attr('font-size', '8px')
       .attr('class', 'photon-rate-label')
       .attr('fill', primaryColor)
       .text('CONV_RATE: 1.4 MHz');
 
+    // Track active photons
     let photons: Photon[] = [];
     const maxAge = 80;
-    let nextId = 0;
 
     const spawnPhotons = () => {
       const angle = Math.random() * Math.PI * 2;
+      const id1 = Math.random().toString();
+      const id2 = Math.random().toString();
       const speed = 1.2 + Math.random() * 0.8;
-      const vx = Math.cos(angle) * speed;
-      const vy = Math.sin(angle) * speed;
 
+      // Spontaneous Parametric Down-Conversion generates a pair of entangled photons
       photons.push({
-        id: String(++nextId),
-        x: cx, y: cy, vx, vy,
-        angle, speed, age: 0, maxAge,
-        color: primaryColor,
+        id: id1,
+        x: cx,
+        y: cy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        angle: angle,
+        speed: speed,
+        age: 0,
+        maxAge: maxAge,
+        color: primaryColor
       });
 
+      // Epistemically entangled counterpart traveling exactly opposite to conserve momentum
       photons.push({
-        id: String(++nextId),
-        x: cx, y: cy, vx: -vx, vy: -vy,
-        angle: angle + Math.PI, speed, age: 0, maxAge,
-        color: secondaryColor,
+        id: id2,
+        x: cx,
+        y: cy,
+        vx: -Math.cos(angle) * speed,
+        vy: -Math.sin(angle) * speed,
+        angle: angle + Math.PI,
+        speed: speed,
+        age: 0,
+        maxAge: maxAge,
+        color: secondaryColor
       });
     };
 
-    const baseInterval = sourceType === 'A' ? 140 : 180;
+    let baseInterval = sourceType === 'A' ? 140 : 180;
     let spawnTimer = 0;
-    let frameCounter = 0;
 
     const particlesGroup = svgSelect.append('g');
 
-    let animFrame = 0;
-    let isDisposed = false;
-    let isVisible = true;
-    let isHidden = document.hidden;
-    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let isReducedMotion = motionQuery.matches;
-
+    // Main animation loop inside D3
+    let animFrame: number;
     const tick = () => {
-      if (isDisposed || !isVisible || isHidden) {
-        animFrame = 0;
-        return;
+      // Adjusted emission density on mouse hover
+      const generationSpeedMultiplier = isHovered ? 2.5 : 1.0;
+      spawnTimer += 1 * generationSpeedMultiplier;
+      if (spawnTimer >= baseInterval / 12) {
+        spawnPhotons();
+        spawnTimer = 0;
       }
 
-      const hovered = isHoveredRef.current;
-      const generationSpeedMultiplier = hovered ? 2.5 : 1.0;
+      // Update rates label dynamic values
+      rateText.text(`CONV_RATE: ${(1.2 * generationSpeedMultiplier + Math.random() * 0.2).toFixed(2)} MHz`);
 
-      if (!isReducedMotion) {
-        spawnTimer += generationSpeedMultiplier;
-        if (spawnTimer >= baseInterval / 12) {
-          spawnPhotons();
-          spawnTimer = 0;
-        }
-      }
+      // Update positions and handle force interactions
+      photons.forEach(p => {
+        p.age += 1;
+        p.x += p.vx;
+        p.y += p.vy;
 
-      // Throttle rate label DOM text updates (~4Hz instead of 60Hz)
-      frameCounter++;
-      if (frameCounter % 15 === 0) {
-        rateText.text(`CONV_RATE: ${(1.2 * generationSpeedMultiplier + Math.random() * 0.2).toFixed(2)} MHz`);
-      }
-
-      for (let i = photons.length - 1; i >= 0; i--) {
-        const p = photons[i];
-        if (!isReducedMotion) {
-          p.age += 1;
-          p.x += p.vx;
-          p.y += p.vy;
-
-          if (hovered && mouseRef.current) {
-            const dx = mouseRef.current.x - p.x;
-            const dy = mouseRef.current.y - p.y;
-            const distSq = dx * dx + dy * dy;
-            if (distSq < 120 * 120 && distSq > 0.001) {
-              const dist = Math.sqrt(distSq);
-              const pullForce = 0.045 * (1 - dist / 120);
-              p.vx += (dx / dist) * pullForce;
-              p.vy += (dy / dist) * pullForce;
-            }
+        // Magnetized hover coordinates pull photon streams slightly towards cursor to display interactivity
+        if (isHovered && mouseRef.current) {
+          const dx = mouseRef.current.x - p.x;
+          const dy = mouseRef.current.y - p.y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 120) {
+            const pullForce = 0.045 * (1 - dist / 120);
+            p.vx += (dx / dist) * pullForce;
+            p.vy += (dy / dist) * pullForce;
           }
         }
-        if (p.age >= p.maxAge) {
-          photons.splice(i, 1);
-        }
-      }
+      });
 
-      // Update photon circles in-place without expensive per-particle feGaussianBlur
+      // Filter out aged particles
+      photons = photons.filter(p => p.age < p.maxAge);
+
+      // Data bind photons inside SVG with unique key preservation
       const selection = particlesGroup.selectAll<SVGCircleElement, Photon>('circle.photon')
         .data(photons, d => d.id);
 
+      // Enter
       selection.enter()
         .append('circle')
         .attr('class', 'photon')
-        .attr('r', 2.8)
+        .attr('r', 2.5)
         .attr('fill', d => d.color)
-        .merge(selection)
+        .style('filter', `url(#glow-${sourceType})`)
+        .merge(selection) // Update
         .attr('cx', d => d.x)
         .attr('cy', d => d.y)
-        .attr('opacity', d => Math.sin((d.age / d.maxAge) * Math.PI) * 0.95);
+        .attr('opacity', d => {
+          const ratio = d.age / d.maxAge;
+          return Math.sin(ratio * Math.PI) * 0.95; // Beautiful fade in and fade out envelope
+        });
 
+      // Exit
       selection.exit().remove();
 
-      const t = performance.now() / 150;
-      const crystalScale = 1.0 + Math.sin(t) * 0.12 + (hovered ? 0.25 : 0);
+      // Pulse crystal core
+      const t = Date.now() / 150;
+      const crystalScale = 1.0 + Math.sin(t) * 0.12 + (isHovered ? 0.25 : 0);
       crystal.attr('transform', `scale(${crystalScale})`);
 
-      if (!isReducedMotion && isVisible && !isHidden && !isDisposed) {
-        animFrame = requestAnimationFrame(tick);
-      } else {
-        animFrame = 0;
-      }
+      animFrame = requestAnimationFrame(tick);
     };
 
-    const stopLoop = () => {
-      if (animFrame) {
-        cancelAnimationFrame(animFrame);
-        animFrame = 0;
-      }
-    };
+    tick();
 
-    const startLoop = () => {
-      if (isDisposed || !isVisible || isHidden) return;
-      if (isReducedMotion) {
-        stopLoop();
-        if (photons.length === 0) spawnPhotons();
-        tick();
-        return;
-      }
-      if (!animFrame) {
-        animFrame = requestAnimationFrame(tick);
-      }
-    };
-
-    const intersectionObserver = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (!entry) return;
-        isVisible = entry.isIntersecting;
-        if (isVisible && !isHidden) startLoop();
-        else stopLoop();
-      },
-      { threshold: 0.01 }
-    );
-    intersectionObserver.observe(container);
-
-    const handleVisibility = () => {
-      isHidden = document.hidden;
-      if (!isHidden && isVisible) startLoop();
-      else stopLoop();
-    };
-    document.addEventListener('visibilitychange', handleVisibility);
-
-    const handleMotionChange = (e: MediaQueryListEvent) => {
-      isReducedMotion = e.matches;
-      stopLoop();
-      startLoop();
-    };
-    motionQuery.addEventListener?.('change', handleMotionChange);
-
+    // Bind event handlers on parent container interface using standard D3 interaction layers
     svgSelect.on('mousemove', (event) => {
       const [mx, my] = d3.pointer(event);
       mouseRef.current = { x: mx, y: my };
     });
 
-    startLoop();
-
     return () => {
-      isDisposed = true;
-      stopLoop();
-      intersectionObserver.disconnect();
-      document.removeEventListener('visibilitychange', handleVisibility);
-      motionQuery.removeEventListener?.('change', handleMotionChange);
-      svgSelect.on('mousemove', null);
+      cancelAnimationFrame(animFrame);
     };
-  }, [dimensions, sourceType]);
+  }, [dimensions, isHovered, sourceType]);
 
   return (
     <div
       ref={containerRef}
       className="relative flex items-center justify-center w-full h-[180px] bg-slate-950 rounded-[2rem] border border-surface-border/50 overflow-hidden group cursor-crosshair mt-4 transition-all hover:bg-slate-900 hover:border-quantum-500/30"
-      onMouseEnter={() => { isHoveredRef.current = true; }}
+      onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => {
-        isHoveredRef.current = false;
+        setIsHovered(false);
         mouseRef.current = null;
       }}
     >

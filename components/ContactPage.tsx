@@ -272,4 +272,4 @@ const ContactPage: React.FC<ContactPageProps> = ({ lang, content }) => {
   );
 };
 
-export default React.memo(ContactPage);
+export default ContactPage;

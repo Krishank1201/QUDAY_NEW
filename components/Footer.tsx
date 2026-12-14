@@ -3,7 +3,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { LOGO_SVG } from '../constants';
 import { Language } from '../types';
 import QuDayLogo from './Qu-DayLogo';
-import { useCanvasLoop } from '../hooks/useCanvasLifecycle';
 
 interface FooterProps {
   lang: Language;
@@ -46,73 +45,92 @@ const Footer: React.FC<FooterProps> = ({ lang, content, theme }) => {
     }
   }, [subscribed]);
 
-  const mouseRef = useRef({ x: -1000, y: -1000 });
-  const footerParticlesRef = useRef<Array<{
-    x: number;
-    y: number;
-    vy: number;
-    vx: number;
-    size: number;
-    alpha: number;
-  }>>([]);
-
+  // Immersive Glowing Node & Laser waveform animation loop
   useEffect(() => {
     const canvas = footerCanvasRef.current;
-    const parent = canvas?.parentElement;
-    if (!canvas || !parent) return;
+    if (!canvas) return;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let animId: number;
+    let width = (canvas.width = canvas.parentElement?.clientWidth || window.innerWidth);
+    let height = (canvas.height = canvas.parentElement?.clientHeight || 600);
+
+    const handleResize = () => {
+      width = canvas.width = canvas.parentElement?.clientWidth || window.innerWidth;
+      height = canvas.height = canvas.parentElement?.clientHeight || 600;
+    };
+    window.addEventListener('resize', handleResize);
+
+    // Track cursor vectors directly inside the footer
+    let mouseX = -1000;
+    let mouseY = -1000;
 
     const handleParentMouseMove = (e: MouseEvent) => {
       const rect = canvas.getBoundingClientRect();
-      mouseRef.current.x = e.clientX - rect.left;
-      mouseRef.current.y = e.clientY - rect.top;
+      mouseX = e.clientX - rect.left;
+      mouseY = e.clientY - rect.top;
     };
+
     const handleParentMouseLeave = () => {
-      mouseRef.current.x = -1000;
-      mouseRef.current.y = -1000;
+      mouseX = -1000;
+      mouseY = -1000;
     };
 
-    parent.addEventListener('mousemove', handleParentMouseMove);
-    parent.addEventListener('mouseleave', handleParentMouseLeave);
-    return () => {
-      parent.removeEventListener('mousemove', handleParentMouseMove);
-      parent.removeEventListener('mouseleave', handleParentMouseLeave);
-    };
-  }, []);
+    canvas.parentElement?.addEventListener('mousemove', handleParentMouseMove);
+    canvas.parentElement?.addEventListener('mouseleave', handleParentMouseLeave);
 
-  // Immersive Glowing Node & Laser waveform animation loop (pauses when footer is offscreen)
-  useCanvasLoop(
-    footerCanvasRef,
-    ({ ctx, width, height, isReducedMotion, isMobile }, now) => {
-      const targetCount = isMobile ? 18 : 32;
-      if (footerParticlesRef.current.length !== targetCount) {
-        footerParticlesRef.current = Array.from({ length: targetCount }, () => ({
-          x: Math.random() * width,
-          y: Math.random() * height,
-          vy: -0.05 - Math.random() * 0.08,
-          vx: (Math.random() - 0.5) * 0.06,
-          size: Math.random() * 2.2 + 1,
-          alpha: 0.16 + Math.random() * 0.22,
-        }));
+    // High fidelity nodes constellation
+    const numParticles = 32;
+    const particles: Array<{
+      x: number;
+      y: number;
+      vy: number;
+      vx: number;
+      size: number;
+      alpha: number;
+    }> = [];
+
+    for (let i = 0; i < numParticles; i++) {
+      particles.push({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vy: -0.05 - Math.random() * 0.08, // float up slowly
+        vx: (Math.random() - 0.5) * 0.06,
+        size: Math.random() * 2.2 + 1,
+        alpha: 0.16 + Math.random() * 0.22,
+      });
+    }
+
+    const draw = () => {
+      if (document.hidden) {
+        animId = requestAnimationFrame(draw);
+        return;
       }
 
       ctx.clearRect(0, 0, width, height);
 
-      const isUV = theme === 'uv';
-      const colorStr = isUV ? '168, 85, 247' : '239, 68, 68';
-      const secondaryColorStr = isUV ? '6, 182, 212' : '249, 115, 22';
+      // Realtime class state detection for seamless theme sync
+      const isUV = document.documentElement.classList.contains('theme-uv') || !document.documentElement.classList.contains('theme-ir');
+      const colorStr = isUV ? '168, 85, 247' : '239, 68, 68'; // Purple vs Red
+      const secondaryColorStr = isUV ? '6, 182, 212' : '249, 115, 22'; // Cyan vs Orange
 
-      // 1. Coherent laser waveform at the top of the footer
-      const waveY = height * 0.12;
-      const waveSegments = isMobile ? 45 : 80;
-      const waveStep = width / waveSegments;
-      const timeFactor = now * 0.0015;
-
+      // 1. Draw a majestic coherent laser waveform at the top of the footer
+      ctx.save();
       ctx.beginPath();
+      const waveY = height * 0.12;
+      const waveSegments = 80;
+      const waveStep = width / waveSegments;
+      const timeFactor = performance.now() * 0.0015;
+
       for (let s = 0; s <= waveSegments; s++) {
         const x = s * waveStep;
-        const yOffset =
-          Math.sin(s * 0.12 + timeFactor) * 8 +
+        // Superimposes two sine waves for organic optical motion
+        const yOffset = 
+          Math.sin(s * 0.12 + timeFactor) * 8 + 
           Math.cos(s * 0.06 - timeFactor * 0.6) * 4;
+        
         if (s === 0) ctx.moveTo(x, waveY + yOffset);
         else ctx.lineTo(x, waveY + yOffset);
       }
@@ -120,50 +138,49 @@ const Footer: React.FC<FooterProps> = ({ lang, content, theme }) => {
       ctx.lineWidth = 1.2;
       ctx.stroke();
 
+      // Parallel secondary feedback fiber
       ctx.beginPath();
       for (let s = 0; s <= waveSegments; s++) {
         const x = s * waveStep;
-        const yOffset =
-          Math.sin(s * 0.16 - timeFactor * 1.1) * 6 +
+        const yOffset = 
+          Math.sin(s * 0.16 - timeFactor * 1.1) * 6 + 
           Math.cos(s * 0.09 + timeFactor * 0.4) * 3;
+        
         if (s === 0) ctx.moveTo(x, waveY + yOffset + 12);
         else ctx.lineTo(x, waveY + yOffset + 12);
       }
       ctx.strokeStyle = `rgba(${secondaryColorStr}, 0.045)`;
       ctx.lineWidth = 0.8;
       ctx.stroke();
+      ctx.restore();
 
       // 2. Constellation particles
-      const particles = footerParticlesRef.current;
-      const mouseX = mouseRef.current.x;
-      const mouseY = mouseRef.current.y;
-      const invH = 1 / (height || 1);
+      particles.forEach((p, i) => {
+        p.y += p.vy;
+        p.x += p.vx;
 
-      for (let i = 0; i < particles.length; i++) {
-        const p = particles[i];
-        if (!isReducedMotion) {
-          p.y += p.vy;
-          p.x += p.vx;
-          if (p.y < 0) {
-            p.y = height;
-            p.x = Math.random() * width;
-          }
-          if (p.x < 0 || p.x > width) p.vx *= -1;
+        // Loop boundaries wrap
+        if (p.y < 0) {
+          p.y = height;
+          p.x = Math.random() * width;
         }
+        if (p.x < 0 || p.x > width) p.vx *= -1;
 
-        const distToMouseSq = mouseX !== -1000 ? (p.x - mouseX) ** 2 + (p.y - mouseY) ** 2 : 99999999;
-        const isNearCursor = distToMouseSq < 140 * 140;
+        // Flare calculations on cursor proximity
+        const distToMouse = mouseX !== -1000 ? Math.sqrt((p.x - mouseX) ** 2 + (p.y - mouseY) ** 2) : 9999;
+        const isNearCursor = distToMouse < 140;
 
         ctx.beginPath();
         const renderSize = p.size * (isNearCursor ? 1.9 : 1.0);
         ctx.arc(p.x, p.y, renderSize, 0, Math.PI * 2);
-
+        
         const finalAlpha = isNearCursor ? 0.9 : p.alpha;
         ctx.fillStyle = isNearCursor
           ? `rgba(${secondaryColorStr}, ${finalAlpha})`
           : `rgba(${colorStr}, ${finalAlpha})`;
         ctx.fill();
 
+        // Node halo glows for flares
         if (isNearCursor) {
           ctx.beginPath();
           ctx.arc(p.x, p.y, renderSize * 3.8, 0, Math.PI * 2);
@@ -174,25 +191,37 @@ const Footer: React.FC<FooterProps> = ({ lang, content, theme }) => {
         // 3. Connect entanglement lines
         for (let j = i + 1; j < particles.length; j++) {
           const p2 = particles[j];
-          const dx = p.x - p2.x;
-          const dy = p.y - p2.y;
-          const distSq = dx * dx + dy * dy;
-          if (distSq < 140 * 140) {
-            const dist = Math.sqrt(distSq);
-            const screenBoundaryFade = (p.y * invH) * (1 - p.y * invH) * 4;
-            const lineAlpha = (1 - dist / 140) * 0.052 * screenBoundaryFade * (isNearCursor ? 1.5 : 1.0);
+          const dist = Math.sqrt((p.x - p2.x) ** 2 + (p.y - p2.y) ** 2);
+          
+          // Entanglement range maps up to 140px
+          if (dist < 140) {
             ctx.beginPath();
             ctx.moveTo(p.x, p.y);
             ctx.lineTo(p2.x, p2.y);
+            
+            // Fades lines out as they near boundaries of the footer card
+            const screenBoundaryFade = (p.y / height) * (1 - p.y / height) * 4;
+            const lineAlpha = (1 - dist / 140) * 0.052 * screenBoundaryFade * (isNearCursor ? 1.5 : 1.0);
+            
             ctx.strokeStyle = isNearCursor ? `rgba(${secondaryColorStr}, ${lineAlpha * 1.5})` : `rgba(${colorStr}, ${lineAlpha})`;
             ctx.lineWidth = isNearCursor ? 0.75 : 0.5;
             ctx.stroke();
           }
         }
-      }
-    },
-    { defaultWidth: 1200, defaultHeight: 600, deps: [theme] }
-  );
+      });
+
+      animId = requestAnimationFrame(draw);
+    };
+
+    draw();
+
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      canvas.parentElement?.removeEventListener('mousemove', handleParentMouseMove);
+      canvas.parentElement?.removeEventListener('mouseleave', handleParentMouseLeave);
+      cancelAnimationFrame(animId);
+    };
+  }, []);
 
   const socials = [
     { icon: 'pajamas:twitter', label: 'X', url: '#' },
@@ -327,4 +356,4 @@ const Footer: React.FC<FooterProps> = ({ lang, content, theme }) => {
   );
 };
 
-export default React.memo(Footer);
+export default Footer;

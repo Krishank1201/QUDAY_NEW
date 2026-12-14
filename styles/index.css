@@ -4,10 +4,6 @@
    ============================================================ */
 @import './3d-animations.css';
 @import './advanced-3d.css';
-
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
 /* ============================================================
    DESIGN TOKENS — THEME VARIABLES
    ============================================================ */
@@ -96,80 +92,66 @@ body {
 }
 
 /* ============================================================
-   CURSOR — HIDE DEFAULT, SHOW CUSTOM (Fine pointer only)
+   CURSOR — HIDE DEFAULT, SHOW CUSTOM
    ============================================================ */
-@media (hover: hover) and (pointer: fine) {
-    * { cursor: none !important; }
-}
-@media (max-width: 768px), (hover: none), (pointer: coarse) {
+* { cursor: none !important; }
+@media (max-width: 768px) {
     * { cursor: auto !important; }
-    #cursor-dot, #cursor-outline, #cursor-trail-container, .hover-aura { display: none !important; }
+    #cursor-dot, #cursor-outline, #cursor-trail-container { display: none !important; }
 }
 
 /* ============================================================
-   CUSTOM CURSOR SYSTEM (GPU transform-only positioning)
+   CUSTOM CURSOR SYSTEM
    ============================================================ */
 #cursor-dot {
     position: fixed;
     top: 0; left: 0;
     width: 10px; height: 10px;
-    transform: translate3d(-300px, -300px, 0) translate(-50%, -50%);
-    pointer-events: none;
-    z-index: 999999;
-    will-change: transform;
-}
-
-#cursor-dot::before {
-    content: '';
-    position: absolute;
-    inset: 0;
     background: var(--accent);
     border-radius: 50%;
-    transform: scale(1);
-    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-                background-color 0.25s, opacity 0.25s;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 999999;
+    transition: width 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+                height 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+                background 0.25s, opacity 0.25s;
     box-shadow: 0 0 18px var(--cursor-glow), 0 0 6px var(--accent);
+    will-change: left, top;
 }
 
 #cursor-outline {
     position: fixed;
     top: 0; left: 0;
     width: 42px; height: 42px;
-    transform: translate3d(-300px, -300px, 0) translate(-50%, -50%);
-    pointer-events: none;
-    z-index: 999998;
-    will-change: transform;
-}
-
-#cursor-outline::before {
-    content: '';
-    position: absolute;
-    inset: 0;
     border: 1.5px solid rgba(var(--accent-rgb, 249, 115, 22), 0.4);
     border-radius: 50%;
-    transform: scale(1);
-    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
-                border-color 0.4s, background-color 0.4s, opacity 0.4s;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 999998;
+    transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+                height 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+                border-color 0.4s, background 0.4s, opacity 0.4s;
+    will-change: left, top;
 }
 
-body.hovering #cursor-dot::before {
-    transform: scale(1.4);
+body.hovering #cursor-dot {
+    width: 14px; height: 14px;
 }
-body.hovering #cursor-outline::before {
-    transform: scale(1.619);
+body.hovering #cursor-outline {
+    width: 68px; height: 68px;
     border-color: var(--accent);
     border-width: 2px;
     background: rgba(var(--accent-rgb, 249, 115, 22), 0.06);
     box-shadow: 0 0 30px var(--cursor-glow);
 }
 
-body.clicking #cursor-dot::before {
-    transform: scale(0.6);
+body.clicking #cursor-dot {
+    width: 6px; height: 6px;
     background: white;
     box-shadow: 0 0 24px var(--accent), 0 0 60px var(--cursor-glow);
 }
-body.clicking #cursor-outline::before {
-    transform: scale(2.143);
+body.clicking #cursor-outline {
+    width: 90px; height: 90px;
     border-color: var(--accent);
     border-width: 1px;
     opacity: 0.5;
@@ -190,23 +172,22 @@ body.clicking #cursor-outline::before {
 }
 
 /* ============================================================
-   CLICK WAVE EFFECT — multi-ring burst (GPU scale, zero layout)
+   CLICK WAVE EFFECT — multi-ring burst
    ============================================================ */
 .click-wave {
     position: fixed;
     border-radius: 50%;
     pointer-events: none;
     z-index: 999995;
-    width: 260px; height: 260px;
-    transform: translate(-50%, -50%) scale(0);
+    width: 0; height: 0;
+    transform: translate(-50%, -50%);
     animation: clickWaveExpand 0.7s cubic-bezier(0.2, 0.8, 0.4, 1) forwards;
-    will-change: transform, opacity;
 }
 
 @keyframes clickWaveExpand {
-    0%   { transform: translate(-50%, -50%) scale(0); opacity: 0.8; }
+    0%   { width: 0; height: 0; opacity: 0.8; }
     50%  { opacity: 0.4; }
-    100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+    100% { width: 260px; height: 260px; opacity: 0; }
 }
 
 .click-wave-inner {
@@ -214,15 +195,14 @@ body.clicking #cursor-outline::before {
     border-radius: 50%;
     pointer-events: none;
     z-index: 999994;
-    width: 90px; height: 90px;
-    transform: translate(-50%, -50%) scale(0);
+    width: 0; height: 0;
+    transform: translate(-50%, -50%);
     animation: clickWaveInnerExpand 0.45s cubic-bezier(0.2, 0.8, 0.4, 1) forwards;
-    will-change: transform, opacity;
 }
 
 @keyframes clickWaveInnerExpand {
-    0%   { transform: translate(-50%, -50%) scale(0); opacity: 1; }
-    100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+    0%   { width: 0; height: 0; opacity: 1; }
+    100% { width: 90px; height: 90px; opacity: 0; }
 }
 
 .click-shockwave {
@@ -230,15 +210,14 @@ body.clicking #cursor-outline::before {
     border-radius: 50%;
     pointer-events: none;
     z-index: 999993;
-    width: 400px; height: 400px;
-    transform: translate(-50%, -50%) scale(0);
+    width: 0; height: 0;
+    transform: translate(-50%, -50%);
     animation: clickShockwave 1s cubic-bezier(0.2, 0.8, 0.4, 1) forwards;
-    will-change: transform, opacity;
 }
 
 @keyframes clickShockwave {
-    0%   { transform: translate(-50%, -50%) scale(0); opacity: 0.5; }
-    100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+    0%   { width: 0; height: 0; opacity: 0.5; }
+    100% { width: 400px; height: 400px; opacity: 0; }
 }
 
 /* ============================================================
@@ -246,16 +225,14 @@ body.clicking #cursor-outline::before {
    ============================================================ */
 .hover-aura {
     position: fixed;
-    top: 0; left: 0;
     width: 180px; height: 180px;
     border-radius: 50%;
     pointer-events: none;
     z-index: 999988;
-    transform: translate3d(-300px, -300px, 0) translate(-50%, -50%);
+    transform: translate(-50%, -50%);
     transition: opacity 0.35s ease;
     mix-blend-mode: screen;
     background: radial-gradient(circle, rgba(var(--accent-rgb, 249, 115, 22), 0.28) 0%, transparent 70%);
-    will-change: transform, opacity;
 }
 .theme-uv .hover-aura {
     background: radial-gradient(circle, rgba(168, 85, 247, 0.22) 0%, transparent 70%);
@@ -288,9 +265,15 @@ body::before {
     background-size: 80px 80px;
     pointer-events: none;
     z-index: 1;
-    opacity: 0.45;
+    opacity: 0.4;
     mask-image: radial-gradient(ellipse at center, black 5%, transparent 80%);
     -webkit-mask-image: radial-gradient(ellipse at center, black 5%, transparent 80%);
+    animation: gridPulse 8s ease-in-out infinite;
+}
+
+@keyframes gridPulse {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 0.55; }
 }
 
 @media (max-width: 768px) { .perspective-grid { opacity: 0.2; } }
@@ -301,8 +284,8 @@ body::before {
 .glass-panel {
     background: var(--surface-panel);
     border: 1px solid var(--surface-border);
-    backdrop-filter: blur(12px) saturate(135%);
-    -webkit-backdrop-filter: blur(12px) saturate(135%);
+    backdrop-filter: blur(24px) saturate(160%);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
     box-shadow: 0 8px 32px -8px rgba(0, 0, 0, 0.06), inset 0 1px 1px rgba(255, 255, 255, 0.08);
     transition: box-shadow 0.35s ease, border-color 0.35s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -329,8 +312,8 @@ body::before {
     position: relative;
     background: var(--surface-panel);
     border: 1px solid var(--surface-border);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
     border-radius: 2.2rem;
     transition: border-color 0.4s, box-shadow 0.45s, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
     box-shadow: 0 15px 35px -12px rgba(0, 0, 0, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.04);
@@ -423,6 +406,7 @@ body::before {
         radial-gradient(at 100% 0%, rgba(251, 191, 36, 0.06) 0px, transparent 45%),
         radial-gradient(at 50% 100%, rgba(253, 186, 116, 0.03) 0px, transparent 70%),
         radial-gradient(at 0% 100%, rgba(234, 88, 12, 0.04) 0px, transparent 42%) !important;
+    background-attachment: fixed;
 }
 
 
@@ -452,6 +436,7 @@ body::before {
         radial-gradient(at 0% 0%, rgba(168, 85, 247, 0.12) 0px, transparent 40%),
         radial-gradient(at 100% 0%, rgba(6, 182, 212, 0.08) 0px, transparent 40%),
         radial-gradient(at 100% 100%, rgba(239, 68, 68, 0.05) 0px, transparent 40%) !important;
+    background-attachment: fixed;
 }
 
 /* ============================================================
@@ -522,11 +507,7 @@ h1, h2, h3, h4, h5, h6 { letter-spacing: -0.02em; }
     letter-spacing: 0.22em;
     border-radius: 9999px;
     overflow: hidden;
-    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1),
-                opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1),
-                background-color 0.45s cubic-bezier(0.16, 1, 0.3, 1),
-                border-color 0.45s cubic-bezier(0.16, 1, 0.3, 1),
-                color 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: all 0.45s cubic-bezier(0.16, 1, 0.3, 1);
     border: 1px solid rgba(var(--accent-rgb, 249, 115, 22), 0.35);
     background: rgba(var(--accent-rgb, 249, 115, 22), 0.05);
     color: var(--content-main);
@@ -606,9 +587,7 @@ h1, h2, h3, h4, h5, h6 { letter-spacing: -0.02em; }
    ============================================================ */
 .interactive {
     cursor: pointer;
-    transition: transform 0.3s ease, opacity 0.3s ease,
-                background-color 0.3s ease, border-color 0.3s ease,
-                color 0.3s ease;
+    transition: all 0.3s ease;
 }
 .interactive:active { transform: scale(0.97); }
 
@@ -625,27 +604,31 @@ button:not([disabled]):active { transform: scale(0.95) !important; }
 nav button:hover { text-shadow: 0 0 20px var(--accent); }
 
 /* ============================================================
-   NOISE GRAIN TEXTURE (lightweight CSS texture, no SVG filter)
+   NOISE GRAIN TEXTURE (subtle premium feel)
    ============================================================ */
 .noise-bg::after {
     content: '';
     position: fixed;
     inset: 0;
-    background-image: radial-gradient(rgba(128, 128, 128, 0.035) 1px, transparent 0);
-    background-size: 4px 4px;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
     pointer-events: none;
     z-index: 8;
-    opacity: 0.65;
+    opacity: 0.45;
 }
 
 /* ============================================================
-   THEME TRANSITION — targeted color-only swap (avoids * wildcard)
+   THEME TRANSITION — smooth color-only swap (NOT transforms/filters)
+   Only apply to color-related properties to avoid interfering with
+   canvas animations and Framer Motion transform transitions.
    ============================================================ */
-body, nav, footer, section, button, a, input, textarea,
-.glass-panel, .spotlight-card, .journey-card, .quantum-btn {
-    transition: background-color 0.35s cubic-bezier(0.16, 1, 0.3, 1),
-                border-color 0.35s cubic-bezier(0.16, 1, 0.3, 1),
-                color 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+*, *::before, *::after {
+    transition: background-color 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+                border-color 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+                color 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+/* Canvas, SVG and animation containers must NOT inherit the global transition */
+canvas, svg, [data-framer-motion], .spotlight-card::before, .spotlight-card::after {
+    transition: none !important;
 }
 
 /* ============================================================
@@ -666,10 +649,6 @@ body, nav, footer, section, button, a, input, textarea,
 @media (max-width: 768px) {
     .hero-headline { font-size: clamp(2rem, 12vw, 4rem); }
     .perspective-grid { opacity: 0.2; }
-    .glass-panel, .spotlight-card, .journey-card {
-        backdrop-filter: none !important;
-        -webkit-backdrop-filter: none !important;
-    }
 }
 
 /* ============================================================
@@ -788,6 +767,16 @@ body, nav, footer, section, button, a, input, textarea,
     100% { transform: translateX(100%); opacity: 0; }
 }
 
+/* GPU Hardware Acceleration for smooth 60 FPS transitions */
+.spotlight-card,
+.glass-panel,
+.journey-card,
+.quantum-btn,
+#cursor-outline,
+#cursor-dot {
+    will-change: transform, opacity;
+    transform: translateZ(0);
+}
 /* Canvases and SVGs handle their own GPU compositing — don't add will-change */
 canvas { display: block; }
 

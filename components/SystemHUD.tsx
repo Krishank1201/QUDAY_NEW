@@ -1,7 +1,6 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import ErrorBoundary from './ErrorBoundary';
-import { useCanvasLoop } from '../hooks/useCanvasLifecycle';
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
@@ -32,10 +31,10 @@ const DARK_PALETTE = {
   coincidenceGlow: 'rgba(34,211,238,0.30)',
   coincidenceBar: [249, 115, 22],
   histBases: [
-    { label: 'H', mean: 22, sigma: 6, color: 'rgba(34,211,238,0.95)' },
-    { label: 'V', mean: 44, sigma: 7.5, color: 'rgba(16,185,129,0.90)' },
-    { label: 'D', mean: 62, sigma: 6.8, color: 'rgba(249,115,22,0.92)' },
-    { label: 'A', mean: 80, sigma: 8.2, color: 'rgba(168,85,247,0.88)' },
+    { label: 'H', mean: 22, sigma: 6,   color: 'rgba(34,211,238,0.95)'  },
+    { label: 'V', mean: 44, sigma: 7.5, color: 'rgba(16,185,129,0.90)'  },
+    { label: 'D', mean: 62, sigma: 6.8, color: 'rgba(249,115,22,0.92)'  },
+    { label: 'A', mean: 80, sigma: 8.2, color: 'rgba(168,85,247,0.88)'  },
   ],
   sphereBg: 'rgba(5, 10, 22, 0.98)',
   sphereGrad0: 'rgba(34,211,238,0.14)',
@@ -60,10 +59,10 @@ const LIGHT_PALETTE = {
   coincidenceGlow: 'rgba(3,105,161,0.40)',
   coincidenceBar: [185, 28, 28],
   histBases: [
-    { label: 'H', mean: 22, sigma: 6, color: 'rgba(3,105,161,0.98)' },
-    { label: 'V', mean: 44, sigma: 7.5, color: 'rgba(4,120,87,0.95)' },
-    { label: 'D', mean: 62, sigma: 6.8, color: 'rgba(194,65,12,0.96)' },
-    { label: 'A', mean: 80, sigma: 8.2, color: 'rgba(109,40,217,0.94)' },
+    { label: 'H', mean: 22, sigma: 6,   color: 'rgba(3,105,161,0.98)'   },
+    { label: 'V', mean: 44, sigma: 7.5, color: 'rgba(4,120,87,0.95)'    },
+    { label: 'D', mean: 62, sigma: 6.8, color: 'rgba(194,65,12,0.96)'   },
+    { label: 'A', mean: 80, sigma: 8.2, color: 'rgba(109,40,217,0.94)'  },
   ],
   sphereBg: 'rgba(232,228,220,0.98)',
   sphereGrad0: 'rgba(3,105,161,0.20)',
@@ -82,75 +81,78 @@ const QuantumOrbitGauge: React.FC<{
   color: string;
   size?: number;
   isDark?: boolean;
-}> = React.memo(({ value, max, color, size = 64, isDark = true }) => {
+}> = ({ value, max, color, size = 64, isDark = true }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const animRef = useRef<number>(0);
   const phaseRef = useRef(0);
-  const valueRef = useRef(value);
-  const maxRef = useRef(max);
-  valueRef.current = value;
-  maxRef.current = max;
 
-  const rgb = useMemo(() => hexToRgb(color), [color]);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
 
-  useCanvasLoop(
-    canvasRef,
-    ({ ctx, width: W, height: H, isReducedMotion }) => {
-      if (!isReducedMotion) phaseRef.current += 0.028;
+    const DPR = window.devicePixelRatio || 1;
+    const S = size * DPR;
+    canvas.width = S;
+    canvas.height = S;
+    canvas.style.width = `${size}px`;
+    canvas.style.height = `${size}px`;
+
+    const rgb = hexToRgb(color);
+    const cx = S / 2;
+    const cy = S / 2;
+    const R = cx * 0.78;
+    const pct = clamp(value / max, 0, 1);
+    // Track bg color for inner fill
+    const innerAlpha = isDark ? 0.10 : 0.14;
+
+    const draw = () => {
+      phaseRef.current += 0.028;
       const t = phaseRef.current;
-      const cx = W / 2;
-      const cy = H / 2;
-      const R = cx * 0.78;
-      const pct = clamp(valueRef.current / maxRef.current, 0, 1);
-      const innerAlpha = isDark ? 0.10 : 0.14;
-
-      ctx.clearRect(0, 0, W, H);
+      ctx.clearRect(0, 0, S, S);
 
       // outer glow halo
       ctx.beginPath();
-      ctx.arc(cx, cy, R + 6, 0, Math.PI * 2);
+      ctx.arc(cx, cy, R + 6 * DPR, 0, Math.PI * 2);
       ctx.fillStyle = `rgba(${rgb}, ${isDark ? 0.07 : 0.10})`;
       ctx.fill();
 
       // orbit rings
       for (let ring = 0; ring < 3; ring += 1) {
         const radius = R - ring * (R * 0.16);
+        ctx.save();
         ctx.strokeStyle = `rgba(${rgb}, ${isDark ? 0.24 - ring * 0.05 : 0.30 - ring * 0.06})`;
-        ctx.lineWidth = 1.4 - ring * 0.25;
+        ctx.lineWidth = 1.8 - ring * 0.3;
         ctx.setLineDash([4 + ring * 2, 8 + ring * 2]);
         ctx.lineDashOffset = t * (0.8 + ring * 0.3);
         ctx.beginPath();
         ctx.arc(cx, cy, radius, 0, Math.PI * 2);
         ctx.stroke();
+        ctx.restore();
 
         const angle = t * (1 + ring * 0.4);
         const px = cx + Math.cos(angle) * radius;
         const py = cy + Math.sin(angle) * radius;
-        ctx.setLineDash([]);
         ctx.beginPath();
-        ctx.arc(px, py, 3.6, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${rgb}, 0.22)`;
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(px, py, 2.2, 0, Math.PI * 2);
+        ctx.arc(px, py, 2.5 * DPR, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(${rgb}, ${isDark ? 0.88 - ring * 0.18 : 0.95 - ring * 0.18})`;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = isDark ? 8 : 10;
         ctx.fill();
+        ctx.shadowBlur = 0;
       }
-      ctx.setLineDash([]);
 
-      // arc progress soft glow under-stroke + crisp arc
-      const endAngle = -Math.PI / 2 + pct * Math.PI * 2;
-      ctx.lineCap = 'round';
+      // arc progress
       ctx.beginPath();
-      ctx.arc(cx, cy, R, -Math.PI / 2, endAngle);
-      ctx.strokeStyle = `rgba(${rgb}, 0.24)`;
-      ctx.lineWidth = isDark ? 8 : 8.5;
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(cx, cy, R, -Math.PI / 2, endAngle);
+      ctx.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + pct * Math.PI * 2);
       ctx.strokeStyle = color;
-      ctx.lineWidth = isDark ? 4 : 4.5;
+      ctx.lineWidth = isDark ? 4 * DPR : 4.5 * DPR;
+      ctx.lineCap = 'round';
+      ctx.shadowColor = color;
+      ctx.shadowBlur = isDark ? 14 : 16;
       ctx.stroke();
+      ctx.shadowBlur = 0;
 
       // centre dot
       ctx.beginPath();
@@ -161,266 +163,239 @@ const QuantumOrbitGauge: React.FC<{
       ctx.arc(cx, cy, R * 0.11, 0, Math.PI * 2);
       ctx.fillStyle = color;
       ctx.fill();
-    },
-    { defaultWidth: size, defaultHeight: size, deps: [color, rgb, size, isDark] }
-  );
+
+      animRef.current = requestAnimationFrame(draw);
+    };
+
+    draw();
+    return () => cancelAnimationFrame(animRef.current);
+  }, [value, max, color, size, isDark]);
 
   return <canvas ref={canvasRef} style={{ width: size, height: size, display: 'block' }} />;
-});
+};
 
 // ──────────────────────────────────────────────────────────────
 // QuantumTrend — Oscilloscope scanner with photon sparks
 // ──────────────────────────────────────────────────────────────
-const QuantumTrend: React.FC<{ history: { fidelity: number; qber: number }[]; isDark: boolean }> = React.memo(({ history, isDark }) => {
+const QuantumTrend: React.FC<{ history: { fidelity: number; qber: number }[]; isDark: boolean }> = ({ history, isDark }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const animRef = useRef<number>(0);
   const phaseRef = useRef(0);
   const isDarkRef = useRef(isDark);
-  const historyRef = useRef(history);
-  historyRef.current = history;
-  isDarkRef.current = isDark;
+  // sparks that shoot off the live cursor
+  const sparksRef = useRef<Array<{ x: number; y: number; vx: number; vy: number; life: number; color: string }>>([]);
+  useEffect(() => { isDarkRef.current = isDark; }, [isDark]);
 
-  const sparksRef = useRef<Array<{ x: number; y: number; vx: number; vy: number; life: number }>>([]);
-  const bgCacheRef = useRef<{ canvas: HTMLCanvasElement; w: number; h: number; isDark: boolean } | null>(null);
-  const gradCacheRef = useRef<{
-    w: number;
-    h: number;
-    isDark: boolean;
-    fidG: CanvasGradient;
-    qberG: CanvasGradient;
-    scanG: CanvasGradient;
-    fidRgb: string;
-    qberRgb: string;
-  } | null>(null);
-
-  const ensureBgCache = (W: number, H: number, dark: boolean) => {
-    const cached = bgCacheRef.current;
-    if (cached && cached.w === W && cached.h === H && cached.isDark === dark) {
-      return cached.canvas;
-    }
-    const off = document.createElement('canvas');
-    off.width = W;
-    off.height = H;
-    const octx = off.getContext('2d');
-    if (octx) {
-      const p = dark ? DARK_PALETTE : LIGHT_PALETTE;
-      octx.fillStyle = dark ? 'rgba(5,10,22,1)' : 'rgba(248,246,242,1)';
-      octx.fillRect(0, 0, W, H);
-
-      // Dot-matrix background (cached once per resize/theme)
-      const dotSpacing = 18;
-      octx.fillStyle = dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,80,0.065)';
-      octx.beginPath();
-      for (let row = 0; row * dotSpacing < H + dotSpacing; row++) {
-        const ox = (row % 2) * (dotSpacing / 2);
-        const dy = row * dotSpacing;
-        for (let col = 0; col * dotSpacing < W + dotSpacing; col++) {
-          const dx = col * dotSpacing + ox;
-          octx.moveTo(dx + 1.1, dy);
-          octx.arc(dx, dy, 1.1, 0, Math.PI * 2);
-        }
+  // Re-kick animation after parent expand lays out so we never render at 0×0
+  const kickRef = useRef(0);
+  useLayoutEffect(() => {
+    cancelAnimationFrame(kickRef.current);
+    kickRef.current = requestAnimationFrame(() => {
+      const canvas = canvasRef.current;
+      if (canvas) {
+        canvas.width = canvas.offsetWidth || 420;
+        canvas.height = canvas.offsetHeight || 170;
       }
-      octx.fill();
+    });
+  });
 
-      // Vertical axis ticks
-      ['98%', '97%', '96%'].forEach((label, i) => {
-        const y = H * (0.18 + i * 0.20);
-        octx.strokeStyle = p.gridLine;
-        octx.lineWidth = 0.7;
-        octx.setLineDash([3, 5]);
-        octx.beginPath();
-        octx.moveTo(0, y);
-        octx.lineTo(W, y);
-        octx.stroke();
-        octx.setLineDash([]);
-        octx.fillStyle = p.textDim;
-        octx.font = '500 9px Inter, monospace';
-        octx.fillText(label, 4, y - 3);
-      });
-    }
-    bgCacheRef.current = { canvas: off, w: W, h: H, isDark: dark };
-    return off;
-  };
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
 
-  useCanvasLoop(
-    canvasRef,
-    ({ ctx, width: W, height: H, isReducedMotion }) => {
-      if (!isReducedMotion) phaseRef.current += 0.025;
+    const draw = () => {
+      const W = canvas.width = canvas.offsetWidth || 420;
+      const H = canvas.height = canvas.offsetHeight || 170;
+      phaseRef.current += 0.025;
       const t = phaseRef.current;
-      const dark = isDarkRef.current;
-      const p = dark ? DARK_PALETTE : LIGHT_PALETTE;
-      const data = historyRef.current.slice(-60);
+      const p = isDarkRef.current ? DARK_PALETTE : LIGHT_PALETTE;
+      const data = history.slice(-60);
 
-      // Draw cached static background
-      const bgCanvas = ensureBgCache(W, H, dark);
-      ctx.drawImage(bgCanvas, 0, 0, W, H);
+      // ── deep fade trail (oscilloscope persistence)
+      ctx.fillStyle = isDarkRef.current ? 'rgba(5,10,22,0.55)' : 'rgba(248,246,242,0.55)';
+      ctx.fillRect(0, 0, W, H);
 
-      if (data.length < 2) return;
-
-      // Cache gradients per (W, H, dark)
-      let grads = gradCacheRef.current;
-      if (!grads || grads.w !== W || grads.h !== H || grads.isDark !== dark) {
-        const qberG = ctx.createLinearGradient(0, H, 0, H * 0.3);
-        qberG.addColorStop(0, p.qberFill);
-        qberG.addColorStop(1, 'transparent');
-
-        const fidG = ctx.createLinearGradient(0, 0, 0, H);
-        fidG.addColorStop(0, p.fidelityFill);
-        fidG.addColorStop(1, 'transparent');
-
-        const scanG = ctx.createLinearGradient(-24, 0, 24, 0);
-        scanG.addColorStop(0, 'transparent');
-        scanG.addColorStop(0.5, dark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,120,0.10)');
-        scanG.addColorStop(1, 'transparent');
-
-        grads = {
-          w: W,
-          h: H,
-          isDark: dark,
-          fidG,
-          qberG,
-          scanG,
-          fidRgb: hexToRgb(p.fidelityStroke),
-          qberRgb: hexToRgb(p.qberStroke),
-        };
-        gradCacheRef.current = grads;
-      }
+      if (data.length < 2) { animRef.current = requestAnimationFrame(draw); return; }
 
       const xStep = W / (data.length - 1);
-      const mapFid = (v: number) => H - ((v - 94) / 6) * (H * 0.60) - H * 0.16;
+      const mapFid  = (v: number) => H - ((v - 94) / 6) * (H * 0.60) - H * 0.16;
       const mapQber = (v: number) => H - (v / 5) * (H * 0.55) - H * 0.18;
 
-      // QBER area + line
-      ctx.beginPath();
-      for (let i = 0; i < data.length; i++) {
-        const x = i * xStep;
-        const y = mapQber(data[i].qber) + Math.cos(i * 0.3 + t * 0.9) * 1.4;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.lineJoin = 'round';
-      ctx.setLineDash([8, 5]);
-      ctx.strokeStyle = `rgba(${grads.qberRgb}, 0.22)`;
-      ctx.lineWidth = 5;
-      ctx.stroke();
-      ctx.strokeStyle = p.qberStroke;
-      ctx.lineWidth = 1.8 + Math.sin(t * 3) * 0.4;
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      ctx.lineTo((data.length - 1) * xStep, H);
-      ctx.lineTo(0, H);
-      ctx.closePath();
-      ctx.fillStyle = grads.qberG;
-      ctx.fill();
-
-      // Fidelity area + line
-      ctx.beginPath();
-      for (let i = 0; i < data.length; i++) {
-        const x = i * xStep;
-        const y = mapFid(data[i].fidelity) + Math.sin(i * 0.25 + t) * 1.3;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.strokeStyle = `rgba(${grads.fidRgb}, 0.22)`;
-      ctx.lineWidth = 7;
-      ctx.stroke();
-      ctx.strokeStyle = p.fidelityStroke;
-      ctx.lineWidth = 3;
-      ctx.stroke();
-
-      ctx.lineTo((data.length - 1) * xStep, H);
-      ctx.lineTo(0, H);
-      ctx.closePath();
-      ctx.fillStyle = grads.fidG;
-      ctx.fill();
-
-      // Scanline cursor
-      const scanX = ((t * 28) % (W + 40)) - 20;
+      // ── dot-matrix background (hex grid)
       ctx.save();
-      ctx.translate(scanX, 0);
-      ctx.fillStyle = grads.scanG;
-      ctx.fillRect(-24, 0, 48, H);
+      const dotSpacing = 18;
+      for (let row = 0; row * dotSpacing < H + dotSpacing; row++) {
+        for (let col = 0; col * dotSpacing < W + dotSpacing; col++) {
+          const ox = (row % 2) * (dotSpacing / 2);
+          const dx = col * dotSpacing + ox;
+          const dy = row * dotSpacing;
+          ctx.beginPath();
+          ctx.arc(dx, dy, 1.1, 0, Math.PI * 2);
+          ctx.fillStyle = isDarkRef.current ? 'rgba(255,255,255,0.055)' : 'rgba(0,0,80,0.06)';
+          ctx.fill();
+        }
+      }
       ctx.restore();
 
-      // Live cursor + sparks
+      // ── vertical axis ticks
+      ['98%', '97%', '96%'].forEach((label, i) => {
+        const y = H * (0.18 + i * 0.20);
+        ctx.strokeStyle = p.gridLine;
+        ctx.lineWidth = 0.7;
+        ctx.setLineDash([3, 5]);
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = p.textDim;
+        ctx.font = '500 9px Inter, monospace';
+        ctx.fillText(label, 4, y - 3);
+      });
+
+      // ── QBER area fill
+      const qberG = ctx.createLinearGradient(0, H, 0, H * 0.3);
+      qberG.addColorStop(0, p.qberFill);
+      qberG.addColorStop(1, 'transparent');
+      ctx.beginPath();
+      data.forEach((pt, i) => {
+        const x = i * xStep;
+        const y = mapQber(pt.qber) + Math.cos(i * 0.3 + t * 0.9) * 1.4;
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      });
+      ctx.lineTo((data.length - 1) * xStep, H); ctx.lineTo(0, H); ctx.closePath();
+      ctx.fillStyle = qberG; ctx.fill();
+
+      // ── QBER line — pulsing stroke width
+      const qPulse = 1.8 + Math.sin(t * 3) * 0.4;
+      ctx.save();
+      ctx.setLineDash([8, 5]);
+      ctx.beginPath();
+      data.forEach((pt, i) => {
+        const x = i * xStep;
+        const y = mapQber(pt.qber) + Math.cos(i * 0.3 + t * 0.9) * 1.4;
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = p.qberStroke; ctx.lineWidth = qPulse; ctx.lineJoin = 'round';
+      ctx.shadowColor = p.qberGlow; ctx.shadowBlur = 9;
+      ctx.stroke(); ctx.shadowBlur = 0; ctx.restore();
+
+      // ── Fidelity area fill
+      const fidG = ctx.createLinearGradient(0, 0, 0, H);
+      fidG.addColorStop(0, p.fidelityFill);
+      fidG.addColorStop(1, 'transparent');
+      ctx.beginPath();
+      data.forEach((pt, i) => {
+        const x = i * xStep;
+        const y = mapFid(pt.fidelity) + Math.sin(i * 0.25 + t) * 1.3;
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      });
+      ctx.lineTo((data.length - 1) * xStep, H); ctx.lineTo(0, H); ctx.closePath();
+      ctx.fillStyle = fidG; ctx.fill();
+
+      // ── Fidelity line — bright neon with thick glow
+      ctx.beginPath();
+      data.forEach((pt, i) => {
+        const x = i * xStep;
+        const y = mapFid(pt.fidelity) + Math.sin(i * 0.25 + t) * 1.3;
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = p.fidelityStroke; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+      ctx.shadowColor = p.fidelityGlow; ctx.shadowBlur = 14;
+      ctx.stroke(); ctx.shadowBlur = 0;
+
+      // ── Scanline cursor (vertical moving line)
+      const scanX = ((t * 28) % (W + 40)) - 20;
+      const scanG = ctx.createLinearGradient(scanX - 24, 0, scanX + 24, 0);
+      scanG.addColorStop(0, 'transparent');
+      scanG.addColorStop(0.5, isDarkRef.current ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,120,0.10)');
+      scanG.addColorStop(1, 'transparent');
+      ctx.fillStyle = scanG;
+      ctx.fillRect(scanX - 24, 0, 48, H);
+
+      // ── Live cursor + spark emit on fidelity
       const lastIdx = data.length - 1;
       const curX = lastIdx * xStep;
       const curY = mapFid(data[lastIdx].fidelity) + Math.sin(lastIdx * 0.25 + t) * 1.3;
 
-      const sparks = sparksRef.current;
-      if (!isReducedMotion && Math.random() < 0.3 && sparks.length < 24) {
-        sparks.push({
-          x: curX,
-          y: curY,
+      // spawn sparks occasionally
+      if (Math.random() < 0.3) {
+        sparksRef.current.push({
+          x: curX, y: curY,
           vx: (Math.random() - 0.5) * 3.5,
           vy: -Math.random() * 3.5 - 0.5,
           life: 1,
+          color: p.fidelityStroke,
         });
       }
-      for (let i = sparks.length - 1; i >= 0; i--) {
-        const s = sparks[i];
-        s.x += s.vx;
-        s.y += s.vy;
-        s.vy += 0.12;
-        s.life -= 0.06;
-        if (s.life <= 0.04) {
-          sparks.splice(i, 1);
-          continue;
-        }
+      // update + draw sparks
+      sparksRef.current = sparksRef.current.filter(s => s.life > 0.04);
+      sparksRef.current.forEach(s => {
+        s.x += s.vx; s.y += s.vy; s.vy += 0.12; s.life -= 0.06;
         ctx.beginPath();
         ctx.arc(s.x, s.y, 1.8 * s.life, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${grads.fidRgb}, ${s.life * 0.9})`;
+        // Parse hex or rgba color safely for spark alpha
+        const sc = s.color;
+        if (sc.startsWith('#')) {
+          const sr = parseInt(sc.slice(1, 3), 16);
+          const sg = parseInt(sc.slice(3, 5), 16);
+          const sb = parseInt(sc.slice(5, 7), 16);
+          ctx.fillStyle = `rgba(${sr},${sg},${sb},${s.life * 0.9})`;
+        } else {
+          ctx.fillStyle = sc.replace(/,[\d.]+\)$/, `,${s.life * 0.9})`);
+        }
         ctx.fill();
-      }
+      });
 
-      // Pulsing live cursor ring + dot
+      // pulsing live cursor ring
       const ringR = 6 + Math.sin(t * 5) * 2.5;
       ctx.beginPath();
       ctx.arc(curX, curY, ringR, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(${grads.fidRgb}, ${0.5 - (ringR - 6) / 10})`;
+      ctx.strokeStyle = p.fidelityStroke;
       ctx.lineWidth = 1.5;
+      ctx.globalAlpha = 0.5 - (ringR - 6) / 10;
       ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(curX, curY, 7, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(${grads.fidRgb}, 0.25)`;
-      ctx.fill();
+      ctx.globalAlpha = 1;
       ctx.beginPath();
       ctx.arc(curX, curY, 4, 0, Math.PI * 2);
       ctx.fillStyle = p.fidelityStroke;
-      ctx.fill();
+      ctx.shadowColor = p.fidelityGlow; ctx.shadowBlur = 16;
+      ctx.fill(); ctx.shadowBlur = 0;
 
       // QBER cursor
       const qCurY = mapQber(data[lastIdx].qber) + Math.cos(lastIdx * 0.3 + t * 0.9) * 1.4;
       ctx.beginPath();
-      ctx.arc(curX, qCurY, 6.5, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(${grads.qberRgb}, 0.25)`;
-      ctx.fill();
-      ctx.beginPath();
       ctx.arc(curX, qCurY, 4, 0, Math.PI * 2);
       ctx.fillStyle = p.qberStroke;
-      ctx.fill();
+      ctx.shadowColor = p.qberGlow; ctx.shadowBlur = 12;
+      ctx.fill(); ctx.shadowBlur = 0;
 
-      // Legend pills
+      // ── Legend pills
       const pill = (x: number, y: number, color: string, label: string, dashed: boolean) => {
-        ctx.fillStyle = dark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.06)';
+        ctx.save();
+        ctx.fillStyle = isDarkRef.current ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.06)';
         ctx.beginPath();
-        const pw = 78;
-        const ph = 18;
+        const pw = 78; const ph = 18;
+        // Polyfill: roundRect may not exist in all browsers
         if (typeof ctx.roundRect === 'function') {
           ctx.roundRect(x, y - 13, pw, ph, 9);
         } else {
-          ctx.rect(x, y - 13, pw, ph);
+          const rx = 9, ry2 = y - 13;
+          ctx.moveTo(x + rx, ry2);
+          ctx.lineTo(x + pw - rx, ry2);
+          ctx.arcTo(x + pw, ry2, x + pw, ry2 + rx, rx);
+          ctx.lineTo(x + pw, ry2 + ph - rx);
+          ctx.arcTo(x + pw, ry2 + ph, x + pw - rx, ry2 + ph, rx);
+          ctx.lineTo(x + rx, ry2 + ph);
+          ctx.arcTo(x, ry2 + ph, x, ry2 + ph - rx, rx);
+          ctx.lineTo(x, ry2 + rx);
+          ctx.arcTo(x, ry2, x + rx, ry2, rx);
+          ctx.closePath();
         }
         ctx.fill();
         if (dashed) {
           ctx.setLineDash([4, 3]);
-          ctx.strokeStyle = color;
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(x + 8, y - 4);
-          ctx.lineTo(x + 22, y - 4);
-          ctx.stroke();
+          ctx.strokeStyle = color; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(x + 8, y - 4); ctx.lineTo(x + 22, y - 4); ctx.stroke();
           ctx.setLineDash([]);
         } else {
           ctx.fillStyle = color;
@@ -432,278 +407,269 @@ const QuantumTrend: React.FC<{ history: { fidelity: number; qber: number }[]; is
         ctx.fillStyle = p.textPrimary;
         ctx.font = '600 10px Inter, sans-serif';
         ctx.fillText(label, x + 28, y - 2);
+        ctx.restore();
       };
       pill(8, 20, p.fidelityStroke, 'Fidelity', false);
       pill(8, H - 6, p.qberStroke, 'QBER', true);
 
+      // window label
       ctx.fillStyle = p.textDim;
       ctx.font = '500 9px Inter, monospace';
       ctx.fillText(`${Math.round(data.length * 3)}s`, W - 28, H - 6);
-    },
-    { defaultWidth: 420, defaultHeight: 170, deps: [isDark] }
-  );
+
+      animRef.current = requestAnimationFrame(draw);
+    };
+
+    draw();
+    return () => cancelAnimationFrame(animRef.current);
+  }, [history]);
 
   return <canvas ref={canvasRef} className="w-full rounded-2xl" style={{ height: 170 }} />;
-});
+};
 
 // ──────────────────────────────────────────────────────────────
 // CoincidenceField — Entanglement Web (neural proximity mesh)
 // ──────────────────────────────────────────────────────────────
-const CoincidenceField: React.FC<{ rate: number; isDark: boolean }> = React.memo(({ rate, isDark }) => {
+const CoincidenceField: React.FC<{ rate: number; isDark: boolean }> = ({ rate, isDark }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const nodesRef = useRef<Array<{ x: number; y: number; vx: number; vy: number; r: number }>>([]);
-  const phaseRef = useRef(0);
+  const nodesRef  = useRef<Array<{ x: number; y: number; vx: number; vy: number; r: number }>>([]);
+  const phaseRef  = useRef(0);
+  const animRef   = useRef<number>(0);
   const isDarkRef = useRef(isDark);
-  const rateRef = useRef(rate);
-  rateRef.current = rate;
-  isDarkRef.current = isDark;
+  useEffect(() => { isDarkRef.current = isDark; }, [isDark]);
 
-  const bgCacheRef = useRef<{ canvas: HTMLCanvasElement; w: number; h: number; isDark: boolean } | null>(null);
+  const kickRef2 = useRef(0);
+  useLayoutEffect(() => {
+    cancelAnimationFrame(kickRef2.current);
+    kickRef2.current = requestAnimationFrame(() => {
+      const canvas = canvasRef.current;
+      if (canvas) {
+        canvas.width = canvas.offsetWidth || 200;
+        canvas.height = canvas.offsetHeight || 144;
+      }
+    });
+  });
 
-  const ensureBgCache = (W: number, H: number, dark: boolean) => {
-    const cached = bgCacheRef.current;
-    if (cached && cached.w === W && cached.h === H && cached.isDark === dark) {
-      return cached.canvas;
-    }
-    const off = document.createElement('canvas');
-    off.width = W;
-    off.height = H;
-    const octx = off.getContext('2d');
-    if (octx) {
-      const p = dark ? DARK_PALETTE : LIGHT_PALETTE;
-      octx.fillStyle = p.bg;
-      octx.fillRect(0, 0, W, H);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
 
-      const cx = W / 2;
-      const cy = H / 2;
+    const W0 = canvas.offsetWidth || 200;
+    const H0 = canvas.offsetHeight || 144;
+    nodesRef.current = Array.from({ length: 22 }, () => ({
+      x:  Math.random() * W0,
+      y:  Math.random() * H0,
+      vx: (Math.random() - 0.5) * 0.6,
+      vy: (Math.random() - 0.5) * 0.6,
+      r:  1.8 + Math.random() * 2.2,
+    }));
+
+    const draw = () => {
+      const W = canvas.width  = canvas.offsetWidth  || W0;
+      const H = canvas.height = canvas.offsetHeight || H0;
+      ctx.clearRect(0, 0, W, H);
+      phaseRef.current += 0.022;
+      const t = phaseRef.current;
+      const density = clamp(rate / 8000, 0.35, 1);
+      const p = isDarkRef.current ? DARK_PALETTE : LIGHT_PALETTE;
+
+      // Background
+      ctx.fillStyle = p.bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Concentric radar rings from centre
+      const cx = W / 2; const cy = H / 2;
       for (let ring = 1; ring <= 4; ring++) {
         const r = (Math.min(W, H) / 2) * (ring / 4) * 0.92;
         const alpha = 0.07 + (ring === 4 ? 0.05 : 0);
-        octx.beginPath();
-        octx.arc(cx, cy, r, 0, Math.PI * 2);
-        octx.strokeStyle = dark ? `rgba(34,211,238,${alpha})` : `rgba(2,132,199,${alpha})`;
-        octx.lineWidth = ring === 4 ? 1.2 : 0.7;
-        octx.stroke();
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.strokeStyle = isDarkRef.current
+          ? `rgba(34,211,238,${alpha})`
+          : `rgba(2,132,199,${alpha})`;
+        ctx.lineWidth = ring === 4 ? 1.2 : 0.7;
+        ctx.stroke();
       }
-      octx.strokeStyle = dark ? 'rgba(34,211,238,0.07)' : 'rgba(2,132,199,0.07)';
-      octx.lineWidth = 0.7;
-      octx.beginPath();
-      octx.moveTo(cx, 0);
-      octx.lineTo(cx, H);
-      octx.moveTo(0, cy);
-      octx.lineTo(W, cy);
-      octx.stroke();
-    }
-    bgCacheRef.current = { canvas: off, w: W, h: H, isDark: dark };
-    return off;
-  };
+      // cross-hairs
+      ctx.save();
+      ctx.strokeStyle = isDarkRef.current ? 'rgba(34,211,238,0.07)' : 'rgba(2,132,199,0.07)';
+      ctx.lineWidth = 0.7;
+      ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, H); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(W, cy); ctx.stroke();
+      ctx.restore();
 
-  useCanvasLoop(
-    canvasRef,
-    ({ ctx, width: W, height: H, isReducedMotion, isMobile }) => {
-      const targetCount = isMobile ? 14 : 22;
-      if (nodesRef.current.length !== targetCount) {
-        nodesRef.current = Array.from({ length: targetCount }, () => ({
-          x: Math.random() * W,
-          y: Math.random() * H,
-          vx: (Math.random() - 0.5) * 0.6,
-          vy: (Math.random() - 0.5) * 0.6,
-          r: 1.8 + Math.random() * 2.2,
-        }));
-      }
+      // Move nodes + bounce
+      nodesRef.current.forEach(node => {
+        node.x += node.vx + Math.sin(t * 0.7 + node.y * 0.04) * 0.25;
+        node.y += node.vy + Math.cos(t * 0.6 + node.x * 0.04) * 0.25;
+        if (node.x < 0 || node.x > W) node.vx *= -1;
+        if (node.y < 0 || node.y > H) node.vy *= -1;
+        node.x = clamp(node.x, 0, W);
+        node.y = clamp(node.y, 0, H);
+      });
 
-      if (!isReducedMotion) phaseRef.current += 0.022;
-      const t = phaseRef.current;
-      const dark = isDarkRef.current;
-      const currentRate = rateRef.current;
-      const density = clamp(currentRate / 8000, 0.35, 1);
-      const p = dark ? DARK_PALETTE : LIGHT_PALETTE;
-
-      const bgCanvas = ensureBgCache(W, H, dark);
-      ctx.drawImage(bgCanvas, 0, 0, W, H);
-
-      const nodes = nodesRef.current;
-      if (!isReducedMotion) {
-        for (let i = 0; i < nodes.length; i++) {
-          const node = nodes[i];
-          node.x += node.vx + Math.sin(t * 0.7 + node.y * 0.04) * 0.25;
-          node.y += node.vy + Math.cos(t * 0.6 + node.x * 0.04) * 0.25;
-          if (node.x < 0 || node.x > W) node.vx *= -1;
-          if (node.y < 0 || node.y > H) node.vy *= -1;
-          node.x = clamp(node.x, 0, W);
-          node.y = clamp(node.y, 0, H);
-        }
-      }
-
-      // Draw edges without per-edge createLinearGradient allocations
+      // Draw edges (proximity links)
       const maxDist = 62 + density * 28;
-      const maxDistSq = maxDist * maxDist;
-      const edgeRgb = dark ? '34,211,238' : '2,132,199';
+      const nodes = nodesRef.current;
       for (let i = 0; i < nodes.length; i++) {
-        const a = nodes[i];
         for (let j = i + 1; j < nodes.length; j++) {
-          const b = nodes[j];
-          const dx = a.x - b.x;
-          const dy = a.y - b.y;
-          const distSq = dx * dx + dy * dy;
-          if (distSq < maxDistSq) {
-            const dist = Math.sqrt(distSq);
+          const dx = nodes[i].x - nodes[j].x;
+          const dy = nodes[i].y - nodes[j].y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < maxDist) {
             const strength = (1 - dist / maxDist) * density;
+            // animated pulse along the line
             const pulseAlpha = strength * (0.55 + 0.3 * Math.sin(t * 2.5 + i * 0.7 + j * 0.5));
+            const lineGrad = ctx.createLinearGradient(nodes[i].x, nodes[i].y, nodes[j].x, nodes[j].y);
+            if (isDarkRef.current) {
+              lineGrad.addColorStop(0,   `rgba(34,211,238,${pulseAlpha})`);
+              lineGrad.addColorStop(0.5, `rgba(168,85,247,${pulseAlpha * 0.7})`);
+              lineGrad.addColorStop(1,   `rgba(34,211,238,${pulseAlpha})`);
+            } else {
+              lineGrad.addColorStop(0,   `rgba(2,132,199,${pulseAlpha})`);
+              lineGrad.addColorStop(0.5, `rgba(124,58,237,${pulseAlpha * 0.7})`);
+              lineGrad.addColorStop(1,   `rgba(2,132,199,${pulseAlpha})`);
+            }
             ctx.beginPath();
-            ctx.moveTo(a.x, a.y);
-            ctx.lineTo(b.x, b.y);
-            ctx.strokeStyle = `rgba(${edgeRgb},${pulseAlpha})`;
+            ctx.moveTo(nodes[i].x, nodes[i].y);
+            ctx.lineTo(nodes[j].x, nodes[j].y);
+            ctx.strokeStyle = lineGrad;
             ctx.lineWidth = strength * 1.8;
             ctx.stroke();
           }
         }
       }
 
-      // Draw node dots + soft halo (no shadowBlur)
-      const dotRgb = dark ? '34,211,238' : '2,132,199';
-      const dotAlpha = 0.7 + density * 0.2;
-      for (let idx = 0; idx < nodes.length; idx++) {
-        const node = nodes[idx];
+      // Draw node dots
+      nodes.forEach((node, idx) => {
         const pulse = 0.6 + 0.4 * Math.sin(t * 2 + idx * 0.9);
         const r = node.r * (1 + density * 0.6) * pulse;
         ctx.beginPath();
-        ctx.arc(node.x, node.y, r * 1.8, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${dotRgb}, ${0.14 * density})`;
-        ctx.fill();
-
-        ctx.beginPath();
         ctx.arc(node.x, node.y, r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${dotRgb},${dotAlpha})`;
+        ctx.fillStyle = isDarkRef.current
+          ? `rgba(34,211,238,${0.7 + density * 0.2})`
+          : `rgba(2,132,199,${0.7 + density * 0.2})`;
+        ctx.shadowColor = isDarkRef.current ? 'rgba(34,211,238,0.5)' : 'rgba(2,132,199,0.4)';
+        ctx.shadowBlur = 6 * density;
         ctx.fill();
-      }
+        ctx.shadowBlur = 0;
+      });
 
+      // Rate label
       ctx.fillStyle = p.textDim;
       ctx.font = '600 9px Inter, monospace';
-      ctx.fillText(`${Math.round(currentRate)} pairs/s`, 8, H - 8);
-    },
-    { defaultWidth: 200, defaultHeight: 144, deps: [isDark] }
-  );
+      ctx.fillText(`${Math.round(rate)} pairs/s`, 8, H - 8);
+
+      animRef.current = requestAnimationFrame(draw);
+    };
+
+    draw();
+    return () => cancelAnimationFrame(animRef.current);
+  }, [rate]);
 
   return <canvas ref={canvasRef} className="w-full h-full rounded-2xl" />;
-});
+};
 
 // ──────────────────────────────────────────────────────────────
 // TimingHistogram — Radial Polar Bar Chart
 // ──────────────────────────────────────────────────────────────
-const HIST_BASES = [
-  { label: 'H', sectorStart: -Math.PI / 2, sectorSpan: Math.PI / 2, sigma: 0.18, peakVal: 0.92 },
-  { label: 'V', sectorStart: 0, sectorSpan: Math.PI / 2, sigma: 0.15, peakVal: 0.85 },
-  { label: 'D', sectorStart: Math.PI / 2, sectorSpan: Math.PI / 2, sigma: 0.20, peakVal: 0.78 },
-  { label: 'A', sectorStart: Math.PI, sectorSpan: Math.PI / 2, sigma: 0.17, peakVal: 0.88 },
-];
-const HIST_BAR_COUNT = 24;
-const HIST_GAUSSIAN = HIST_BASES.map((base) =>
-  Array.from({ length: HIST_BAR_COUNT }, (_, i) => {
-    const norm = i / (HIST_BAR_COUNT - 1);
-    return Math.exp(-((norm - 0.5) ** 2) / (2 * base.sigma * base.sigma)) * base.peakVal;
-  })
-);
-
-const TimingHistogram: React.FC<{ isDark: boolean }> = React.memo(({ isDark }) => {
+const TimingHistogram: React.FC<{ isDark: boolean }> = ({ isDark }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const phaseRef = useRef(0);
+  const phaseRef  = useRef(0);
+  const animRef   = useRef<number>(0);
   const isDarkRef = useRef(isDark);
-  isDarkRef.current = isDark;
-  const bgCacheRef = useRef<{ canvas: HTMLCanvasElement; w: number; h: number; isDark: boolean } | null>(null);
+  useEffect(() => { isDarkRef.current = isDark; }, [isDark]);
 
-  const ensureBgCache = (W: number, H: number, dark: boolean) => {
-    const cached = bgCacheRef.current;
-    if (cached && cached.w === W && cached.h === H && cached.isDark === dark) {
-      return cached.canvas;
-    }
-    const off = document.createElement('canvas');
-    off.width = W;
-    off.height = H;
-    const octx = off.getContext('2d');
-    if (octx) {
-      const p = dark ? DARK_PALETTE : LIGHT_PALETTE;
+  const kickRef3 = useRef(0);
+  useLayoutEffect(() => {
+    cancelAnimationFrame(kickRef3.current);
+    kickRef3.current = requestAnimationFrame(() => {
+      const canvas = canvasRef.current;
+      if (canvas) {
+        canvas.width = canvas.offsetWidth || 240;
+        canvas.height = canvas.offsetHeight || 144;
+      }
+    });
+  });
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const gaussian = (x: number, mean: number, sigma: number) =>
+      Math.exp(-((x - mean) ** 2) / (2 * sigma * sigma));
+
+    // 4 bases, each occupying a 90° quadrant, split into fine radial bars
+    const BASES = [
+      { label: 'H', sectorStart: -Math.PI / 2,         sectorSpan: Math.PI / 2, sigma: 0.18, peakVal: 0.92 },
+      { label: 'V', sectorStart: 0,                    sectorSpan: Math.PI / 2, sigma: 0.15, peakVal: 0.85 },
+      { label: 'D', sectorStart:  Math.PI / 2,         sectorSpan: Math.PI / 2, sigma: 0.20, peakVal: 0.78 },
+      { label: 'A', sectorStart:  Math.PI,             sectorSpan: Math.PI / 2, sigma: 0.17, peakVal: 0.88 },
+    ];
+    const BAR_COUNT = 24; // bars per quadrant
+
+    const draw = () => {
+      const W = canvas.width  = canvas.offsetWidth  || 240;
+      const H = canvas.height = canvas.offsetHeight || 144;
+      ctx.clearRect(0, 0, W, H);
+      phaseRef.current += 0.018;
+      const t = phaseRef.current;
+      const p = isDarkRef.current ? DARK_PALETTE : LIGHT_PALETTE;
       const cx = W / 2;
       const cy = H / 2;
       const maxR = Math.min(W, H) * 0.46;
       const minR = maxR * 0.22;
 
-      octx.fillStyle = p.bg;
-      octx.fillRect(0, 0, W, H);
+      // Background
+      ctx.fillStyle = p.bg;
+      ctx.fillRect(0, 0, W, H);
 
+      // Concentric guide rings
       for (let ring = 1; ring <= 3; ring++) {
         const r = minR + (maxR - minR) * (ring / 3);
-        octx.beginPath();
-        octx.arc(cx, cy, r, 0, Math.PI * 2);
-        octx.strokeStyle = p.gridLine;
-        octx.lineWidth = 0.8;
-        octx.stroke();
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.strokeStyle = p.gridLine;
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
       }
+      // divider lines between quadrants
       for (let q = 0; q < 4; q++) {
         const ang = q * (Math.PI / 2) - Math.PI / 2;
-        octx.beginPath();
-        octx.moveTo(cx + Math.cos(ang) * minR, cy + Math.sin(ang) * minR);
-        octx.lineTo(cx + Math.cos(ang) * maxR, cy + Math.sin(ang) * maxR);
-        octx.strokeStyle = p.gridLine;
-        octx.lineWidth = 0.8;
-        octx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(ang) * minR, cy + Math.sin(ang) * minR);
+        ctx.lineTo(cx + Math.cos(ang) * maxR, cy + Math.sin(ang) * maxR);
+        ctx.strokeStyle = p.gridLine;
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
       }
 
-      // Static axis labels & title
-      const colors = dark
+      // Draw radial bars per basis
+      const colors = isDarkRef.current
         ? ['#22d3ee', '#10b981', '#f97316', '#a855f7']
         : ['#0284c7', '#059669', '#ea580c', '#7c3aed'];
-      const labelAngles = [-Math.PI / 4, Math.PI / 4, (3 * Math.PI) / 4, -(3 * Math.PI) / 4];
-      octx.font = '700 11px Inter, sans-serif';
-      octx.textAlign = 'center';
-      octx.textBaseline = 'middle';
-      ['H', 'V', 'D', 'A'].forEach((label, i) => {
-        const ang = labelAngles[i];
-        octx.fillStyle = colors[i];
-        octx.fillText(label, cx + Math.cos(ang) * (maxR + 10), cy + Math.sin(ang) * (maxR + 10));
-      });
-      octx.textAlign = 'left';
-      octx.textBaseline = 'alphabetic';
-      octx.fillStyle = p.textDim;
-      octx.font = '600 9px Inter, sans-serif';
-      octx.fillText('Jitter profile — polar', 6, H - 6);
-    }
-    bgCacheRef.current = { canvas: off, w: W, h: H, isDark: dark };
-    return off;
-  };
 
-  useCanvasLoop(
-    canvasRef,
-    ({ ctx, width: W, height: H, isReducedMotion }) => {
-      if (!isReducedMotion) phaseRef.current += 0.018;
-      const t = phaseRef.current;
-      const dark = isDarkRef.current;
-      const cx = W / 2;
-      const cy = H / 2;
-      const maxR = Math.min(W, H) * 0.46;
-      const minR = maxR * 0.22;
+      BASES.forEach((base, bIdx) => {
+        const color = colors[bIdx];
+        const barSpan = (base.sectorSpan - 0.06) / BAR_COUNT;
 
-      const bgCanvas = ensureBgCache(W, H, dark);
-      ctx.drawImage(bgCanvas, 0, 0, W, H);
-
-      const rgbs = dark
-        ? ['34,211,238', '16,185,129', '249,115,22', '168,85,247']
-        : ['2,132,199', '5,150,105', '234,88,12', '124,58,237'];
-
-      for (let bIdx = 0; bIdx < HIST_BASES.length; bIdx++) {
-        const base = HIST_BASES[bIdx];
-        const rgb = rgbs[bIdx];
-        const barSpan = (base.sectorSpan - 0.06) / HIST_BAR_COUNT;
-        const gArr = HIST_GAUSSIAN[bIdx];
-
-        for (let i = 0; i < HIST_BAR_COUNT; i++) {
-          const g = gArr[i];
+        for (let i = 0; i < BAR_COUNT; i++) {
+          // normalized position within sector [0,1]
+          const norm = i / (BAR_COUNT - 1);
+          // gaussian centred at middle of sector
+          const g = gaussian(norm, 0.5, base.sigma) * base.peakVal;
+          // jitter animation
           const animated = g * (1 + Math.sin(t * 1.8 + bIdx * 1.2 + i * 0.4) * 0.06);
           const barR = minR + (maxR - minR) * animated;
 
           const ang = base.sectorStart + 0.03 + i * barSpan;
           const angEnd = ang + barSpan * 0.78;
 
+          // bar sector path
           ctx.beginPath();
           ctx.moveTo(cx + Math.cos(ang) * minR, cy + Math.sin(ang) * minR);
           ctx.arc(cx, cy, barR, ang, angEnd);
@@ -711,45 +677,91 @@ const TimingHistogram: React.FC<{ isDark: boolean }> = React.memo(({ isDark }) =
           ctx.arc(cx, cy, minR, angEnd, ang, true);
           ctx.closePath();
 
+          // radial gradient fill
+          const grad = ctx.createRadialGradient(cx, cy, minR, cx, cy, maxR);
           const baseAlpha = 0.25 + animated * 0.55;
-          ctx.fillStyle = `rgba(${rgb},${baseAlpha * 0.78})`;
+          // Properly parse hex color to rgba
+          const cr = parseInt(color.slice(1, 3), 16);
+          const cg = parseInt(color.slice(3, 5), 16);
+          const cb = parseInt(color.slice(5, 7), 16);
+          grad.addColorStop(0, `rgba(${cr},${cg},${cb},${baseAlpha * 0.4})`);
+          // simple approach: parse hex
+          const rr = parseInt(color.slice(1, 3), 16);
+          const rg = parseInt(color.slice(3, 5), 16);
+          const rb = parseInt(color.slice(5, 7), 16);
+          const topG = ctx.createRadialGradient(cx, cy, minR, cx, cy, barR);
+          topG.addColorStop(0, `rgba(${rr},${rg},${rb},${baseAlpha * 0.5})`);
+          topG.addColorStop(1, `rgba(${rr},${rg},${rb},${baseAlpha})`);
+          ctx.fillStyle = topG;
           ctx.fill();
 
+          // glowing top edge
           if (animated > 0.5) {
             ctx.beginPath();
             ctx.arc(cx, cy, barR, ang, angEnd);
-            ctx.strokeStyle = `rgba(${rgb},${0.85 * animated})`;
+            ctx.strokeStyle = `rgba(${rr},${rg},${rb},${0.85 * animated})`;
             ctx.lineWidth = 1.8;
+            ctx.shadowColor = color;
+            ctx.shadowBlur = isDarkRef.current ? 8 : 10;
             ctx.stroke();
+            ctx.shadowBlur = 0;
           }
         }
-      }
+      });
 
       // Centre disc
+      const centreG = ctx.createRadialGradient(cx, cy, 0, cx, cy, minR);
+      if (isDarkRef.current) {
+        centreG.addColorStop(0, 'rgba(34,211,238,0.18)');
+        centreG.addColorStop(1, 'rgba(5,10,22,0.95)');
+      } else {
+        centreG.addColorStop(0, 'rgba(2,132,199,0.14)');
+        centreG.addColorStop(1, 'rgba(248,246,242,0.96)');
+      }
       ctx.beginPath();
       ctx.arc(cx, cy, minR, 0, Math.PI * 2);
-      ctx.fillStyle = dark ? 'rgba(5,10,22,0.95)' : 'rgba(248,246,242,0.96)';
+      ctx.fillStyle = centreG;
       ctx.fill();
-      ctx.beginPath();
-      ctx.arc(cx, cy, minR * 0.55, 0, Math.PI * 2);
-      ctx.fillStyle = dark ? 'rgba(34,211,238,0.16)' : 'rgba(2,132,199,0.14)';
-      ctx.fill();
-    },
-    { defaultWidth: 240, defaultHeight: 144, deps: [isDark] }
-  );
+
+      // Axis labels at outer rim
+      const labelAngles = [-Math.PI / 4, Math.PI / 4, (3 * Math.PI) / 4, -(3 * Math.PI) / 4];
+      ['H', 'V', 'D', 'A'].forEach((label, i) => {
+        const ang = labelAngles[i];
+        const lx = cx + Math.cos(ang) * (maxR + 10);
+        const ly = cy + Math.sin(ang) * (maxR + 10);
+        ctx.font = '700 11px Inter, sans-serif';
+        ctx.fillStyle = colors[i];
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, lx, ly);
+      });
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+
+      // Title
+      ctx.fillStyle = p.textDim;
+      ctx.font = '600 9px Inter, sans-serif';
+      ctx.fillText('Jitter profile — polar', 6, H - 6);
+
+      animRef.current = requestAnimationFrame(draw);
+    };
+
+    draw();
+    return () => cancelAnimationFrame(animRef.current);
+  }, [isDark]);
 
   return <canvas ref={canvasRef} className="w-full h-full rounded-2xl" />;
-});
+};
 
 // ──────────────────────────────────────────────────────────────
 // PolarizationSphere — Enhanced Bloch Sphere with wireframe + trail
 // ──────────────────────────────────────────────────────────────
 const PolarizationSphere: React.FC<{ theta: number; phi: number; isDark: boolean }> = ({ theta, phi, isDark }) => {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const animRef = useRef<number>(0);
-  const phaseRef = useRef(0);
-  const trailRef = useRef<Array<{ px: number; py: number; age: number }>>([]);
-  const isDarkRef = useRef(isDark);
+  const canvasRef  = useRef<HTMLCanvasElement>(null);
+  const animRef    = useRef<number>(0);
+  const phaseRef   = useRef(0);
+  const trailRef   = useRef<Array<{ px: number; py: number; age: number }>>([]);
+  const isDarkRef  = useRef(isDark);
   useEffect(() => { isDarkRef.current = isDark; }, [isDark]);
 
   useEffect(() => {
@@ -759,11 +771,11 @@ const PolarizationSphere: React.FC<{ theta: number; phi: number; isDark: boolean
     if (!ctx) return;
 
     const draw = () => {
-      const W = canvas.width = canvas.offsetWidth || 220;
+      const W = canvas.width  = canvas.offsetWidth  || 220;
       const H = canvas.height = canvas.offsetHeight || 192;
       const cx = W / 2;
       const cy = H / 2;
-      const R = Math.min(W, H) * 0.40;
+      const R  = Math.min(W, H) * 0.40;
       ctx.clearRect(0, 0, W, H);
       phaseRef.current += 0.012;
       const t = phaseRef.current;
@@ -827,10 +839,10 @@ const PolarizationSphere: React.FC<{ theta: number; phi: number; isDark: boolean
 
       // ── Axis poles
       const poles = [
-        { label: '+Z', x: cx, y: cy - R - 14 },
-        { label: '−Z', x: cx, y: cy + R + 14 },
-        { label: '+X', x: cx + R + 14, y: cy },
-        { label: '−X', x: cx - R - 14, y: cy },
+        { label: '+Z', x: cx,            y: cy - R - 14 },
+        { label: '−Z', x: cx,            y: cy + R + 14 },
+        { label: '+X', x: cx + R + 14,   y: cy },
+        { label: '−X', x: cx - R - 14,   y: cy },
       ];
       poles.forEach(pole => {
         ctx.font = '700 10px Inter, sans-serif';
@@ -842,7 +854,7 @@ const PolarizationSphere: React.FC<{ theta: number; phi: number; isDark: boolean
 
       // ── Animated state vector (auto-precessing)
       const precTheta = theta + Math.sin(t * 0.6) * 0.18;
-      const precPhi = phi + t * 0.35;
+      const precPhi   = phi   + t * 0.35;
       const vx = Math.cos(precTheta) * Math.cos(precPhi);
       const vy = Math.sin(precTheta);
       const px = cx + vx * R * 0.82;
@@ -931,17 +943,8 @@ const PolarizationSphere: React.FC<{ theta: number; phi: number; isDark: boolean
 };
 
 import { TelemetryMetrics } from '../types';
-import { useTelemetry, useTelemetryHistory } from '../services/telemetryStore';
 
 const formatTimestamp = (date: Date) => date.toLocaleTimeString('en-US', { hour12: false });
-
-const ACTION_LIST = [
-  { label: 'Link Stable', detail: 'Timing lock maintained across the fiber channel.' },
-  { label: 'QBER Check', detail: 'QBER remains within secure bounds.' },
-  { label: 'Secure Rekey', detail: 'Key material will rotate after current session.' },
-  { label: 'Photon Drift', detail: 'Photon arrival histogram is calibrated.' },
-  { label: 'Detector Sync', detail: 'Single-photon detectors are aligned.' },
-];
 
 interface SystemHUDProps {
   telemetry?: TelemetryMetrics;
@@ -950,18 +953,28 @@ interface SystemHUDProps {
 // ──────────────────────────────────────────────────────────────
 // SystemHUD — main component
 // ──────────────────────────────────────────────────────────────
-const SystemHUD: React.FC<SystemHUDProps> = React.memo(({ telemetry: externalTelemetry }) => {
+const SystemHUD: React.FC<SystemHUDProps> = ({ telemetry: externalTelemetry }) => {
   const containerRef = React.useRef<HTMLDivElement>(null);
-  const scrollTimeoutRef = useRef<number | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [isDarkTheme, setIsDarkTheme] = useState(false);
+  const [metrics, setMetrics] = useState<TelemetryMetrics>(() => externalTelemetry || {
+    fidelity: 98.1,
+    qber: 1.1,
+    secureKeyRate: 16.8,
+    sync: 99.9,
+    photonPairs: 5620,
+    channelLoss: 6.4,
+    heralding: 44.3,
+  });
 
-  const storeMetrics = useTelemetry();
-  const storeHistory = useTelemetryHistory();
-  const metrics = externalTelemetry ?? storeMetrics;
-  const history = storeHistory;
+  const [history, setHistory] = useState<{ fidelity: number; qber: number }[]>([
+    { fidelity: 98.1, qber: 1.1 },
+    { fidelity: 98.0, qber: 1.2 },
+    { fidelity: 98.2, qber: 1.0 },
+    { fidelity: 98.3, qber: 1.0 },
+  ]);
 
-  const [events, setEvents] = useState(() => [
+  const [events, setEvents] = useState([
     { label: 'Link Stable', detail: 'Timing lock maintained across the fiber channel.', timestamp: formatTimestamp(new Date()) },
     { label: 'Entanglement Verified', detail: 'Bell visibility above secure threshold.', timestamp: formatTimestamp(new Date(Date.now() - 47000)) },
     { label: 'Rekey Scheduled', detail: 'Next key refresh scheduled in 15 min.', timestamp: formatTimestamp(new Date(Date.now() - 88000)) },
@@ -978,26 +991,60 @@ const SystemHUD: React.FC<SystemHUDProps> = React.memo(({ telemetry: externalTel
   }, []);
 
   useEffect(() => {
-    return () => {
-      if (scrollTimeoutRef.current !== null) {
-        window.clearTimeout(scrollTimeoutRef.current);
-      }
-    };
-  }, []);
-
-  // Append an operational event occasionally on telemetry ticks only when expanded
-  const isFirstTickRef = useRef(true);
-  useEffect(() => {
-    if (isFirstTickRef.current) {
-      isFirstTickRef.current = false;
+    if (externalTelemetry) {
+      setMetrics(externalTelemetry);
+      setHistory(prev => [
+        ...prev.slice(-59),
+        { fidelity: externalTelemetry.fidelity, qber: externalTelemetry.qber },
+      ]);
       return;
     }
-    if (!expanded) return;
-    if (Math.random() > 0.5) {
-      const nextEvent = ACTION_LIST[Math.floor(Math.random() * ACTION_LIST.length)];
-      setEvents(prev => [{ ...nextEvent, timestamp: formatTimestamp(new Date()) }, ...prev].slice(0, 4));
-    }
-  }, [metrics, expanded]);
+
+    const actionList = [
+      { label: 'Link Stable', detail: 'Timing lock maintained across the fiber channel.' },
+      { label: 'QBER Check', detail: 'QBER remains within secure bounds.' },
+      { label: 'Secure Rekey', detail: 'Key material will rotate after current session.' },
+      { label: 'Photon Drift', detail: 'Photon arrival histogram is calibrated.' },
+      { label: 'Detector Sync', detail: 'Single-photon detectors are aligned.' },
+    ];
+
+    const interval = window.setInterval(() => {
+      setMetrics(prev => {
+        // Each metric walks independently — larger deltas for visible fluctuation
+        const fidelity = clamp(prev.fidelity + (Math.random() - 0.48) * 0.40, 95.8, 98.6);
+        const qber     = clamp(prev.qber     + (Math.random() - 0.46) * 0.18, 0.9,  2.4);
+        const secureKeyRate = clamp(prev.secureKeyRate + (Math.random() - 0.5) * 1.2, 11.5, 18.8);
+        const photonPairs   = clamp(prev.photonPairs   + (Math.random() - 0.5) * 220, 4400, 6100);
+        const channelLoss   = clamp(prev.channelLoss   + (Math.random() - 0.5) * 0.25, 6.5, 8.4);
+        const heralding     = clamp(prev.heralding     + (Math.random() - 0.5) * 0.5,  39.4, 44.9);
+        return {
+          fidelity,
+          qber,
+          secureKeyRate,
+          sync: clamp(prev.sync + (Math.random() - 0.5) * 0.04, 99.4, 100),
+          photonPairs,
+          channelLoss,
+          heralding,
+        };
+      });
+
+      setHistory(prev => [
+        ...prev.slice(-59),
+        {
+          // Fidelity and QBER walk independently in history too
+          fidelity: clamp(prev[prev.length - 1].fidelity + (Math.random() - 0.48) * 0.40, 95.8, 98.6),
+          qber:     clamp(prev[prev.length - 1].qber     + (Math.random() - 0.46) * 0.18, 0.9,  2.4),
+        },
+      ]);
+
+      if (Math.random() > 0.5) {
+        const nextEvent = actionList[Math.floor(Math.random() * actionList.length)];
+        setEvents(prev => [{ ...nextEvent, timestamp: formatTimestamp(new Date()) }, ...prev].slice(0, 4));
+      }
+    }, 1200);
+
+    return () => window.clearInterval(interval);
+  }, [externalTelemetry]);
 
   const activityInsights = useMemo(() => {
     const recentFidelity = history.map(point => point.fidelity).slice(-5);
@@ -1019,29 +1066,29 @@ const SystemHUD: React.FC<SystemHUDProps> = React.memo(({ telemetry: externalTel
   // Gauge colors differ per theme
   const gaugeMetrics = isDarkTheme
     ? [
-      { label: 'State Fidelity', value: metrics.fidelity, max: 100, unit: '%', color: '#22d3ee' },
-      { label: 'QBER', value: metrics.qber, max: 5, unit: '%', color: '#f97316' },
-      { label: 'Sync Efficiency', value: metrics.sync, max: 100, unit: '%', color: '#a855f7' },
-    ]
+        { label: 'State Fidelity', value: metrics.fidelity, max: 100, unit: '%', color: '#22d3ee' },
+        { label: 'QBER',           value: metrics.qber,     max: 5,   unit: '%', color: '#f97316' },
+        { label: 'Sync Efficiency',value: metrics.sync,     max: 100, unit: '%', color: '#a855f7' },
+      ]
     : [
-      { label: 'State Fidelity', value: metrics.fidelity, max: 100, unit: '%', color: '#0369a1' },
-      { label: 'QBER', value: metrics.qber, max: 5, unit: '%', color: '#b91c1c' },
-      { label: 'Sync Efficiency', value: metrics.sync, max: 100, unit: '%', color: '#6d28d9' },
-    ];
+        { label: 'State Fidelity', value: metrics.fidelity, max: 100, unit: '%', color: '#0369a1' },
+        { label: 'QBER',           value: metrics.qber,     max: 5,   unit: '%', color: '#b91c1c' },
+        { label: 'Sync Efficiency',value: metrics.sync,     max: 100, unit: '%', color: '#6d28d9' },
+      ];
 
   // Theme-specific stat card text colors
   const statColor = {
     keyRate: isDarkTheme ? '#22d3ee' : '#0369a1',
     channel: isDarkTheme ? '#10b981' : '#047857',
-    herald: isDarkTheme ? '#a855f7' : '#6d28d9',
+    herald:  isDarkTheme ? '#a855f7' : '#6d28d9',
   };
 
   return (
     <motion.div
       ref={containerRef}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.4, ease: 'easeOut' }}
+      initial={{ opacity: 0, scale: 0.98, y: 10 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      transition={{ duration: 0.7, ease: 'easeOut' }}
       className="w-full max-w-2xl mx-auto lg:ml-auto"
     >
       <div className="glass-panel rounded-[2.5rem] p-5 border border-surface-border shadow-2xl relative overflow-hidden group">
@@ -1061,7 +1108,10 @@ const SystemHUD: React.FC<SystemHUDProps> = React.memo(({ telemetry: externalTel
             </div>
             <button
               type="button"
-              onClick={() => setExpanded(prev => !prev)}
+              onClick={() => {
+                setExpanded(prev => !prev);
+                setTimeout(() => containerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+              }}
               className="px-4 py-2 rounded-full border border-surface-border bg-surface-panel text-[10px] font-black uppercase tracking-[0.25em] text-content-main hover:bg-quantum-500/10 transition-colors"
             >
               {expanded ? 'Collapse' : 'View system'}
@@ -1082,10 +1132,10 @@ const SystemHUD: React.FC<SystemHUDProps> = React.memo(({ telemetry: externalTel
             {gaugeMetrics.slice(0, expanded ? 4 : 2).map(metric => (
               <div
                 key={metric.label}
-                className={`rounded-2xl border p-3 text-center transition-colors ${
+                className={`rounded-2xl border p-3 text-center backdrop-blur-lg transition-colors ${
                   isDarkTheme
-                    ? 'border-slate-800/40 bg-slate-950/90'
-                    : 'border-slate-200/60 bg-white/90'
+                    ? 'border-slate-800/40 bg-slate-950/85'
+                    : 'border-slate-200/60 bg-white/80'
                 }`}
               >
                 <div className="mx-auto w-16 h-16 mb-3 relative">
@@ -1104,76 +1154,76 @@ const SystemHUD: React.FC<SystemHUDProps> = React.memo(({ telemetry: externalTel
 
           {/* Expanded / Compact panels */}
           {expanded ? (
-            <ErrorBoundary title="Quantum Telemetry Visualization" onReset={() => { }}>
-              <div className="max-h-[66vh] overflow-y-auto space-y-4 pr-3 scroll-smooth scrollbar-thin scrollbar-thumb-quantum-500/40 scrollbar-track-transparent">
+            <ErrorBoundary title="Quantum Telemetry Visualization" onReset={() => {}}>
+            <div className="max-h-[66vh] overflow-y-auto space-y-4 pr-3 scroll-smooth scrollbar-thin scrollbar-thumb-quantum-500/40 scrollbar-track-transparent">
 
-                {/* Trend chart */}
+              {/* Trend chart */}
+              <div className={`rounded-3xl border p-4 ${isDarkTheme ? 'border-slate-800/40 bg-slate-950/90' : 'border-slate-200/60 bg-white/90'}`}>
+                <div className="flex items-center justify-between mb-3">
+                  <div>
+                    <p className="text-[9px] uppercase tracking-[0.35em] text-content-dim font-black">Fidelity / QBER Trend</p>
+                    <h3 className="text-lg font-black text-content-main">Quantum Channel Telemetry</h3>
+                  </div>
+                  <span className="text-[8px] text-content-dim uppercase tracking-[0.35em]">Real-Time</span>
+                </div>
+                <QuantumTrend history={history} isDark={isDarkTheme} />
+              </div>
+
+              {/* Coincidence + Histogram */}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className={`rounded-3xl border p-4 ${isDarkTheme ? 'border-slate-800/40 bg-slate-950/90' : 'border-slate-200/60 bg-white/90'}`}>
-                  <div className="flex items-center justify-between mb-3">
-                    <div>
-                      <p className="text-[9px] uppercase tracking-[0.35em] text-content-dim font-black">Fidelity / QBER Trend</p>
-                      <h3 className="text-lg font-black text-content-main">Quantum Channel Telemetry</h3>
-                    </div>
-                    <span className="text-[8px] text-content-dim uppercase tracking-[0.35em]">Real-Time</span>
-                  </div>
-                  <QuantumTrend history={history} isDark={isDarkTheme} />
-                </div>
-
-                {/* Coincidence + Histogram */}
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div className={`rounded-3xl border p-4 ${isDarkTheme ? 'border-slate-800/40 bg-slate-950/90' : 'border-slate-200/60 bg-white/90'}`}>
-                    <p className="text-[9px] uppercase tracking-[0.35em] text-content-dim font-black mb-2">Coincidence Field</p>
-                    <div className={`h-36 overflow-hidden rounded-2xl ${isDarkTheme ? 'bg-[#030710]' : 'bg-[#f5f3ef]'}`}>
-                      <CoincidenceField rate={metrics.photonPairs} isDark={isDarkTheme} />
-                    </div>
-                  </div>
-                  <div className={`rounded-3xl border p-4 ${isDarkTheme ? 'border-slate-800/40 bg-slate-950/90' : 'border-slate-200/60 bg-white/90'}`}>
-                    <p className="text-[9px] uppercase tracking-[0.35em] text-content-dim font-black mb-2">Timing Histogram</p>
-                    <div className={`h-36 overflow-hidden rounded-2xl ${isDarkTheme ? 'bg-[#030710]' : 'bg-[#f5f3ef]'}`}>
-                      <TimingHistogram isDark={isDarkTheme} />
-                    </div>
+                  <p className="text-[9px] uppercase tracking-[0.35em] text-content-dim font-black mb-2">Coincidence Field</p>
+                  <div className={`h-36 overflow-hidden rounded-2xl ${isDarkTheme ? 'bg-[#030710]' : 'bg-[#f5f3ef]'}`}>
+                    <CoincidenceField rate={metrics.photonPairs} isDark={isDarkTheme} />
                   </div>
                 </div>
-
-                {/* Protocol health + events */}
-                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                  <div className={`rounded-3xl border p-4 ${isDarkTheme ? 'border-slate-800/40 bg-slate-950/90' : 'border-slate-200/60 bg-white/90'}`}>
-                    <p className="text-[9px] uppercase tracking-[0.35em] text-content-dim font-black mb-3">Protocol Health</p>
-                    <div className="space-y-3">
-                      <div className={`rounded-2xl p-3 border ${isDarkTheme ? 'bg-slate-950/85 border-slate-800/40' : 'bg-slate-50/90 border-slate-200/60'}`}>
-                        <div className="text-[8px] uppercase tracking-[0.35em] text-content-sub mb-1">Secure Key Rate</div>
-                        <div className="text-2xl font-black" style={{ color: statColor.keyRate }}>{metrics.secureKeyRate.toFixed(1)} kbps</div>
-                      </div>
-                      <div className={`rounded-2xl p-3 border ${isDarkTheme ? 'bg-slate-950/85 border-slate-800/40' : 'bg-slate-50/90 border-slate-200/60'}`}>
-                        <div className="text-[8px] uppercase tracking-[0.35em] text-content-sub mb-1">Channel Loss</div>
-                        <div className="text-2xl font-black" style={{ color: statColor.channel }}>{metrics.channelLoss.toFixed(1)} dB</div>
-                      </div>
-                      <div className={`rounded-2xl p-3 border ${isDarkTheme ? 'bg-slate-950/85 border-slate-800/40' : 'bg-slate-50/90 border-slate-200/60'}`}>
-                        <div className="text-[8px] uppercase tracking-[0.35em] text-content-sub mb-1">Heralding Efficiency</div>
-                        <div className="text-2xl font-black" style={{ color: statColor.herald }}>{metrics.heralding.toFixed(1)}%</div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className={`rounded-3xl border p-4 ${isDarkTheme ? 'border-slate-800/40 bg-slate-950/90' : 'border-slate-200/60 bg-white/90'}`}>
-                    <p className="text-[9px] uppercase tracking-[0.35em] text-content-dim font-black mb-3">Live Event Feed</p>
-                    <div className="space-y-3 text-[11px] text-content-main">
-                      {events.slice(0, 2).map((event, index) => (
-                        <div key={index} className={`rounded-2xl p-3 border ${isDarkTheme ? 'bg-slate-950/85 border-slate-800/40' : 'bg-slate-50/80 border-slate-200/50'}`}>
-                          <div className="flex items-center justify-between mb-2">
-                            <span className="font-bold text-content-main">{event.label}</span>
-                            <span className="text-[8px] text-content-dim">{event.timestamp}</span>
-                          </div>
-                          <p className="text-[9px] text-content-dim leading-relaxed">{event.detail}</p>
-                        </div>
-                      ))}
-                    </div>
+                <div className={`rounded-3xl border p-4 ${isDarkTheme ? 'border-slate-800/40 bg-slate-950/90' : 'border-slate-200/60 bg-white/90'}`}>
+                  <p className="text-[9px] uppercase tracking-[0.35em] text-content-dim font-black mb-2">Timing Histogram</p>
+                  <div className={`h-36 overflow-hidden rounded-2xl ${isDarkTheme ? 'bg-[#030710]' : 'bg-[#f5f3ef]'}`}>
+                    <TimingHistogram isDark={isDarkTheme} />
                   </div>
                 </div>
               </div>
+
+              {/* Protocol health + events */}
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <div className={`rounded-3xl border p-4 ${isDarkTheme ? 'border-slate-800/40 bg-slate-950/90' : 'border-slate-200/60 bg-white/90'}`}>
+                  <p className="text-[9px] uppercase tracking-[0.35em] text-content-dim font-black mb-3">Protocol Health</p>
+                  <div className="space-y-3">
+                    <div className={`rounded-2xl p-3 border ${isDarkTheme ? 'bg-slate-950/85 border-slate-800/40' : 'bg-slate-50/90 border-slate-200/60'}`}>
+                      <div className="text-[8px] uppercase tracking-[0.35em] text-content-sub mb-1">Secure Key Rate</div>
+                      <div className="text-2xl font-black" style={{ color: statColor.keyRate }}>{metrics.secureKeyRate.toFixed(1)} kbps</div>
+                    </div>
+                    <div className={`rounded-2xl p-3 border ${isDarkTheme ? 'bg-slate-950/85 border-slate-800/40' : 'bg-slate-50/90 border-slate-200/60'}`}>
+                      <div className="text-[8px] uppercase tracking-[0.35em] text-content-sub mb-1">Channel Loss</div>
+                      <div className="text-2xl font-black" style={{ color: statColor.channel }}>{metrics.channelLoss.toFixed(1)} dB</div>
+                    </div>
+                    <div className={`rounded-2xl p-3 border ${isDarkTheme ? 'bg-slate-950/85 border-slate-800/40' : 'bg-slate-50/90 border-slate-200/60'}`}>
+                      <div className="text-[8px] uppercase tracking-[0.35em] text-content-sub mb-1">Heralding Efficiency</div>
+                      <div className="text-2xl font-black" style={{ color: statColor.herald }}>{metrics.heralding.toFixed(1)}%</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className={`rounded-3xl border p-4 ${isDarkTheme ? 'border-slate-800/40 bg-slate-950/90' : 'border-slate-200/60 bg-white/90'}`}>
+                  <p className="text-[9px] uppercase tracking-[0.35em] text-content-dim font-black mb-3">Live Event Feed</p>
+                  <div className="space-y-3 text-[11px] text-content-main">
+                    {events.slice(0, 2).map((event, index) => (
+                      <div key={index} className={`rounded-2xl p-3 border ${isDarkTheme ? 'bg-slate-950/85 border-slate-800/40' : 'bg-slate-50/80 border-slate-200/50'}`}>
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="font-bold text-content-main">{event.label}</span>
+                          <span className="text-[8px] text-content-dim">{event.timestamp}</span>
+                        </div>
+                        <p className="text-[9px] text-content-dim leading-relaxed">{event.detail}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
             </ErrorBoundary>
           ) : (
-            <div className={`rounded-3xl border p-4 ${isDarkTheme ? 'border-slate-800/40 bg-slate-950/90' : 'border-slate-200/60 bg-white/90'}`}>
+            <div className={`rounded-3xl border p-4 backdrop-blur-lg ${isDarkTheme ? 'border-slate-800/40 bg-slate-950/85' : 'border-slate-200/60 bg-white/80'}`}>
               <p className="text-[9px] uppercase tracking-[0.35em] text-content-dim font-black mb-3">Compact summary</p>
               <div className="grid grid-cols-1 gap-3">
                 {[
@@ -1194,6 +1244,6 @@ const SystemHUD: React.FC<SystemHUDProps> = React.memo(({ telemetry: externalTel
       </div>
     </motion.div>
   );
-});
+};
 
 export default SystemHUD;
