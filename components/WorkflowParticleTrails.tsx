@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { useAnimationGate } from '../hooks/useAnimationGate';
 
 interface WorkflowParticleTrailsProps {
   theme?: 'uv' | 'ir';
@@ -18,6 +19,11 @@ interface Particle {
 export const WorkflowParticleTrails: React.FC<WorkflowParticleTrailsProps> = ({ theme = 'uv' }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const { shouldRender, shouldAnimate } = useAnimationGate(containerRef);
+  const gateRef = useRef({ shouldRender, shouldAnimate });
+  const animateRef = useRef<(() => void) | null>(null);
+  const animationFrameRef = useRef<number | null>(null);
+  gateRef.current = { shouldRender, shouldAnimate };
 
   useEffect(() => {
     const container = containerRef.current;
@@ -181,10 +187,11 @@ export const WorkflowParticleTrails: React.FC<WorkflowParticleTrailsProps> = ({ 
     });
     resizeObserver.observe(container);
 
-    let animationFrameId: number;
-    let clock = new THREE.Clock();
+    const clock = new THREE.Clock();
 
     const animate = () => {
+      animationFrameRef.current = null;
+      if (!gateRef.current.shouldRender) return;
       const time = clock.getElapsedTime();
       
       // Periodically sync coordinates to keep alignments precise
@@ -268,23 +275,24 @@ export const WorkflowParticleTrails: React.FC<WorkflowParticleTrailsProps> = ({ 
       pSizeAttr.needsUpdate = true;
 
       renderer.render(scene, camera);
-      if (!document.hidden) {
-        animationFrameId = requestAnimationFrame(animate);
+      if (gateRef.current.shouldAnimate) {
+        animationFrameRef.current = requestAnimationFrame(animate);
       }
     };
 
-    const handleVisibilityChange = () => {
-      if (!document.hidden) {
-        animationFrameId = requestAnimationFrame(animate);
+    animateRef.current = animate;
+    if (gateRef.current.shouldRender) {
+      if (gateRef.current.shouldAnimate) {
+        animationFrameRef.current = requestAnimationFrame(animate);
+      } else {
+        animate();
       }
-    };
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-
-    animate();
+    }
 
     return () => {
-      cancelAnimationFrame(animationFrameId);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      if (animationFrameRef.current !== null) cancelAnimationFrame(animationFrameRef.current);
+      animationFrameRef.current = null;
+      animateRef.current = null;
       container.removeEventListener('mouseenter', handleMouseEnter);
       container.removeEventListener('mouseleave', handleMouseLeave);
       resizeObserver.disconnect();
@@ -294,6 +302,26 @@ export const WorkflowParticleTrails: React.FC<WorkflowParticleTrailsProps> = ({ 
       geometry.dispose();
     };
   }, [theme]);
+
+  useEffect(() => {
+    if (!shouldRender) {
+      if (animationFrameRef.current !== null) cancelAnimationFrame(animationFrameRef.current);
+      animationFrameRef.current = null;
+      return;
+    }
+
+    const animate = animateRef.current;
+    if (!animate) return;
+    if (shouldAnimate) {
+      if (animationFrameRef.current === null) {
+        animationFrameRef.current = requestAnimationFrame(animate);
+      }
+    } else {
+      if (animationFrameRef.current !== null) cancelAnimationFrame(animationFrameRef.current);
+      animationFrameRef.current = null;
+      animate();
+    }
+  }, [shouldRender, shouldAnimate]);
 
   return (
     <div 

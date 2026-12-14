@@ -1,26 +1,38 @@
 import React, { useEffect, useRef } from 'react';
+import { useAnimationGate } from '../hooks/useAnimationGate';
 
 interface QuantumBackgroundProps {
   theme: 'uv' | 'ir';
+  isDashboard?: boolean;
 }
 
-const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme }) => {
+const MAX_ACTIVE_RIPPLES = 5;
+
+const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme, isDashboard = false }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const mouseRef = useRef({ x: -1000, y: -1000, tx: -1000, ty: -1000 });
   const ripplesRef = useRef<Array<{ x: number; y: number; r: number; maxR: number; speed: number; opacity: number }>>([]);
+  const rippleTimeoutsRef = useRef(new Set<number>());
   const lastClickTime = useRef<number>(0);
   const scrollRef = useRef({ current: 0, target: 0 });
+  const { shouldRender, shouldAnimate } = useAnimationGate(canvasRef, true, !isDashboard);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !shouldRender) return;
 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    let animationFrameId: number;
+    let animationFrameId = 0;
     let width = (canvas.width = window.innerWidth);
     let height = (canvas.height = window.innerHeight);
+    const addRipple = (ripple: typeof ripplesRef.current[number]) => {
+      if (ripplesRef.current.length >= MAX_ACTIVE_RIPPLES) {
+        ripplesRef.current.splice(0, ripplesRef.current.length - MAX_ACTIVE_RIPPLES + 1);
+      }
+      ripplesRef.current.push(ripple);
+    };
 
     // Dynamic rotation angles for laboratory scientific dials
     let rotAngle = 0;
@@ -30,6 +42,7 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme }) => {
     const handleResize = () => {
       width = canvas.width = window.innerWidth;
       height = canvas.height = window.innerHeight;
+      if (!shouldAnimate) render();
     };
     window.addEventListener('resize', handleResize);
 
@@ -48,21 +61,24 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme }) => {
     const handleScroll = () => {
       scrollRef.current.target = window.scrollY;
     };
-    window.addEventListener('scroll', handleScroll, { passive: true });
 
     // Click interactive ripple triggering
     const handleMouseDown = (e: MouseEvent) => {
+      if (!shouldAnimate) return;
+
       const now = performance.now();
       const clickInterval = now - lastClickTime.current;
       lastClickTime.current = now;
+      const x = e.clientX;
+      const y = e.clientY;
 
       // Click intensity adapts dynamically based on rapid successive clicks (frequency)
       const intensity = Math.min(1.4, Math.max(0.7, 350 / Math.max(180, clickInterval)));
 
       // Primary shockwave concentric ring
-      ripplesRef.current.push({
-        x: e.clientX,
-        y: e.clientY,
+      addRipple({
+        x,
+        y,
         r: 0,
         maxR: Math.max(width, height) * 0.45 * intensity,
         speed: 5.2 * intensity,
@@ -70,16 +86,20 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme }) => {
       });
 
       // Secondary delayed wave for complex interference patterns
-      setTimeout(() => {
-        ripplesRef.current.push({
-          x: e.clientX,
-          y: e.clientY,
+      let timeoutId = 0;
+      timeoutId = window.setTimeout(() => {
+        rippleTimeoutsRef.current.delete(timeoutId);
+        if (!shouldAnimate) return;
+        addRipple({
+          x,
+          y,
           r: 0,
           maxR: Math.max(width, height) * 0.36 * intensity,
           speed: 4.2 * intensity,
           opacity: 0.45 * intensity,
         });
       }, 120);
+      rippleTimeoutsRef.current.add(timeoutId);
 
       // Kinetic repulsion flow - push closest nodes outward
       particles.forEach((p) => {
@@ -97,10 +117,12 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme }) => {
 
     // External event listener for global system disturbances (e.g. Navigation, Double Clicks, AI Assistant interaction)
     const handleDisturbance = (e: Event) => {
+      if (!shouldAnimate) return;
+
       const customEvent = e as CustomEvent<{ x: number; y: number }>;
       const { x, y } = customEvent.detail;
 
-      ripplesRef.current.push({
+      addRipple({
         x,
         y,
         r: 0,
@@ -122,11 +144,13 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme }) => {
       });
     };
 
-    // Attach listeners with capturing phase for clicks
-    window.addEventListener('mousemove', handleMouseMove);
-    document.addEventListener('mouseleave', handleMouseLeave);
-    window.addEventListener('mousedown', handleMouseDown, true);
-    window.addEventListener('quantum-disturbance', handleDisturbance);
+    if (shouldAnimate) {
+      window.addEventListener('mousemove', handleMouseMove);
+      document.addEventListener('mouseleave', handleMouseLeave);
+      window.addEventListener('mousedown', handleMouseDown, true);
+      window.addEventListener('scroll', handleScroll, { passive: true });
+      window.addEventListener('quantum-disturbance', handleDisturbance);
+    }
 
     // Setup multi-layered particle system (Foreground, Midground, Background)
     const particleCount = 65;
@@ -170,11 +194,7 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme }) => {
 
     // Main rendering clock loop
     const render = () => {
-      // Pause drawing computations when the tab is in the background
-      if (document.hidden) {
-        animationFrameId = requestAnimationFrame(render);
-        return;
-      }
+      if (!shouldRender) return;
 
       // Dynamic colors based on active theme
       const isUV = theme === 'uv';
@@ -620,31 +640,26 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme }) => {
         ctx.fillRect(0, 0, width, height);
       }
 
-      if (!document.hidden) {
+      if (shouldAnimate) {
         animationFrameId = requestAnimationFrame(render);
       }
     };
-
-    const handleVisibilityChange = () => {
-      if (!document.hidden) {
-        animationFrameId = requestAnimationFrame(render);
-      }
-    };
-    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     render();
 
     return () => {
       window.removeEventListener('resize', handleResize);
-      window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('mousemove', handleMouseMove);
       document.removeEventListener('mouseleave', handleMouseLeave);
       window.removeEventListener('mousedown', handleMouseDown, true);
+      window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('quantum-disturbance', handleDisturbance);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
       cancelAnimationFrame(animationFrameId);
+      rippleTimeoutsRef.current.forEach((timeoutId) => window.clearTimeout(timeoutId));
+      rippleTimeoutsRef.current.clear();
+      if (!shouldAnimate) ripplesRef.current = [];
     };
-  }, [theme]);
+  }, [shouldAnimate, shouldRender, theme]);
 
   return (
     <canvas

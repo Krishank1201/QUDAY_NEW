@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Language } from '../types';
+import { useAnimationGate } from '../hooks/useAnimationGate';
 
 interface ConsultancyPageProps {
   lang: Language;
@@ -13,6 +14,7 @@ const ConsultancyPage: React.FC<ConsultancyPageProps> = ({ lang, content, onBack
   const [activeCase, setActiveCase] = useState(content.useCases[0].id);
   const [isUV, setIsUV] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const { shouldRender, shouldAnimate } = useAnimationGate(canvasRef);
 
   // Track theme
   useEffect(() => {
@@ -26,7 +28,7 @@ const ConsultancyPage: React.FC<ConsultancyPageProps> = ({ lang, content, onBack
   // Ambient particle canvas (same pattern as SoftwarePage)
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !shouldRender) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     let animId: number;
@@ -48,7 +50,6 @@ const ConsultancyPage: React.FC<ConsultancyPageProps> = ({ lang, content, onBack
     }));
 
     const draw = () => {
-      if (document.hidden) { animId = requestAnimationFrame(draw); return; }
       ctx.clearRect(0, 0, width, height);
       const uv = document.documentElement.classList.contains('theme-uv');
       const dotColor = uv ? 'rgba(168,85,247,0.4)' : 'rgba(234,88,12,0.18)';
@@ -69,11 +70,11 @@ const ConsultancyPage: React.FC<ConsultancyPageProps> = ({ lang, content, onBack
           }
         }
       });
-      animId = requestAnimationFrame(draw);
+      if (shouldAnimate) animId = requestAnimationFrame(draw);
     };
-    draw();
+    if (shouldRender) draw();
     return () => { window.removeEventListener('resize', onResize); cancelAnimationFrame(animId); };
-  }, []);
+  }, [shouldAnimate, shouldRender]);
 
   const stats = [
     { label: 'Protocols', value: `${content.protocols?.length ?? 4}+` },

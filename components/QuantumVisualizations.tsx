@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { motion, useSpring, useTransform } from 'framer-motion';
+import { useAnimationGate, usePrefersReducedMotion } from '../hooks/useAnimationGate';
 
 // Safe CSS RGBA Color Parser to prevent invalid canvas stroke/fill color DOMExceptions
 const toRgba = (color: string, alpha: number): string => {
@@ -47,10 +48,11 @@ export const QuantumOrbitIndicator: React.FC<QuantumOrbitProps> = ({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animRef = useRef<number>(0);
   const angleRef = useRef(0);
+  const { shouldRender, shouldAnimate } = useAnimationGate(canvasRef);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !shouldRender) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
@@ -118,12 +120,12 @@ export const QuantumOrbitIndicator: React.FC<QuantumOrbitProps> = ({
       ctx.arc(cx, cy, Math.min(cx, cy) * 0.35, 0, Math.PI * 2);
       ctx.fill();
 
-      animRef.current = requestAnimationFrame(draw);
+      if (shouldAnimate) animRef.current = requestAnimationFrame(draw);
     };
 
     draw();
     return () => cancelAnimationFrame(animRef.current);
-  }, [value, max, color, glowColor]);
+  }, [value, max, color, glowColor, shouldAnimate, shouldRender]);
 
   return (
     <div className="flex flex-col items-center justify-center group relative">
@@ -169,10 +171,11 @@ export const QuantumWaveRibbon: React.FC<WaveRibbonProps> = ({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animRef = useRef<number>(0);
   const offsetRef = useRef(0);
+  const { shouldRender, shouldAnimate } = useAnimationGate(canvasRef);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !shouldRender) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
@@ -257,12 +260,12 @@ export const QuantumWaveRibbon: React.FC<WaveRibbonProps> = ({
         }
       }
 
-      animRef.current = requestAnimationFrame(draw);
+      if (shouldAnimate) animRef.current = requestAnimationFrame(draw);
     };
 
     draw();
     return () => cancelAnimationFrame(animRef.current);
-  }, [data, color, glowColor, height]);
+  }, [data, color, glowColor, height, shouldAnimate, shouldRender]);
 
   return <canvas ref={canvasRef} className="w-full" style={{ height }} />;
 };
@@ -281,10 +284,11 @@ export const BlochSphere3D: React.FC<BlochSphereProps> = ({ theta = 0.9, phi = 0
   const animRef = useRef<number>(0);
   const rotRef = useRef({ phi: phi, theta: theta, t: 0 });
   const dragRef = useRef({ active: false, lastX: 0, lastY: 0 });
+  const { shouldRender, shouldAnimate } = useAnimationGate(canvasRef);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !shouldRender) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
@@ -299,6 +303,7 @@ export const BlochSphere3D: React.FC<BlochSphereProps> = ({ theta = 0.9, phi = 0
       rotRef.current.theta = Math.max(0.05, Math.min(Math.PI - 0.05, rotRef.current.theta + dy * 0.008));
       dragRef.current.lastX = e.clientX;
       dragRef.current.lastY = e.clientY;
+      if (!shouldAnimate) draw();
     };
     const onMouseUp = () => { dragRef.current.active = false; };
 
@@ -330,10 +335,10 @@ export const BlochSphere3D: React.FC<BlochSphereProps> = ({ theta = 0.9, phi = 0
       const R = Math.min(cx, cy) * 0.75;
       ctx.clearRect(0, 0, W, H);
 
-      if (live && !dragRef.current.active) {
+      if (shouldAnimate && live && !dragRef.current.active) {
         rotRef.current.phi += 0.005;
       }
-      rotRef.current.t += 0.012;
+      if (shouldAnimate) rotRef.current.t += 0.012;
 
       // Sphere wireframe – latitude circles
       const latLines = 6;
@@ -475,7 +480,7 @@ export const BlochSphere3D: React.FC<BlochSphereProps> = ({ theta = 0.9, phi = 0
       ctx.fillStyle = '#06b6d4';
       ctx.fill();
 
-      animRef.current = requestAnimationFrame(draw);
+      if (shouldAnimate) animRef.current = requestAnimationFrame(draw);
     };
 
     draw();
@@ -485,7 +490,7 @@ export const BlochSphere3D: React.FC<BlochSphereProps> = ({ theta = 0.9, phi = 0
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('mouseup', onMouseUp);
     };
-  }, [live]);
+  }, [live, shouldAnimate, shouldRender]);
 
   return (
     <div className="relative w-full h-full" style={{ cursor: 'grab' }}>
@@ -507,6 +512,7 @@ interface PhotonDensityProps {
 export const PhotonDensityViz: React.FC<PhotonDensityProps> = ({ coincidences }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animRef = useRef<number>(0);
+  const { shouldRender, shouldAnimate } = useAnimationGate(canvasRef);
 
   type Photon = {
     x: number; y: number; vx: number; vy: number;
@@ -516,7 +522,7 @@ export const PhotonDensityViz: React.FC<PhotonDensityProps> = ({ coincidences })
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !shouldRender) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
@@ -591,12 +597,12 @@ export const PhotonDensityViz: React.FC<PhotonDensityProps> = ({ coincidences })
       ctx.font = '600 11px monospace';
       ctx.fillText(`${Math.round(coincidences).toLocaleString()} pairs/s`, 12, 20);
 
-      animRef.current = requestAnimationFrame(draw);
+      if (shouldAnimate) animRef.current = requestAnimationFrame(draw);
     };
 
     draw();
     return () => cancelAnimationFrame(animRef.current);
-  }, [coincidences]);
+  }, [coincidences, shouldAnimate, shouldRender]);
 
   return <canvas ref={canvasRef} className="w-full h-full" />;
 };
@@ -616,10 +622,11 @@ export const QuantumInterferenceOscilloscope: React.FC<InterferenceWaveProps> = 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animRef = useRef<number>(0);
   const tRef = useRef(0);
+  const { shouldRender, shouldAnimate } = useAnimationGate(canvasRef);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !shouldRender) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
@@ -627,7 +634,7 @@ export const QuantumInterferenceOscilloscope: React.FC<InterferenceWaveProps> = 
       const W = canvas.width = canvas.offsetWidth || 500;
       const H = canvas.height = canvas.offsetHeight || 200;
       ctx.clearRect(0, 0, W, H);
-      tRef.current += 0.025;
+      if (shouldAnimate) tRef.current += 0.025;
       const t = tRef.current;
 
       // Oscilloscope grid
@@ -691,12 +698,12 @@ export const QuantumInterferenceOscilloscope: React.FC<InterferenceWaveProps> = 
       ctx.font = '9px monospace';
       ctx.fillText(`Δφ = ${phaseShift.toFixed(2)} rad  |  V = ${(vis * 100).toFixed(1)}%`, 6, H - 6);
 
-      animRef.current = requestAnimationFrame(draw);
+      if (shouldAnimate) animRef.current = requestAnimationFrame(draw);
     };
 
     draw();
     return () => cancelAnimationFrame(animRef.current);
-  }, [localEff, remoteEff, phaseShift]);
+  }, [localEff, remoteEff, phaseShift, shouldAnimate, shouldRender]);
 
   return <canvas ref={canvasRef} className="w-full h-full" />;
 };
@@ -724,10 +731,11 @@ export const EntanglementNetwork: React.FC<EntanglementNetworkProps> = ({ nodes,
   const [hoveredNode, setHoveredNode] = useState<string | null>(null);
   const tRef = useRef(0);
   const isLight = theme === 'ir';
+  const { shouldRender, shouldAnimate } = useAnimationGate(canvasRef);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !shouldRender) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
@@ -735,7 +743,7 @@ export const EntanglementNetwork: React.FC<EntanglementNetworkProps> = ({ nodes,
       const W = canvas.width = canvas.offsetWidth || 500;
       const H = canvas.height = canvas.offsetHeight || 300;
       ctx.clearRect(0, 0, W, H);
-      tRef.current += 0.02;
+      if (shouldAnimate) tRef.current += 0.02;
       const t = tRef.current;
 
       // Place nodes
@@ -860,12 +868,12 @@ export const EntanglementNetwork: React.FC<EntanglementNetworkProps> = ({ nodes,
       });
 
       ctx.textAlign = 'left';
-      animRef.current = requestAnimationFrame(draw);
+      if (shouldAnimate) animRef.current = requestAnimationFrame(draw);
     };
 
     draw();
     return () => cancelAnimationFrame(animRef.current);
-  }, [nodes, hoveredNode, isLight]);
+  }, [nodes, hoveredNode, isLight, shouldAnimate, shouldRender]);
 
   const handleMouseMove = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
@@ -899,6 +907,7 @@ export const EntanglementNetwork: React.FC<EntanglementNetworkProps> = ({ nodes,
 // QUANTUM STATE LIFECYCLE  – animated state progression bar
 // ─────────────────────────────────────────────────────────────────────────────
 export const QuantumStateLifecycle: React.FC = () => {
+  const prefersReducedMotion = usePrefersReducedMotion();
   const steps = [
     { label: '|0⟩ Ground', sub: 'Initialization', color: '#64748b' },
     { label: '|+⟩ Superpos.', sub: 'H-Gate Applied', color: '#a78bfa' },
@@ -907,12 +916,14 @@ export const QuantumStateLifecycle: React.FC = () => {
     { label: 'BSM', sub: 'Bell Measurement', color: '#f59e0b' },
     { label: '🔑 Secret Key', sub: 'Privacy Amplif.', color: '#10b981' },
   ];
+  const stepCount = steps.length;
   const [activeStep, setActiveStep] = useState(0);
 
   useEffect(() => {
-    const id = setInterval(() => setActiveStep(s => (s + 1) % steps.length), 1500);
+    if (prefersReducedMotion) return;
+    const id = setInterval(() => setActiveStep(s => (s + 1) % stepCount), 1500);
     return () => clearInterval(id);
-  }, []);
+  }, [prefersReducedMotion, stepCount]);
 
   return (
     <div className="flex items-center justify-between w-full gap-1 relative">
@@ -927,7 +938,7 @@ export const QuantumStateLifecycle: React.FC = () => {
                 boxShadow: i === activeStep ? `0 0 16px ${toRgba(step.color, 0.5)}` : 'none',
                 scale: i === activeStep ? 1.15 : 1,
               }}
-              transition={{ duration: 0.4 }}
+              transition={{ duration: prefersReducedMotion ? 0 : 0.4 }}
               style={{ color: i <= activeStep ? step.color : '#475569' }}
             >
               {i + 1}
@@ -945,7 +956,7 @@ export const QuantumStateLifecycle: React.FC = () => {
                 backgroundColor: i < activeStep ? step.color : 'rgba(51,65,85,0.4)',
                 opacity: i < activeStep ? 1 : 0.3,
               }}
-              transition={{ duration: 0.4 }}
+              transition={{ duration: prefersReducedMotion ? 0 : 0.4 }}
             />
           )}
         </React.Fragment>

@@ -101,12 +101,18 @@
             const dot = document.getElementById('cursor-dot');
             const ring = document.getElementById('cursor-outline');
             const trailContainer = document.getElementById('cursor-trail-container');
+            const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+            const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+            const listenerController = new AbortController();
+            const activeTimeouts = new Set();
+            const listenerOptions = { signal: listenerController.signal };
 
             /* ── State ── */
             let mouseX = -300, mouseY = -300;
             let ringX = -300, ringY = -300;
             let isHovering = false;
             let isClicking = false;
+            let cursorAnimationFrame = 0;
             const TRAIL_COUNT = 7;
             const trails = [];
             const trailPositions = [];   // circular buffer of recent positions
@@ -163,7 +169,8 @@
             let activeCardRect = null;
 
             /* ── Mouse move ── */
-            document.addEventListener('mousemove', (e) => {
+            const handleMouseMove = (e) => {
+                if (!canAnimateCursor()) return;
                 mouseX = e.clientX;
                 mouseY = e.clientY;
 
@@ -198,10 +205,13 @@
                         }
                     }
                 } catch (_) {}
-            });
+            };
 
             /* ── Smooth ring follow ── */
             function animateRing() {
+                cursorAnimationFrame = 0;
+                if (!canAnimateCursor()) return;
+
                 const ease = isClicking ? 0.22 : 0.1;
                 ringX += (mouseX - ringX) * ease;
                 ringY += (mouseY - ringY) * ease;
@@ -239,14 +249,14 @@
                     trails[i].style.top = pos.y + 'px';
                 }
 
-                requestAnimationFrame(animateRing);
+                cursorAnimationFrame = requestAnimationFrame(animateRing);
             }
-            animateRing();
 
             /* ── Hover detection ── */
             const HOVER_SELECTORS = 'button, a, .interactive, input, textarea, summary, [class*="card"], [class*="panel"], [class*="btn"]';
 
-            document.addEventListener('mouseover', (e) => {
+            const handleMouseOver = (e) => {
+                if (!canAnimateCursor()) return;
                 if (e.target.closest(HOVER_SELECTORS)) {
                     document.body.classList.add('hovering');
                     aura.style.opacity = '1';
@@ -256,8 +266,9 @@
                         t.style.opacity = ((1 - i / TRAIL_COUNT) * 0.7).toString();
                     });
                 }
-            });
-            document.addEventListener('mouseout', (e) => {
+            };
+            const handleMouseOut = (e) => {
+                if (!canAnimateCursor()) return;
                 if (e.target.closest(HOVER_SELECTORS)) {
                     document.body.classList.remove('hovering');
                     aura.style.opacity = '0';
@@ -266,20 +277,35 @@
                         t.style.opacity = ((1 - i / TRAIL_COUNT) * 0.45).toString();
                     });
                 }
-            });
+            };
 
             /* ── Mouse down / up states ── */
-            document.addEventListener('mousedown', () => {
+            const handleMouseDown = () => {
+                if (!canAnimateCursor()) return;
                 document.body.classList.add('clicking');
                 isClicking = true;
-            });
-            document.addEventListener('mouseup', () => {
+            };
+            const handleMouseUp = () => {
                 document.body.classList.remove('clicking');
                 isClicking = false;
-            });
+            };
 
             /* ── Click burst effect ── */
-            document.addEventListener('click', (e) => {
+            const scheduleEffectTimeout = (callback, delay) => {
+                let timeoutId = 0;
+                timeoutId = window.setTimeout(() => {
+                    activeTimeouts.delete(timeoutId);
+                    callback();
+                }, delay);
+                activeTimeouts.add(timeoutId);
+            };
+            const clearClickEffects = () => {
+                activeTimeouts.forEach((timeoutId) => window.clearTimeout(timeoutId));
+                activeTimeouts.clear();
+                document.querySelectorAll('.click-wave, .click-wave-inner, .click-shockwave').forEach((effect) => effect.remove());
+            };
+            const handleClick = (e) => {
+                if (!canAnimateCursor()) return;
                 const c = getThemeColors();
                 const cx = e.clientX, cy = e.clientY;
 
@@ -294,36 +320,80 @@
                 document.body.appendChild(inner);
 
                 /* Shockwave (large delayed ring) */
-                setTimeout(() => {
+                scheduleEffectTimeout(() => {
                     const shock = Object.assign(document.createElement('div'), { className: 'click-shockwave' });
                     shock.style.cssText = `left:${cx}px;top:${cy}px;border:1px solid ${c.outer.replace('0.55', '0.25')};background:radial-gradient(circle,${c.shock} 0%,transparent 60%);`;
                     document.body.appendChild(shock);
-                    setTimeout(() => shock.remove(), 1100);
+                    scheduleEffectTimeout(() => shock.remove(), 1100);
                 }, 60);
 
                 /* Second staggered ring */
-                setTimeout(() => {
+                scheduleEffectTimeout(() => {
                     const wave2 = Object.assign(document.createElement('div'), { className: 'click-wave' });
                     wave2.style.cssText = `left:${cx}px;top:${cy}px;border:1px solid ${c.outer.replace('0.55', '0.3')};animation-delay:0.08s;`;
                     document.body.appendChild(wave2);
-                    setTimeout(() => wave2.remove(), 820);
+                    scheduleEffectTimeout(() => wave2.remove(), 820);
                 }, 80);
 
                 /* Cleanup */
-                setTimeout(() => { wave.remove(); inner.remove(); }, 800);
-            });
+                scheduleEffectTimeout(() => { wave.remove(); inner.remove(); }, 800);
+            };
 
             /* ── Mouse leave page — hide cursor ── */
-            document.addEventListener('mouseleave', () => {
+            const handleMouseLeave = () => {
                 dot.style.opacity = '0';
                 ring.style.opacity = '0';
                 trails.forEach(t => t.style.opacity = '0');
                 aura.style.opacity = '0';
-            });
-            document.addEventListener('mouseenter', () => {
+            };
+            const handleMouseEnter = () => {
                 dot.style.opacity = '1';
                 ring.style.opacity = '1';
-            });
+            };
+
+            function canAnimateCursor() {
+                return !reducedMotion.matches && finePointer.matches && !document.hidden;
+            }
+
+            const stopCursorAnimation = () => {
+                if (cursorAnimationFrame) cancelAnimationFrame(cursorAnimationFrame);
+                cursorAnimationFrame = 0;
+            };
+            const updateCursorAnimation = () => {
+                if (canAnimateCursor()) {
+                    if (!cursorAnimationFrame) cursorAnimationFrame = requestAnimationFrame(animateRing);
+                    return;
+                }
+
+                stopCursorAnimation();
+                clearClickEffects();
+                document.body.classList.remove('hovering', 'clicking');
+                aura.style.opacity = '0';
+                isHovering = false;
+                isClicking = false;
+            };
+
+            window.addEventListener('mousemove', handleMouseMove, listenerOptions);
+            document.addEventListener('mouseover', handleMouseOver, listenerOptions);
+            document.addEventListener('mouseout', handleMouseOut, listenerOptions);
+            document.addEventListener('mousedown', handleMouseDown, listenerOptions);
+            document.addEventListener('mouseup', handleMouseUp, listenerOptions);
+            document.addEventListener('click', handleClick, listenerOptions);
+            document.addEventListener('mouseleave', handleMouseLeave, listenerOptions);
+            document.addEventListener('mouseenter', handleMouseEnter, listenerOptions);
+            document.addEventListener('visibilitychange', updateCursorAnimation, listenerOptions);
+            reducedMotion.addEventListener('change', updateCursorAnimation);
+            finePointer.addEventListener('change', updateCursorAnimation);
+
+            const cleanup = () => {
+                stopCursorAnimation();
+                clearClickEffects();
+                listenerController.abort();
+                reducedMotion.removeEventListener('change', updateCursorAnimation);
+                finePointer.removeEventListener('change', updateCursorAnimation);
+            };
+            window.addEventListener('pagehide', cleanup, { once: true });
+            updateCursorAnimation();
         })();
     </script>
 

@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Language } from '../types';
+import { useAnimationGate } from '../hooks/useAnimationGate';
 
 interface PulsePageProps {
   lang: Language;
@@ -54,10 +55,11 @@ const NEWSLETTERS = [
 const PulsePage: React.FC<PulsePageProps> = ({ lang }) => {
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
   const [selectedIssue, setSelectedIssue] = React.useState<typeof NEWSLETTERS[0] | null>(null);
+  const { shouldRender, shouldAnimate } = useAnimationGate(canvasRef);
 
   React.useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !shouldRender) return;
 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -138,16 +140,16 @@ const PulsePage: React.FC<PulsePageProps> = ({ lang }) => {
         });
       });
 
-      animId = requestAnimationFrame(draw);
+      if (shouldAnimate) animId = requestAnimationFrame(draw);
     };
 
-    draw();
+    if (shouldRender) draw();
 
     return () => {
       window.removeEventListener('resize', handleResize);
       cancelAnimationFrame(animId);
     };
-  }, []);
+  }, [shouldAnimate, shouldRender]);
 
   return (
     <div className="relative pt-20 pb-24 min-h-screen z-10 flex flex-col items-center w-full overflow-hidden">

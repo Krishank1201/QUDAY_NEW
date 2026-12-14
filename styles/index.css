@@ -99,6 +99,13 @@ body {
     * { cursor: auto !important; }
     #cursor-dot, #cursor-outline, #cursor-trail-container { display: none !important; }
 }
+@media (prefers-reduced-motion: reduce), (hover: none), (pointer: coarse) {
+    * { cursor: auto !important; }
+    #cursor-dot, #cursor-outline, #cursor-trail-container, .hover-aura,
+    .click-wave, .click-wave-inner, .click-shockwave {
+        display: none !important;
+    }
+}
 
 /* ============================================================
    CUSTOM CURSOR SYSTEM

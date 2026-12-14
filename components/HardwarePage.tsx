@@ -5,6 +5,7 @@ import { generateProductPDF } from '../services/pdfGenerator';
 import { WorkflowParticleTrails } from './WorkflowParticleTrails';
 import { D3PhotonVisualizer } from './D3PhotonVisualizer';
 import { gsap } from 'gsap';
+import { usePrefersReducedMotion } from '../hooks/useAnimationGate';
 
 interface HardwarePageProps {
   lang: Language;
@@ -23,8 +24,11 @@ const RippleButton: React.FC<{
   title?: string;
 }> = ({ onClick, children, className, title }) => {
   const [ripples, setRipples] = useState<{ id: number; x: number; y: number; size: number }[]>([]);
+  const prefersReducedMotion = usePrefersReducedMotion();
 
   const createRipple = (e: React.MouseEvent<HTMLButtonElement>) => {
+    if (prefersReducedMotion) return;
+
     const button = e.currentTarget;
     const rect = button.getBoundingClientRect();
     const size = Math.max(rect.width, rect.height);
@@ -33,10 +37,6 @@ const RippleButton: React.FC<{
 
     const newRipple = { id: Date.now(), x, y, size };
     setRipples((prev) => [...prev, newRipple]);
-    
-    setTimeout(() => {
-      onClick();
-    }, 150);
   };
 
   const removeRipple = (id: number) => {
@@ -48,7 +48,10 @@ const RippleButton: React.FC<{
       whileHover={{ scale: 1.03 }}
       whileTap={{ scale: 0.94 }}
       transition={{ type: "spring", stiffness: 400, damping: 15 }}
-      onClick={createRipple}
+      onClick={(event) => {
+        createRipple(event);
+        onClick();
+      }}
       className={`relative overflow-hidden ${className}`}
       title={title}
     >
@@ -236,6 +239,7 @@ const ProductCard: React.FC<{
 
 const HardwarePage: React.FC<HardwarePageProps> = ({ lang, content, protocols, products, onBack, onProductSelect, theme }) => {
   const [isLoading, setIsLoading] = useState(true);
+  const prefersReducedMotion = usePrefersReducedMotion();
 
   useEffect(() => {
     // Quantum physical calibration loading simulation
@@ -250,10 +254,16 @@ const HardwarePage: React.FC<HardwarePageProps> = ({ lang, content, protocols, p
     const target = document.getElementById('workflow');
     if (!target) return;
 
+    if (prefersReducedMotion) {
+      gsap.set('#workflow .glass-panel', { opacity: 1, y: 0, scale: 1 });
+      return;
+    }
+
+    let entranceTween: gsap.core.Tween | null = null;
     const observer = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
         if (entry.isIntersecting) {
-          gsap.fromTo("#workflow .glass-panel", 
+          entranceTween = gsap.fromTo("#workflow .glass-panel",
             { opacity: 0, y: 40, scale: 0.96 },
             { 
               opacity: 1, 
@@ -271,9 +281,10 @@ const HardwarePage: React.FC<HardwarePageProps> = ({ lang, content, protocols, p
 
     observer.observe(target);
     return () => {
-      observer.unobserve(target);
+      observer.disconnect();
+      entranceTween?.kill();
     };
-  }, []);
+  }, [prefersReducedMotion]);
 
   const featureContainerVariants = {
     hidden: { opacity: 0 },
@@ -327,7 +338,8 @@ const HardwarePage: React.FC<HardwarePageProps> = ({ lang, content, protocols, p
                <h2 className="text-4xl font-black font-display tracking-tighter mb-4">{content.workflow.title}</h2>
                <p className="text-content-dim font-light">{content.workflow.desc}</p>
             </div>
-                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-stretch mb-24">
+
+             <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-stretch mb-24">
                {/* Source A Visual (UV to Red) */}
                <motion.div 
                  initial={{ opacity: 0, y: 20 }}

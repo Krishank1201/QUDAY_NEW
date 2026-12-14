@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as d3 from 'd3';
+import { useAnimationGate } from '../hooks/useAnimationGate';
 
 interface D3PhotonVisualizerProps {
   sourceType: 'A' | 'B';
@@ -24,6 +25,7 @@ export const D3PhotonVisualizer: React.FC<D3PhotonVisualizerProps> = ({ sourceTy
   const [dimensions, setDimensions] = useState({ width: 300, height: 160 });
   const [isHovered, setIsHovered] = useState(false);
   const mouseRef = useRef<{ x: number; y: number } | null>(null);
+  const { shouldRender, shouldAnimate } = useAnimationGate(containerRef);
 
   // Monitor parent dimensions and keep centering perfect
   useEffect(() => {
@@ -40,7 +42,7 @@ export const D3PhotonVisualizer: React.FC<D3PhotonVisualizerProps> = ({ sourceTy
 
   useEffect(() => {
     const svg = svgRef.current;
-    if (!svg) return;
+    if (!svg || !shouldRender) return;
 
     // Clear previous elements
     d3.select(svg).selectAll('*').remove();
@@ -250,21 +252,23 @@ export const D3PhotonVisualizer: React.FC<D3PhotonVisualizerProps> = ({ sourceTy
       const crystalScale = 1.0 + Math.sin(t) * 0.12 + (isHovered ? 0.25 : 0);
       crystal.attr('transform', `scale(${crystalScale})`);
 
-      animFrame = requestAnimationFrame(tick);
+      if (shouldAnimate) animFrame = requestAnimationFrame(tick);
     };
 
     tick();
 
     // Bind event handlers on parent container interface using standard D3 interaction layers
-    svgSelect.on('mousemove', (event) => {
+    const handleMouseMove = (event: MouseEvent) => {
       const [mx, my] = d3.pointer(event);
       mouseRef.current = { x: mx, y: my };
-    });
+    };
+    svgSelect.on('mousemove', handleMouseMove);
 
     return () => {
       cancelAnimationFrame(animFrame);
+      svgSelect.on('mousemove', null);
     };
-  }, [dimensions, isHovered, sourceType]);
+  }, [dimensions, isHovered, sourceType, shouldAnimate, shouldRender]);
 
   return (
     <div

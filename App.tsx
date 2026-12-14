@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import ContactPage from './components/ContactPage';
@@ -272,6 +272,8 @@ const SearchOverlay: React.FC<{
 };
 
 const App: React.FC = () => {
+  const pendingNavigationFramesRef = useRef<number[]>([]);
+  const pendingNavigationTimeoutRef = useRef<number | null>(null);
   const [lang, setLang] = useState<Language>(Language.EN);
   const [theme, setTheme] = useState<'uv' | 'ir'>(() => {
     // Always default to light mode ('ir') on first load.
@@ -299,6 +301,17 @@ const App: React.FC = () => {
     channelLoss: 6.4,
     heralding: 44.3,
   });
+
+  const clearPendingNavigationScroll = useCallback(() => {
+    pendingNavigationFramesRef.current.forEach(frameId => window.cancelAnimationFrame(frameId));
+    pendingNavigationFramesRef.current = [];
+    if (pendingNavigationTimeoutRef.current !== null) {
+      window.clearTimeout(pendingNavigationTimeoutRef.current);
+      pendingNavigationTimeoutRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => clearPendingNavigationScroll, [clearPendingNavigationScroll]);
 
   // Central telemetry update loop — keeps SystemHUD, QKDDashboard, and ticker in 100% sync
   useEffect(() => {
@@ -383,6 +396,7 @@ const App: React.FC = () => {
 
 
   const handleNavigate = (id: string) => {
+    clearPendingNavigationScroll();
     const fullPageViews = ['consultancy', 'software', 'hardware', 'qkd-dashboard', 'pulse', 'about'];
     if (fullPageViews.includes(id)) {
       window.scrollTo(0, 0);
@@ -394,21 +408,28 @@ const App: React.FC = () => {
         window.scrollTo(0, 0);
         setView('home');
         // After a tiny frame delay so home renders first, then scroll
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
+        const firstFrame = window.requestAnimationFrame(() => {
+          pendingNavigationFramesRef.current = pendingNavigationFramesRef.current.filter(frameId => frameId !== firstFrame);
+          const secondFrame = window.requestAnimationFrame(() => {
+            pendingNavigationFramesRef.current = pendingNavigationFramesRef.current.filter(frameId => frameId !== secondFrame);
             if (id !== 'home') {
               const tryScroll = (attempts = 0) => {
                 const el = document.getElementById(id);
                 if (el) {
                   el.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 } else if (attempts < 10) {
-                  setTimeout(() => tryScroll(attempts + 1), 50);
+                  pendingNavigationTimeoutRef.current = window.setTimeout(() => {
+                    pendingNavigationTimeoutRef.current = null;
+                    tryScroll(attempts + 1);
+                  }, 50);
                 }
               };
               tryScroll();
             }
           });
+          pendingNavigationFramesRef.current.push(secondFrame);
         });
+        pendingNavigationFramesRef.current.push(firstFrame);
       } else {
         const el = document.getElementById(id);
         if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -417,9 +438,10 @@ const App: React.FC = () => {
   };
 
   return (
+    <MotionConfig reducedMotion="user">
     <>
       <div className="min-h-screen flex flex-col transition-colors duration-700 bg-surface-base text-content-main selection:bg-quantum-500/20 overflow-x-hidden">
-        <QuantumBackground theme={theme} />
+        <QuantumBackground theme={theme} isDashboard={view === 'qkd-dashboard'} />
       
       <Navbar 
         lang={lang} 
@@ -665,6 +687,7 @@ const App: React.FC = () => {
       </AnimatePresence>
       </div>
     </>
+    </MotionConfig>
   );
 };
 

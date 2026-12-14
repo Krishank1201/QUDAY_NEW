@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { LOGO_SVG } from '../constants';
 import { Language } from '../types';
 import QuDayLogo from './Qu-DayLogo';
+import { useAnimationGate } from '../hooks/useAnimationGate';
 
 interface FooterProps {
   lang: Language;
@@ -15,6 +16,7 @@ const Footer: React.FC<FooterProps> = ({ lang, content, theme }) => {
   const [subscribed, setSubscribed] = useState(false);
   const [error, setError] = useState('');
   const footerCanvasRef = useRef<HTMLCanvasElement>(null);
+  const { shouldRender, shouldAnimate } = useAnimationGate(footerCanvasRef);
 
   const validateEmail = (val: string) => {
     if (!val) return '';
@@ -48,7 +50,7 @@ const Footer: React.FC<FooterProps> = ({ lang, content, theme }) => {
   // Immersive Glowing Node & Laser waveform animation loop
   useEffect(() => {
     const canvas = footerCanvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !shouldRender) return;
 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -60,6 +62,7 @@ const Footer: React.FC<FooterProps> = ({ lang, content, theme }) => {
     const handleResize = () => {
       width = canvas.width = canvas.parentElement?.clientWidth || window.innerWidth;
       height = canvas.height = canvas.parentElement?.clientHeight || 600;
+      if (!shouldAnimate) draw();
     };
     window.addEventListener('resize', handleResize);
 
@@ -78,8 +81,10 @@ const Footer: React.FC<FooterProps> = ({ lang, content, theme }) => {
       mouseY = -1000;
     };
 
-    canvas.parentElement?.addEventListener('mousemove', handleParentMouseMove);
-    canvas.parentElement?.addEventListener('mouseleave', handleParentMouseLeave);
+    if (shouldAnimate) {
+      canvas.parentElement?.addEventListener('mousemove', handleParentMouseMove);
+      canvas.parentElement?.addEventListener('mouseleave', handleParentMouseLeave);
+    }
 
     // High fidelity nodes constellation
     const numParticles = 32;
@@ -104,11 +109,6 @@ const Footer: React.FC<FooterProps> = ({ lang, content, theme }) => {
     }
 
     const draw = () => {
-      if (document.hidden) {
-        animId = requestAnimationFrame(draw);
-        return;
-      }
-
       ctx.clearRect(0, 0, width, height);
 
       // Realtime class state detection for seamless theme sync
@@ -210,10 +210,10 @@ const Footer: React.FC<FooterProps> = ({ lang, content, theme }) => {
         }
       });
 
-      animId = requestAnimationFrame(draw);
+      if (shouldAnimate) animId = requestAnimationFrame(draw);
     };
 
-    draw();
+    if (shouldRender) draw();
 
     return () => {
       window.removeEventListener('resize', handleResize);
@@ -221,7 +221,7 @@ const Footer: React.FC<FooterProps> = ({ lang, content, theme }) => {
       canvas.parentElement?.removeEventListener('mouseleave', handleParentMouseLeave);
       cancelAnimationFrame(animId);
     };
-  }, []);
+  }, [shouldAnimate, shouldRender]);
 
   const socials = [
     { icon: 'pajamas:twitter', label: 'X', url: '#' },

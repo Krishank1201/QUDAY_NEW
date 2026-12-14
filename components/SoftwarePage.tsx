@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Language } from '../types';
+import { useAnimationGate } from '../hooks/useAnimationGate';
 
 interface SoftwarePageProps {
   lang: Language;
@@ -11,10 +12,11 @@ interface SoftwarePageProps {
 
 const SoftwarePage: React.FC<SoftwarePageProps> = ({ lang, content, onBack, onLaunchDashboard }) => {
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
+  const { shouldRender, shouldAnimate } = useAnimationGate(canvasRef);
 
   React.useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !shouldRender) return;
 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -46,11 +48,6 @@ const SoftwarePage: React.FC<SoftwarePageProps> = ({ lang, content, onBack, onLa
     }));
 
     const draw = () => {
-      if (document.hidden) {
-        animId = requestAnimationFrame(draw);
-        return;
-      }
-
       ctx.clearRect(0, 0, width, height);
 
       const isUV = document.documentElement.classList.contains('theme-uv');
@@ -89,16 +86,16 @@ const SoftwarePage: React.FC<SoftwarePageProps> = ({ lang, content, onBack, onLa
         }
       });
 
-      animId = requestAnimationFrame(draw);
+      if (shouldAnimate) animId = requestAnimationFrame(draw);
     };
 
-    draw();
+    if (shouldRender) draw();
 
     return () => {
       window.removeEventListener('resize', handleResize);
       cancelAnimationFrame(animId);
     };
-  }, []);
+  }, [shouldAnimate, shouldRender]);
 
   return (
     <div className="pt-20 min-h-screen bg-surface-base relative z-20 overflow-hidden w-full">

@@ -234,24 +234,31 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
   useEffect(() => {
     if (!isBooting) return;
 
-    const progressInterval = setInterval(() => {
+    let finishBootTimeout: number | null = null;
+    const progressInterval = window.setInterval(() => {
       setBootProgress((prev) => {
         if (prev >= 100) {
-          clearInterval(progressInterval);
-          setTimeout(() => setIsBooting(false), 300);
+          window.clearInterval(progressInterval);
+          if (finishBootTimeout === null) {
+            finishBootTimeout = window.setTimeout(() => {
+              finishBootTimeout = null;
+              setIsBooting(false);
+            }, 300);
+          }
           return 100;
         }
         return prev + Math.floor(Math.random() * 15) + 5;
       });
     }, 150);
 
-    const logInterval = setInterval(() => {
+    const logInterval = window.setInterval(() => {
       setBootLogIndex((prev) => (prev + 1) % bootLogs.length);
     }, 400);
 
     return () => {
-      clearInterval(progressInterval);
-      clearInterval(logInterval);
+      window.clearInterval(progressInterval);
+      window.clearInterval(logInterval);
+      if (finishBootTimeout !== null) window.clearTimeout(finishBootTimeout);
     };
   }, [isBooting, bootLogs.length]);
 

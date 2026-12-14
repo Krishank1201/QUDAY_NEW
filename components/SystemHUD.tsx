@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import ErrorBoundary from './ErrorBoundary';
+import { useAnimationGate } from '../hooks/useAnimationGate';
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
@@ -85,10 +86,11 @@ const QuantumOrbitGauge: React.FC<{
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animRef = useRef<number>(0);
   const phaseRef = useRef(0);
+  const { shouldRender, shouldAnimate } = useAnimationGate(canvasRef);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !shouldRender) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
@@ -164,12 +166,12 @@ const QuantumOrbitGauge: React.FC<{
       ctx.fillStyle = color;
       ctx.fill();
 
-      animRef.current = requestAnimationFrame(draw);
+      if (shouldAnimate) animRef.current = requestAnimationFrame(draw);
     };
 
     draw();
     return () => cancelAnimationFrame(animRef.current);
-  }, [value, max, color, size, isDark]);
+  }, [value, max, color, size, isDark, shouldAnimate, shouldRender]);
 
   return <canvas ref={canvasRef} style={{ width: size, height: size, display: 'block' }} />;
 };
@@ -182,6 +184,7 @@ const QuantumTrend: React.FC<{ history: { fidelity: number; qber: number }[]; is
   const animRef = useRef<number>(0);
   const phaseRef = useRef(0);
   const isDarkRef = useRef(isDark);
+  const { shouldRender, shouldAnimate } = useAnimationGate(canvasRef);
   // sparks that shoot off the live cursor
   const sparksRef = useRef<Array<{ x: number; y: number; vx: number; vy: number; life: number; color: string }>>([]);
   useEffect(() => { isDarkRef.current = isDark; }, [isDark]);
@@ -190,6 +193,7 @@ const QuantumTrend: React.FC<{ history: { fidelity: number; qber: number }[]; is
   const kickRef = useRef(0);
   useLayoutEffect(() => {
     cancelAnimationFrame(kickRef.current);
+    if (!shouldRender) return;
     kickRef.current = requestAnimationFrame(() => {
       const canvas = canvasRef.current;
       if (canvas) {
@@ -197,11 +201,12 @@ const QuantumTrend: React.FC<{ history: { fidelity: number; qber: number }[]; is
         canvas.height = canvas.offsetHeight || 170;
       }
     });
-  });
+    return () => cancelAnimationFrame(kickRef.current);
+  }, [shouldRender]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !shouldRender) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
@@ -217,7 +222,10 @@ const QuantumTrend: React.FC<{ history: { fidelity: number; qber: number }[]; is
       ctx.fillStyle = isDarkRef.current ? 'rgba(5,10,22,0.55)' : 'rgba(248,246,242,0.55)';
       ctx.fillRect(0, 0, W, H);
 
-      if (data.length < 2) { animRef.current = requestAnimationFrame(draw); return; }
+      if (data.length < 2) {
+        if (shouldAnimate) animRef.current = requestAnimationFrame(draw);
+        return;
+      }
 
       const xStep = W / (data.length - 1);
       const mapFid  = (v: number) => H - ((v - 94) / 6) * (H * 0.60) - H * 0.16;
@@ -417,12 +425,12 @@ const QuantumTrend: React.FC<{ history: { fidelity: number; qber: number }[]; is
       ctx.font = '500 9px Inter, monospace';
       ctx.fillText(`${Math.round(data.length * 3)}s`, W - 28, H - 6);
 
-      animRef.current = requestAnimationFrame(draw);
+      if (shouldAnimate) animRef.current = requestAnimationFrame(draw);
     };
 
     draw();
     return () => cancelAnimationFrame(animRef.current);
-  }, [history]);
+  }, [history, shouldAnimate, shouldRender]);
 
   return <canvas ref={canvasRef} className="w-full rounded-2xl" style={{ height: 170 }} />;
 };
@@ -436,11 +444,13 @@ const CoincidenceField: React.FC<{ rate: number; isDark: boolean }> = ({ rate, i
   const phaseRef  = useRef(0);
   const animRef   = useRef<number>(0);
   const isDarkRef = useRef(isDark);
+  const { shouldRender, shouldAnimate } = useAnimationGate(canvasRef);
   useEffect(() => { isDarkRef.current = isDark; }, [isDark]);
 
   const kickRef2 = useRef(0);
   useLayoutEffect(() => {
     cancelAnimationFrame(kickRef2.current);
+    if (!shouldRender) return;
     kickRef2.current = requestAnimationFrame(() => {
       const canvas = canvasRef.current;
       if (canvas) {
@@ -448,11 +458,12 @@ const CoincidenceField: React.FC<{ rate: number; isDark: boolean }> = ({ rate, i
         canvas.height = canvas.offsetHeight || 144;
       }
     });
-  });
+    return () => cancelAnimationFrame(kickRef2.current);
+  }, [shouldRender]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !shouldRender) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
@@ -562,12 +573,12 @@ const CoincidenceField: React.FC<{ rate: number; isDark: boolean }> = ({ rate, i
       ctx.font = '600 9px Inter, monospace';
       ctx.fillText(`${Math.round(rate)} pairs/s`, 8, H - 8);
 
-      animRef.current = requestAnimationFrame(draw);
+      if (shouldAnimate) animRef.current = requestAnimationFrame(draw);
     };
 
     draw();
     return () => cancelAnimationFrame(animRef.current);
-  }, [rate]);
+  }, [rate, shouldAnimate, shouldRender]);
 
   return <canvas ref={canvasRef} className="w-full h-full rounded-2xl" />;
 };
@@ -580,11 +591,13 @@ const TimingHistogram: React.FC<{ isDark: boolean }> = ({ isDark }) => {
   const phaseRef  = useRef(0);
   const animRef   = useRef<number>(0);
   const isDarkRef = useRef(isDark);
+  const { shouldRender, shouldAnimate } = useAnimationGate(canvasRef);
   useEffect(() => { isDarkRef.current = isDark; }, [isDark]);
 
   const kickRef3 = useRef(0);
   useLayoutEffect(() => {
     cancelAnimationFrame(kickRef3.current);
+    if (!shouldRender) return;
     kickRef3.current = requestAnimationFrame(() => {
       const canvas = canvasRef.current;
       if (canvas) {
@@ -592,11 +605,12 @@ const TimingHistogram: React.FC<{ isDark: boolean }> = ({ isDark }) => {
         canvas.height = canvas.offsetHeight || 144;
       }
     });
-  });
+    return () => cancelAnimationFrame(kickRef3.current);
+  }, [shouldRender]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !shouldRender) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
@@ -743,12 +757,12 @@ const TimingHistogram: React.FC<{ isDark: boolean }> = ({ isDark }) => {
       ctx.font = '600 9px Inter, sans-serif';
       ctx.fillText('Jitter profile — polar', 6, H - 6);
 
-      animRef.current = requestAnimationFrame(draw);
+      if (shouldAnimate) animRef.current = requestAnimationFrame(draw);
     };
 
     draw();
     return () => cancelAnimationFrame(animRef.current);
-  }, [isDark]);
+  }, [isDark, shouldAnimate, shouldRender]);
 
   return <canvas ref={canvasRef} className="w-full h-full rounded-2xl" />;
 };
@@ -762,11 +776,12 @@ const PolarizationSphere: React.FC<{ theta: number; phi: number; isDark: boolean
   const phaseRef   = useRef(0);
   const trailRef   = useRef<Array<{ px: number; py: number; age: number }>>([]);
   const isDarkRef  = useRef(isDark);
+  const { shouldRender, shouldAnimate } = useAnimationGate(canvasRef);
   useEffect(() => { isDarkRef.current = isDark; }, [isDark]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !shouldRender) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
@@ -932,12 +947,12 @@ const PolarizationSphere: React.FC<{ theta: number; phi: number; isDark: boolean
       ctx.fillStyle = vecColor;
       ctx.fillText('|ψ⟩', px + 8, py - 6);
 
-      animRef.current = requestAnimationFrame(draw);
+      if (shouldAnimate) animRef.current = requestAnimationFrame(draw);
     };
 
     draw();
     return () => cancelAnimationFrame(animRef.current);
-  }, [theta, phi, isDark]);
+  }, [theta, phi, isDark, shouldAnimate, shouldRender]);
 
   return <canvas ref={canvasRef} className="w-full rounded-2xl" style={{ height: 192 }} />;
 };
@@ -955,6 +970,7 @@ interface SystemHUDProps {
 // ──────────────────────────────────────────────────────────────
 const SystemHUD: React.FC<SystemHUDProps> = ({ telemetry: externalTelemetry }) => {
   const containerRef = React.useRef<HTMLDivElement>(null);
+  const scrollTimeoutRef = React.useRef<number | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [isDarkTheme, setIsDarkTheme] = useState(false);
   const [metrics, setMetrics] = useState<TelemetryMetrics>(() => externalTelemetry || {
@@ -979,6 +995,10 @@ const SystemHUD: React.FC<SystemHUDProps> = ({ telemetry: externalTelemetry }) =
     { label: 'Entanglement Verified', detail: 'Bell visibility above secure threshold.', timestamp: formatTimestamp(new Date(Date.now() - 47000)) },
     { label: 'Rekey Scheduled', detail: 'Next key refresh scheduled in 15 min.', timestamp: formatTimestamp(new Date(Date.now() - 88000)) },
   ]);
+
+  useEffect(() => () => {
+    if (scrollTimeoutRef.current !== null) window.clearTimeout(scrollTimeoutRef.current);
+  }, []);
 
   useEffect(() => {
     const updateTheme = () => {
@@ -1110,7 +1130,11 @@ const SystemHUD: React.FC<SystemHUDProps> = ({ telemetry: externalTelemetry }) =
               type="button"
               onClick={() => {
                 setExpanded(prev => !prev);
-                setTimeout(() => containerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+                if (scrollTimeoutRef.current !== null) window.clearTimeout(scrollTimeoutRef.current);
+                scrollTimeoutRef.current = window.setTimeout(() => {
+                  scrollTimeoutRef.current = null;
+                  containerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 120);
               }}
               className="px-4 py-2 rounded-full border border-surface-border bg-surface-panel text-[10px] font-black uppercase tracking-[0.25em] text-content-main hover:bg-quantum-500/10 transition-colors"
             >
