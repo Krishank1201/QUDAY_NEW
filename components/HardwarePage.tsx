@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { motion, useMotionValue, useTransform, useSpring } from 'framer-motion';
+import React, { useState, useEffect, useRef } from 'react';
+import { motion, useMotionValue, useTransform, useSpring, useReducedMotion } from 'framer-motion';
 import { Language, Product } from '../types';
 import { generateProductPDF } from '../services/pdfGenerator';
 import { WorkflowParticleTrails } from './WorkflowParticleTrails';
@@ -22,23 +22,38 @@ const RippleButton: React.FC<{
   title?: string;
 }> = ({ onClick, children, className, title }) => {
   const [ripples, setRipples] = useState<{ id: number; x: number; y: number; size: number }[]>([]);
+  const prefersReducedMotion = useReducedMotion();
+  const nextRippleId = useRef(0);
+  const rippleTimeoutsRef = useRef<Map<number, number>>(new Map());
+
+  useEffect(() => () => {
+    rippleTimeoutsRef.current.forEach((timeoutId) => window.clearTimeout(timeoutId));
+    rippleTimeoutsRef.current.clear();
+  }, []);
 
   const createRipple = (e: React.MouseEvent<HTMLButtonElement>) => {
+    onClick();
+    if (prefersReducedMotion) return;
+
     const button = e.currentTarget;
     const rect = button.getBoundingClientRect();
     const size = Math.max(rect.width, rect.height);
     const x = e.clientX - rect.left - size / 2;
     const y = e.clientY - rect.top - size / 2;
 
-    const newRipple = { id: Date.now(), x, y, size };
+    const newRipple = { id: ++nextRippleId.current, x, y, size };
     setRipples((prev) => [...prev, newRipple]);
 
-    setTimeout(() => {
-      onClick();
-    }, 150);
+    const timeoutId = window.setTimeout(() => removeRipple(newRipple.id), 700);
+    rippleTimeoutsRef.current.set(newRipple.id, timeoutId);
   };
 
   const removeRipple = (id: number) => {
+    const timeoutId = rippleTimeoutsRef.current.get(id);
+    if (timeoutId !== undefined) {
+      window.clearTimeout(timeoutId);
+      rippleTimeoutsRef.current.delete(id);
+    }
     setRipples((prev) => prev.filter((r) => r.id !== id));
   };
 

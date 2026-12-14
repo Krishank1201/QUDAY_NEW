@@ -5,10 +5,14 @@ interface QuantumBackgroundProps {
   isStatic?: boolean;
 }
 
+type Ripple = { x: number; y: number; r: number; maxR: number; speed: number; opacity: number };
+const MAX_ACTIVE_RIPPLES = 5;
+
 const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme, isStatic = false }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const mouseRef = useRef({ x: -1000, y: -1000, tx: -1000, ty: -1000 });
-  const ripplesRef = useRef<Array<{ x: number; y: number; r: number; maxR: number; speed: number; opacity: number }>>([]);
+  const ripplesRef = useRef<Ripple[]>([]);
+  const rippleTimeoutsRef = useRef<Set<number>>(new Set());
   const lastClickTime = useRef<number>(0);
   const scrollRef = useRef({ current: 0, target: 0 });
   const themeRef = useRef(theme);
@@ -32,6 +36,20 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme, isStatic =
     let height = window.innerHeight;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
     let maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+
+    const clearRippleTimeouts = () => {
+      rippleTimeoutsRef.current.forEach((timeoutId) => window.clearTimeout(timeoutId));
+      rippleTimeoutsRef.current.clear();
+    };
+
+    const addRipple = (ripple: Ripple) => {
+      if (isReducedMotion || isStatic || isDisposed) return;
+      const activeRipples = ripplesRef.current;
+      if (activeRipples.length >= MAX_ACTIVE_RIPPLES) {
+        activeRipples.splice(0, activeRipples.length - MAX_ACTIVE_RIPPLES + 1);
+      }
+      activeRipples.push(ripple);
+    };
 
     const resizeCanvas = () => {
       width = window.innerWidth;
@@ -129,6 +147,8 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme, isStatic =
 
     // Click interactive ripple triggering
     const handleMouseDown = (e: MouseEvent) => {
+      if (isReducedMotion || isStatic) return;
+
       const now = performance.now();
       const clickInterval = now - lastClickTime.current;
       lastClickTime.current = now;
@@ -137,7 +157,7 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme, isStatic =
       const intensity = Math.min(1.4, Math.max(0.7, 350 / Math.max(180, clickInterval)));
 
       // Primary shockwave concentric ring
-      ripplesRef.current.push({
+      addRipple({
         x: e.clientX,
         y: e.clientY,
         r: 0,
@@ -147,8 +167,9 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme, isStatic =
       });
 
       // Secondary delayed wave for complex interference patterns
-      setTimeout(() => {
-        ripplesRef.current.push({
+      const timeoutId = window.setTimeout(() => {
+        rippleTimeoutsRef.current.delete(timeoutId);
+        addRipple({
           x: e.clientX,
           y: e.clientY,
           r: 0,
@@ -157,6 +178,7 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme, isStatic =
           opacity: 0.45 * intensity,
         });
       }, 120);
+      rippleTimeoutsRef.current.add(timeoutId);
 
       // Kinetic repulsion flow - push closest nodes outward
       particles.forEach((p) => {
@@ -177,7 +199,7 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme, isStatic =
       const customEvent = e as CustomEvent<{ x: number; y: number }>;
       const { x, y } = customEvent.detail;
 
-      ripplesRef.current.push({
+      addRipple({
         x,
         y,
         r: 0,
@@ -718,6 +740,10 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme, isStatic =
 
     const handleMotionChange = (e: MediaQueryListEvent) => {
       isReducedMotion = e.matches;
+      if (isReducedMotion) {
+        clearRippleTimeouts();
+        ripplesRef.current = [];
+      }
       stopLoop();
       startLoop();
     };
@@ -728,6 +754,8 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme, isStatic =
     return () => {
       isDisposed = true;
       stopLoop();
+      clearRippleTimeouts();
+      ripplesRef.current = [];
       docResizeObserver.disconnect();
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('scroll', handleScroll);
