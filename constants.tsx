@@ -243,7 +243,7 @@ export const getLocalizedContent = (lang: Language) => ({
       bio: lang === Language.EN 
         ? 'Leading the engineering of physical-layer security protocols and optical hardware integration.' 
         : 'Leitet das Engineering der Sicherheitsprotokolle auf physikalischer Ebene und die Integration optischer Hardware.',
-      image: '/team/Koushik.webp',
+      image: '/team/Uday.webp',
       imagePosition: '50% 50%',
       linkedin: 'https://www.linkedin.com/in/koushikd21/'
     },
@@ -254,7 +254,7 @@ export const getLocalizedContent = (lang: Language) => ({
       bio: lang === Language.EN 
         ? 'Orchestrating the operational deployment of quantum nodes and global supply chain logistics.' 
         : 'Orchestrierung des operativen Einsatzes von Quantenknoten und der globalen Lieferkettenlogistik.',
-      image: '/team/Uday.webp',
+      image: '/team/Koushik.webp',
       imagePosition: '50% 10%',
       linkedin: 'https://www.linkedin.com/in/krishank-d-boswan-343894226/'
     }
