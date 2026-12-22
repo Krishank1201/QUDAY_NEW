@@ -64,10 +64,13 @@ const FAQSection: React.FC<FAQSectionProps> = ({ lang }) => {
 
         <div className="space-y-4">
           {(showAll ? faqs : faqs.slice(0, 3)).map((faq, i) => (
-            <div key={i} className="border border-surface-border rounded-2xl overflow-hidden bg-surface-panel/30">
+            <div key={i} className="border border-surface-border rounded-2xl overflow-hidden bg-surface-panel/30 shadow-[0_2px_12px_-8px_rgba(15,23,42,0.18)]">
               <button
                 onClick={() => setOpenIndex(openIndex === i ? null : i)}
-                className="w-full px-8 py-6 text-left flex justify-between items-center hover:bg-surface-panel/50 transition-colors"
+                type="button"
+                aria-expanded={openIndex === i}
+                aria-controls={`faq-answer-${i}`}
+                className="faq-trigger w-full px-5 md:px-8 py-5 md:py-6 min-h-14 text-left flex justify-between items-center hover:bg-surface-panel/50 transition-colors"
               >
                 <span className="font-bold text-lg text-content-main pr-8">{faq.q}</span>
                 <div className={`w-8 h-8 rounded-full flex items-center justify-center bg-quantum-500/10 text-quantum-500 transition-transform duration-300 ${openIndex === i ? 'rotate-180' : ''}`}>
@@ -82,7 +85,7 @@ const FAQSection: React.FC<FAQSectionProps> = ({ lang }) => {
                     exit={{ height: 0, opacity: 0 }}
                     className="overflow-hidden"
                   >
-                    <div className="px-8 pb-6 text-content-dim font-light leading-relaxed border-t border-surface-border/50 pt-4">
+                    <div id={`faq-answer-${i}`} className="faq-answer px-5 md:px-8 pb-6 text-content-dim font-light leading-relaxed border-t border-surface-border/50 pt-4">
                       {faq.a}
                     </div>
                   </motion.div>
@@ -96,7 +99,8 @@ const FAQSection: React.FC<FAQSectionProps> = ({ lang }) => {
           <button
             type="button"
             onClick={() => setShowAll(prev => !prev)}
-            className="px-6 py-3 rounded-full bg-quantum-500 text-surface-base font-semibold hover:bg-quantum-400 transition-colors"
+            aria-expanded={showAll}
+            className="btn-primary px-6 py-3 rounded-full min-h-11 font-semibold"
           >
             {showAll ? (lang === Language.EN ? 'Show less' : 'Weniger anzeigen') : (lang === Language.EN ? 'Show more' : 'Mehr anzeigen')}
           </button>

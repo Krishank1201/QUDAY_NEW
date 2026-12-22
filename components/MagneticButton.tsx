@@ -7,6 +7,10 @@ interface MagneticButtonProps {
   className?: string;
   glowColor?: string;
   id?: string;
+  type?: 'button' | 'submit' | 'reset';
+  disabled?: boolean;
+  'aria-label'?: string;
+  'aria-current'?: 'page' | 'step' | 'location' | 'date' | 'time' | 'true';
 }
 
 export const MagneticButton: React.FC<MagneticButtonProps> = ({
@@ -14,7 +18,11 @@ export const MagneticButton: React.FC<MagneticButtonProps> = ({
   onClick,
   className = '',
   glowColor = 'rgba(249, 115, 22, 0.45)',
-  id
+  id,
+  type = 'button',
+  disabled = false,
+  'aria-label': ariaLabel,
+  'aria-current': ariaCurrent
 }) => {
   const ref = useRef<HTMLDivElement>(null);
   const [isHovered, setIsHovered] = useState(false);
@@ -64,6 +72,10 @@ export const MagneticButton: React.FC<MagneticButtonProps> = ({
       className="inline-block relative"
     >
       <motion.button
+        type={type}
+        disabled={disabled}
+        aria-label={ariaLabel}
+        aria-current={ariaCurrent}
         onClick={onClick}
         style={{
           x: springX,

@@ -25,8 +25,24 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme, isDashboar
     if (!ctx) return;
 
     let animationFrameId = 0;
-    let width = (canvas.width = window.innerWidth);
-    let height = (canvas.height = window.innerHeight);
+    let width = 0;
+    let height = 0;
+    let gridPoints = new Float32Array(0);
+    const resizeCanvas = () => {
+      const nextWidth = window.innerWidth;
+      const nextHeight = window.innerHeight;
+      if (nextWidth === width && nextHeight === height) return false;
+
+      width = nextWidth;
+      height = nextHeight;
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== height) canvas.height = height;
+      const maxColumns = Math.ceil(width / 75) + 1;
+      const maxRows = Math.ceil(height / 75) + 1;
+      gridPoints = new Float32Array(maxColumns * maxRows * 2);
+      return true;
+    };
+    resizeCanvas();
     const addRipple = (ripple: typeof ripplesRef.current[number]) => {
       if (ripplesRef.current.length >= MAX_ACTIVE_RIPPLES) {
         ripplesRef.current.splice(0, ripplesRef.current.length - MAX_ACTIVE_RIPPLES + 1);
@@ -40,9 +56,7 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme, isDashboar
 
     // Handle initial resize and clean window binding
     const handleResize = () => {
-      width = canvas.width = window.innerWidth;
-      height = canvas.height = window.innerHeight;
-      if (!shouldAnimate) render();
+      if (resizeCanvas() && !shouldAnimate) render();
     };
     window.addEventListener('resize', handleResize);
 
@@ -389,10 +403,7 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme, isDashboar
       const cols = Math.ceil(width / gridSpacingX) + 1;
       const rows = Math.ceil(height / gridSpacingY) + 1;
 
-      const gridPoints: Array<Array<{ x: number; y: number }>> = [];
-
       for (let r = 0; r < rows; r++) {
-        gridPoints[r] = [];
         for (let c = 0; c < cols; c++) {
           const origX = c * gridSpacingX;
           const origY = r * gridSpacingY;
@@ -438,7 +449,9 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme, isDashboar
             }
           });
 
-          gridPoints[r].push({ x: ptX, y: ptY });
+          const pointIndex = (r * cols + c) * 2;
+          gridPoints[pointIndex] = ptX;
+          gridPoints[pointIndex + 1] = ptY;
         }
       }
 
@@ -447,9 +460,9 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme, isDashboar
       for (let r = 0; r < rows; r++) {
         ctx.beginPath();
         for (let c = 0; c < cols; c++) {
-          const pt = gridPoints[r][c];
-          if (c === 0) ctx.moveTo(pt.x, pt.y);
-          else ctx.lineTo(pt.x, pt.y);
+          const pointIndex = (r * cols + c) * 2;
+          if (c === 0) ctx.moveTo(gridPoints[pointIndex], gridPoints[pointIndex + 1]);
+          else ctx.lineTo(gridPoints[pointIndex], gridPoints[pointIndex + 1]);
         }
         ctx.strokeStyle = `rgba(${pColor}, ${gridOpacity})`;
         ctx.stroke();
@@ -459,9 +472,9 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme, isDashboar
       for (let c = 0; c < cols; c++) {
         ctx.beginPath();
         for (let r = 0; r < rows; r++) {
-          const pt = gridPoints[r][c];
-          if (r === 0) ctx.moveTo(pt.x, pt.y);
-          else ctx.lineTo(pt.x, pt.y);
+          const pointIndex = (r * cols + c) * 2;
+          if (r === 0) ctx.moveTo(gridPoints[pointIndex], gridPoints[pointIndex + 1]);
+          else ctx.lineTo(gridPoints[pointIndex], gridPoints[pointIndex + 1]);
         }
         ctx.strokeStyle = `rgba(${pColor}, ${gridOpacity})`;
         ctx.stroke();

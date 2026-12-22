@@ -9,12 +9,25 @@
    ============================================================ */
 :root {
     /* Morning Laboratory — Light Mode defaults */
-    --surface-base: #faf9f6;
+    --surface-base: #fffefc;
     --surface-panel: rgba(255, 255, 255, 0.96);
-    --surface-border: rgba(249, 115, 22, 0.24);
-    --content-main: #081025;
-    --content-dim: #475569;
-    --content-sub: #64748b;
+    --surface-border: #e7e5e4;
+    --content-main: #1c1917;
+    --content-dim: #57534e;
+    --content-sub: #78716c;
+    --surface-elevated: #ffffff;
+    --divider: #d6d3d1;
+    --success: #15803d;
+    --warning: #b45309;
+    --error: #b91c1c;
+    --info: #0369a1;
+    --focus-ring: rgba(234, 88, 12, 0.42);
+    --radius-sm: 0.75rem;
+    --radius-md: 1.25rem;
+    --radius-lg: 2rem;
+    --shadow-sm: 0 2px 10px -4px rgba(15, 23, 42, 0.12);
+    --shadow-md: 0 12px 32px -12px rgba(15, 23, 42, 0.16);
+    --shadow-accent: 0 12px 28px -10px rgba(234, 88, 12, 0.32);
     /* Quantum Orange palette */
     --q-50: #fff7ed;
     --q-100: #ffedd5;
@@ -387,12 +400,25 @@ body::before {
    THEME — IR (Light Orange) & UV (Dark Purple)
    ============================================================ */
 .theme-ir {
-    --surface-base: #fbf7f0;
+    --surface-base: #fffefc;
     --surface-panel: rgba(255, 255, 255, 0.96);
-    --surface-border: rgba(234, 88, 12, 0.22);
-    --content-main: #081025;
-    --content-dim: #475569;
-    --content-sub: #64748b;
+    --surface-border: #e7e5e4;
+    --content-main: #1c1917;
+    --content-dim: #57534e;
+    --content-sub: #78716c;
+    --surface-elevated: #ffffff;
+    --divider: #ddd6d3;
+    --success: #15803d;
+    --warning: #b45309;
+    --error: #b91c1c;
+    --info: #0369a1;
+    --focus-ring: rgba(234, 88, 12, 0.42);
+    --radius-sm: 0.75rem;
+    --radius-md: 1.25rem;
+    --radius-lg: 2rem;
+    --shadow-sm: 0 2px 10px -4px rgba(15, 23, 42, 0.12);
+    --shadow-md: 0 12px 32px -12px rgba(15, 23, 42, 0.16);
+    --shadow-accent: 0 12px 28px -10px rgba(234, 88, 12, 0.32);
     --q-50: #fff7ed;
     --q-100: #ffedd5;
     --q-200: #fed7aa;
@@ -424,6 +450,19 @@ body::before {
     --content-main: #e2e8f0;
     --content-dim: #94a3b8;
     --content-sub: #718096;
+    --surface-elevated: rgba(14, 20, 35, 0.96);
+    --divider: rgba(255, 255, 255, 0.08);
+    --success: #4ade80;
+    --warning: #fbbf24;
+    --error: #fb7185;
+    --info: #38bdf8;
+    --focus-ring: rgba(168, 85, 247, 0.55);
+    --radius-sm: 0.75rem;
+    --radius-md: 1.25rem;
+    --radius-lg: 2rem;
+    --shadow-sm: 0 2px 10px -4px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 12px 32px -12px rgba(0, 0, 0, 0.55);
+    --shadow-accent: 0 12px 28px -10px rgba(168, 85, 247, 0.38);
     --q-50: #faf5ff;
     --q-100: #f3e8ff;
     --q-200: #e9d5ff;
@@ -599,13 +638,43 @@ h1, h2, h3, h4, h5, h6 { letter-spacing: -0.02em; }
 .interactive:active { transform: scale(0.97); }
 
 button:not([disabled]) {
-    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-                box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-                background-color 0.25s ease,
-                border-color 0.25s ease,
-                color 0.25s ease !important;
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                box-shadow 0.2s ease,
+                background-color 0.2s ease,
+                border-color 0.2s ease,
+                color 0.2s ease;
 }
-button:not([disabled]):active { transform: scale(0.95) !important; }
+button:not([disabled]):active { transform: scale(0.97); }
+button:focus-visible,
+[role="button"]:focus-visible {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 3px;
+}
+button:disabled {
+    cursor: not-allowed;
+}
+
+.btn-primary {
+    background: var(--q-500);
+    color: #ffffff;
+    border: 1px solid var(--q-500);
+}
+.btn-primary:hover { background: var(--q-600); color: #ffffff; border-color: var(--q-600); }
+.btn-primary:active { background: var(--q-700); color: #ffffff; border-color: var(--q-700); }
+.btn-primary:disabled {
+    background: var(--q-300);
+    color: rgba(255, 255, 255, 0.92);
+    border-color: var(--q-300);
+    box-shadow: none;
+}
+.btn-secondary {
+    background: #ffffff;
+    color: var(--q-700);
+    border: 1px solid var(--q-200);
+}
+.btn-secondary:hover { background: var(--q-50); color: var(--q-700); border-color: var(--q-300); }
+.btn-secondary:active { background: var(--q-100); color: var(--q-800); }
+.theme-uv .btn-secondary { background: var(--surface-panel); color: #d8b4fe; border-color: rgba(168,85,247,0.35); }
 
 /* Magnetic shimmer (nav hover) */
 nav button:hover { text-shadow: 0 0 20px var(--accent); }
@@ -675,7 +744,7 @@ canvas, svg, [data-framer-motion], .spotlight-card::before, .spotlight-card::aft
 }
 .theme-ir input::placeholder,
 .theme-ir textarea::placeholder {
-    color: #94a3b8 !important;
+    color: #64748b !important;
 }
 
 /* Light mode journey cards */
@@ -715,6 +784,40 @@ canvas, svg, [data-framer-motion], .spotlight-card::before, .spotlight-card::aft
 /* Text selection in light mode */
 .theme-ir ::selection {
     background-color: rgba(249, 115, 22, 0.15);
+    color: #0f172a;
+}
+
+/* ============================================================
+   PHASE 3 — SHARED COMPONENT CONSISTENCY
+   ============================================================ */
+.theme-ir {
+    --content-sub: #64748b;
+}
+
+.theme-ir .spotlight-card,
+.theme-ir .glass-panel,
+.theme-ir .journey-card {
+    border-radius: var(--radius-lg);
+    border-color: #ddd6d3;
+}
+
+.theme-ir .btn-primary,
+.theme-ir .btn-secondary,
+.theme-ir .quantum-btn {
+    min-height: 44px;
+}
+
+.theme-ir .btn-secondary {
+    background: var(--surface-elevated);
+}
+
+.theme-ir .faq-answer,
+.theme-ir .faq-trigger {
+    background: rgba(255, 255, 255, 0.72);
+}
+
+.theme-ir .faq-trigger[aria-expanded="true"] {
+    background: rgba(249, 115, 22, 0.06);
     color: #0f172a;
 }
 

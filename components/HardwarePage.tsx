@@ -1,11 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { lazy, Suspense, useState, useEffect } from 'react';
 import { motion, AnimatePresence, useMotionValue, useTransform, useSpring } from 'framer-motion';
 import { Language, Product } from '../types';
-import { generateProductPDF } from '../services/pdfGenerator';
-import { WorkflowParticleTrails } from './WorkflowParticleTrails';
-import { D3PhotonVisualizer } from './D3PhotonVisualizer';
+import { generateProductPDF } from '../services/lazyProductPdf';
 import { gsap } from 'gsap';
 import { usePrefersReducedMotion } from '../hooks/useAnimationGate';
+
+const WorkflowParticleTrails = lazy(() => import('./WorkflowParticleTrails'));
+const D3PhotonVisualizer = lazy(() =>
+  import('./D3PhotonVisualizer').then(module => ({ default: module.D3PhotonVisualizer }))
+);
 
 interface HardwarePageProps {
   lang: Language;
@@ -226,7 +229,11 @@ const ProductCard: React.FC<{
            {lang === Language.EN ? 'Details' : 'Details'}
          </RippleButton>
          <RippleButton 
-           onClick={() => generateProductPDF(prod, lang)} 
+           onClick={() => {
+             void generateProductPDF(prod, lang).catch((error: unknown) => {
+               console.error('Product PDF generation failed:', error);
+             });
+           }}
            className="px-5 py-4 bg-transparent border-2 border-content-main text-content-main hover:bg-content-main hover:text-surface-base rounded-full text-xs font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 interactive cursor-pointer group"
            title={lang === Language.EN ? "Download Specs PDF" : "Spezifikationen PDF herunterladen"}
          >
@@ -355,7 +362,9 @@ const HardwarePage: React.FC<HardwarePageProps> = ({ lang, content, protocols, p
                      <div className="h-1 flex-grow bg-gradient-to-r from-quantum-600 to-red-500 rounded-full mb-6"></div>
                      <p className="text-content-dim text-sm font-light leading-relaxed mb-6">High-fidelity ultraviolet source optimized for VIS spectrum analysis and standard silicon-based detector integration.</p>
                   </div>
-                  <D3PhotonVisualizer sourceType="A" />
+                  <Suspense fallback={<div className="mt-4 h-[180px] w-full rounded-[2rem] border border-surface-border/50 bg-surface-panel/10" />}>
+                    <D3PhotonVisualizer sourceType="A" />
+                  </Suspense>
                </motion.div>
                {/* Source B Visual (Red to IR) */}
                <motion.div 
@@ -372,7 +381,9 @@ const HardwarePage: React.FC<HardwarePageProps> = ({ lang, content, protocols, p
                      <div className="h-1 flex-grow bg-gradient-to-r from-orange-500 to-pink-500 rounded-full mb-6"></div>
                      <p className="text-content-dim text-sm font-light leading-relaxed mb-6">Telecommunication band source engineered for long-distance fiber deployment and minimal attenuation nodes.</p>
                   </div>
-                  <D3PhotonVisualizer sourceType="B" />
+                  <Suspense fallback={<div className="mt-4 h-[180px] w-full rounded-[2rem] border border-surface-border/50 bg-surface-panel/10" />}>
+                    <D3PhotonVisualizer sourceType="B" />
+                  </Suspense>
                </motion.div>
             </div>
 
@@ -385,7 +396,9 @@ const HardwarePage: React.FC<HardwarePageProps> = ({ lang, content, protocols, p
               className="flex flex-col md:flex-row items-center justify-between gap-12 p-12 glass-panel rounded-[3rem] border-dashed border-2 border-surface-border relative overflow-hidden"
             >
                {/* Ambient dynamic Three.js trails that connect Source module to Measurement node */}
-               <WorkflowParticleTrails theme={theme} />
+               <Suspense fallback={<div className="absolute inset-0 pointer-events-none" />}>
+                 <WorkflowParticleTrails theme={theme} />
+               </Suspense>
 
                <div id="workflow-step-01" className="text-center group relative z-10 w-full md:w-auto">
                   <div className="w-16 h-16 rounded-full bg-quantum-500/5 flex items-center justify-center text-quantum-500 mb-4 mx-auto group-hover:scale-110 transition-transform">

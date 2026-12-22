@@ -6,6 +6,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Qu‑Day | Quantum Cyber-Sovereignty</title>
     <meta name="description" content="Qu‑Day delivers quantum-grade cybersecurity hardware, software, and consultancy for a post-quantum world.">
+    <meta name="theme-color" content="#fffefc">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Qu‑Day">
+    <meta property="og:title" content="Qu‑Day | Quantum Cyber-Sovereignty">
+    <meta property="og:description" content="Quantum-grade cybersecurity hardware, software, and consultancy for a post-quantum world.">
+    <link rel="canonical" href="/">
+    <meta name="robots" content="index,follow">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 
     <!-- Preconnect for font performance -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,62 +25,6 @@
     <!-- Iconify -->
     <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
 
-    <!-- Tailwind via CDN (dev only) — with full config -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'monospace'],
-                        display: ['Space Grotesk', 'sans-serif'],
-                    },
-                    colors: {
-                        quantum: {
-                            50: 'var(--q-50)', 100: 'var(--q-100)',
-                            200: 'var(--q-200)', 300: 'var(--q-300)',
-                            400: 'var(--q-400)', 500: 'var(--q-500)',
-                            600: 'var(--q-600)', 700: 'var(--q-700)',
-                            800: 'var(--q-800)', 900: 'var(--q-900)',
-                        },
-                        surface: {
-                            base: 'var(--surface-base)',
-                            panel: 'var(--surface-panel)',
-                            border: 'var(--surface-border)',
-                        },
-                        content: {
-                            main: 'var(--content-main)',
-                            dim: 'var(--content-dim)',
-                            sub: 'var(--content-sub)',
-                        }
-                    },
-                    animation: {
-                        'float': 'float 6s ease-in-out infinite',
-                        'pulse-slow': 'pulse 6s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-                        'marquee': 'marquee 50s linear infinite',
-                        'spin-slow': 'spin 15s linear infinite',
-                        'shimmer': 'shimmer 2s linear infinite',
-                    },
-                    keyframes: {
-                        float: {
-                            '0%, 100%': { transform: 'translateY(0)' },
-                            '50%': { transform: 'translateY(-15px)' },
-                        },
-                        marquee: {
-                            '0%': { transform: 'translateX(0%)' },
-                            '100%': { transform: 'translateX(-50%)' },
-                        },
-                        shimmer: {
-                            '0%': { backgroundPosition: '-200% 0' },
-                            '100%': { backgroundPosition: '200% 0' },
-                        }
-                    }
-                }
-            }
-        }
-    </script>
 </head>
 
 <body class="noise-bg">
@@ -185,6 +137,7 @@
                 /* Store position in circular buffer */
                 posBuffer[posIndex] = { x: mouseX, y: mouseY };
                 posIndex = (posIndex + 1) % TRAIL_BUFFER;
+                if (!cursorAnimationFrame) cursorAnimationFrame = requestAnimationFrame(animateRing);
 
                 /* Spotlight hover card detection */
                 try {
@@ -249,7 +202,9 @@
                     trails[i].style.top = pos.y + 'px';
                 }
 
-                cursorAnimationFrame = requestAnimationFrame(animateRing);
+                if (Math.abs(mouseX - ringX) > 0.1 || Math.abs(mouseY - ringY) > 0.1) {
+                    cursorAnimationFrame = requestAnimationFrame(animateRing);
+                }
             }
 
             /* ── Hover detection ── */

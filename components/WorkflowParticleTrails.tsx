@@ -188,6 +188,11 @@ export const WorkflowParticleTrails: React.FC<WorkflowParticleTrailsProps> = ({ 
     resizeObserver.observe(container);
 
     const clock = new THREE.Clock();
+    const p0 = new THREE.Vector3();
+    const p1 = new THREE.Vector3();
+    const p2 = new THREE.Vector3();
+    const p3 = new THREE.Vector3();
+    const currentPos = new THREE.Vector3();
 
     const animate = () => {
       animationFrameRef.current = null;
@@ -229,10 +234,10 @@ export const WorkflowParticleTrails: React.FC<WorkflowParticleTrailsProps> = ({ 
         const streamOffsetY = (p.streamIndex - 1) * 12;
         const cpOffsetY = deltaX > 80 ? 45 : 22;
 
-        const p0 = new THREE.Vector3(s2d.x, s2d.y, 0);
-        const p1 = new THREE.Vector3(s2d.x + deltaX * 0.35, s2d.y + cpOffsetY + streamOffsetY, 0);
-        const p2 = new THREE.Vector3(s2d.x + deltaX * 0.65, s2d.y - cpOffsetY - streamOffsetY, 0);
-        const p3 = new THREE.Vector3(e2d.x, e2d.y, 0);
+        p0.set(s2d.x, s2d.y, 0);
+        p1.set(s2d.x + deltaX * 0.35, s2d.y + cpOffsetY + streamOffsetY, 0);
+        p2.set(s2d.x + deltaX * 0.65, s2d.y - cpOffsetY - streamOffsetY, 0);
+        p3.set(e2d.x, e2d.y, 0);
 
         const oneMinusT = 1 - t;
         const mt2 = oneMinusT * oneMinusT;
@@ -240,7 +245,7 @@ export const WorkflowParticleTrails: React.FC<WorkflowParticleTrailsProps> = ({ 
         const t2 = t * t;
         const t3 = t2 * t;
 
-        const currentPos = new THREE.Vector3()
+        currentPos.set(0, 0, 0)
           .addScaledVector(p0, mt3)
           .addScaledVector(p1, 3 * mt2 * t)
           .addScaledVector(p2, 3 * oneMinusT * t2)

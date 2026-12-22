@@ -1,25 +1,64 @@
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import React, { lazy, Suspense, useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import ContactPage from './components/ContactPage';
 import QuantumBackground from './components/QuantumBackground';
-import SystemHUD from './components/SystemHUD';
-import ProductDetailsModal from './components/ProductDetailsModal';
-import ConsultancyPage from './components/ConsultancyPage';
-import SoftwarePage from './components/SoftwarePage';
-import HardwarePage from './components/HardwarePage';
-import QKDDashboard from './components/QKDDashboard';
-import PulsePage from './components/PulsePage';
+import { LiveSystemHUD, TelemetryTicker } from './components/LiveTelemetry';
 import MagneticButton from './components/MagneticButton';
-import AboutPage from './components/AboutPage';
 import ComplianceBadges from './components/ComplianceBadges';
 import FAQSection from './components/FAQSection';
 import HowItWorks from './components/HowItWorks';
 import ErrorBoundary from './components/ErrorBoundary';
 
-import { Language, Product, JourneyMilestone, TelemetryMetrics } from './types';
+import { Language, Product, JourneyMilestone } from './types';
 import { getLocalizedContent } from './constants';
+
+type AppView = 'home' | 'consultancy' | 'software' | 'hardware' | 'qkd-dashboard' | 'pulse' | 'about';
+
+const viewFromPathname = (): AppView => {
+  const path = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+  const routes: Record<string, AppView> = {
+    '': 'home',
+    'home': 'home',
+    'software': 'software',
+    'consultancy': 'consultancy',
+    'hardware': 'hardware',
+    'qkd-dashboard': 'qkd-dashboard',
+    'dashboard': 'qkd-dashboard',
+    'pulse': 'pulse',
+    'about': 'about',
+  };
+  return routes[path] || 'home';
+};
+
+const pathnameForView = (view: AppView): string => view === 'home' ? '/' : `/${view}`;
+
+const routeTitles: Record<AppView, { en: string; de: string }> = {
+  home: { en: 'Qu‑Day | Quantum Cyber-Sovereignty', de: 'Qu‑Day | Quanten-Cybersouveränität' },
+  software: { en: 'Software Solutions | Qu‑Day', de: 'Softwarelösungen | Qu‑Day' },
+  consultancy: { en: 'Quantum Consultancy | Qu‑Day', de: 'Quantenberatung | Qu‑Day' },
+  hardware: { en: 'Quantum Hardware | Qu‑Day', de: 'Quanten-Hardware | Qu‑Day' },
+  'qkd-dashboard': { en: 'QKD Dashboard | Qu‑Day', de: 'QKD-Dashboard | Qu‑Day' },
+  pulse: { en: 'Quantum Pulse | Qu‑Day', de: 'Quantum Pulse | Qu‑Day' },
+  about: { en: 'About Qu‑Day', de: 'Über Qu‑Day' },
+};
+
+const loadConsultancyPage = () => import('./components/ConsultancyPage');
+const loadSoftwarePage = () => import('./components/SoftwarePage');
+const loadHardwarePage = () => import('./components/HardwarePage');
+const loadQKDDashboard = () => import('./components/TelemetryDashboard');
+const loadPulsePage = () => import('./components/PulsePage');
+const loadAboutPage = () => import('./components/AboutPage');
+const loadProductDetailsModal = () => import('./components/ProductDetailsModal');
+
+const ConsultancyPage = lazy(loadConsultancyPage);
+const SoftwarePage = lazy(loadSoftwarePage);
+const HardwarePage = lazy(loadHardwarePage);
+const QKDDashboard = lazy(loadQKDDashboard);
+const PulsePage = lazy(loadPulsePage);
+const AboutPage = lazy(loadAboutPage);
+const ProductDetailsModal = lazy(loadProductDetailsModal);
 
 const SearchOverlay: React.FC<{ 
   isOpen: boolean; 
@@ -27,6 +66,7 @@ const SearchOverlay: React.FC<{
   lang: Language;
   onNavigate: (id: string) => void;
 }> = ({ isOpen, onClose, lang, onNavigate }) => {
+  const previousFocusRef = useRef<HTMLElement | null>(null);
   const [query, setQuery] = useState('');
   const [logs, setLogs] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -57,6 +97,16 @@ const SearchOverlay: React.FC<{
 
   useEffect(() => {
     if (isOpen) {
+      previousFocusRef.current = document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+      const handleEscape = (event: KeyboardEvent) => {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          onClose();
+        }
+      };
+      window.addEventListener('keydown', handleEscape);
       const initialLogs = [
         "> INITIALIZING QUANTUM SEARCH ENGINE...",
         "> ESTABLISHING SYMMETRIC LINKS...",
@@ -72,7 +122,11 @@ const SearchOverlay: React.FC<{
           clearInterval(interval);
         }
       }, 150);
-      return () => clearInterval(interval);
+      return () => {
+        clearInterval(interval);
+        window.removeEventListener('keydown', handleEscape);
+        previousFocusRef.current?.focus();
+      };
     } else {
       setLogs([]);
       setQuery('');
@@ -149,11 +203,12 @@ const SearchOverlay: React.FC<{
       initial={{ opacity: 0 }} 
       animate={{ opacity: 1 }} 
       exit={{ opacity: 0 }} 
-      className="fixed inset-0 z-[1200] bg-surface-base/95 backdrop-blur-3xl"
+      className="fixed inset-0 z-[60000] bg-surface-base/95 backdrop-blur-3xl"
     >
       <div className="absolute top-6 right-6 md:top-12 md:right-12 z-[99999]">
         <button 
           type="button"
+          aria-label={lang === Language.EN ? 'Close search' : 'Suche schließen'}
           onClick={(e) => { 
             e.stopPropagation();
             onNavigate('home'); 
@@ -208,7 +263,8 @@ const SearchOverlay: React.FC<{
                 className="absolute top-full left-0 right-0 mt-4 bg-surface-base border border-surface-border rounded-3xl p-3 shadow-[0_30px_60px_rgba(0,0,0,0.6)] z-[100] max-h-[50vh] overflow-y-auto scrollbar-thin scrollbar-thumb-quantum-500/50 scrollbar-track-transparent"
               >
                 {suggestions.map((suggestion, index) => (
-                  <div 
+                  <button
+                    type="button"
                     key={suggestion}
                     onClick={() => {
                       setQuery(suggestion);
@@ -222,7 +278,7 @@ const SearchOverlay: React.FC<{
                     <span className="ml-auto text-xs font-mono text-content-sub opacity-50 capitalize">
                       Navigate to {keywordsMap[suggestion]}
                     </span>
-                  </div>
+                  </button>
                 ))}
               </motion.div>
             )}
@@ -288,20 +344,10 @@ const App: React.FC = () => {
     return (stored as 'uv' | 'ir') || 'ir';
   });
   const [activeSection, setActiveSection] = useState('home');
-  const [view, setView] = useState<'home' | 'consultancy' | 'software' | 'hardware' | 'qkd-dashboard' | 'pulse' | 'about'>('home');
+  const [view, setView] = useState<AppView>(() => viewFromPathname());
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [preDashboardTheme, setPreDashboardTheme] = useState<'uv' | 'ir' | null>(null);
-  const [telemetry, setTelemetry] = useState<TelemetryMetrics>({
-    fidelity: 98.1,
-    qber: 1.1,
-    secureKeyRate: 16.8,
-    sync: 99.9,
-    photonPairs: 5620,
-    channelLoss: 6.4,
-    heralding: 44.3,
-  });
-
   const clearPendingNavigationScroll = useCallback(() => {
     pendingNavigationFramesRef.current.forEach(frameId => window.cancelAnimationFrame(frameId));
     pendingNavigationFramesRef.current = [];
@@ -313,32 +359,33 @@ const App: React.FC = () => {
 
   useEffect(() => clearPendingNavigationScroll, [clearPendingNavigationScroll]);
 
-  // Central telemetry update loop — keeps SystemHUD, QKDDashboard, and ticker in 100% sync
-  useEffect(() => {
-    const id = setInterval(() => {
-      setTelemetry(prev => {
-        const fidelity = Math.min(98.8, Math.max(95.8, prev.fidelity + (Math.random() - 0.48) * 0.40));
-        const qber     = Math.min(2.4,  Math.max(0.9,  prev.qber     + (Math.random() - 0.46) * 0.18));
-        const secureKeyRate = Math.min(18.8, Math.max(11.5, prev.secureKeyRate + (Math.random() - 0.5) * 1.2));
-        const sync     = Math.min(100,  Math.max(99.4, prev.sync     + (Math.random() - 0.5) * 0.04));
-        const photonPairs   = Math.min(6100, Math.max(4400, prev.photonPairs   + (Math.random() - 0.5) * 220));
-        const channelLoss   = Math.min(8.4,  Math.max(6.5,  prev.channelLoss   + (Math.random() - 0.5) * 0.25));
-        const heralding     = Math.min(44.9, Math.max(39.4, prev.heralding     + (Math.random() - 0.5) * 0.5));
-        return {
-          fidelity,
-          qber,
-          secureKeyRate,
-          sync,
-          photonPairs,
-          channelLoss,
-          heralding,
-        };
-      });
-    }, 1200);
-    return () => clearInterval(id);
-  }, []);
-
   const content = useMemo(() => getLocalizedContent(lang), [lang]);
+  const prefetchRoute = useCallback((id: string) => {
+    switch (id) {
+      case 'software':
+      case 'services':
+      case 'products':
+        void loadSoftwarePage();
+        break;
+      case 'consultancy':
+        void loadConsultancyPage();
+        break;
+      case 'pulse':
+      case 'news':
+        void loadPulsePage();
+        break;
+      case 'hardware':
+        void loadHardwarePage();
+        break;
+      case 'qkd-dashboard':
+        void loadQKDDashboard();
+        break;
+      case 'about':
+      case 'team':
+        void loadAboutPage();
+        break;
+    }
+  }, []);
 
   useEffect(() => {
     if (theme === 'ir') {
@@ -350,6 +397,36 @@ const App: React.FC = () => {
     }
     localStorage.setItem('Qu‑Day-theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    const expectedPath = pathnameForView(view);
+    const currentPath = window.location.pathname;
+    const knownRoute = currentPath === '/' ||
+      ['/software', '/consultancy', '/hardware', '/qkd-dashboard', '/dashboard', '/pulse', '/about', '/home'].includes(currentPath);
+    if (window.location.pathname !== expectedPath) {
+      if (!knownRoute) {
+        window.history.replaceState({ view }, '', expectedPath);
+      } else {
+        window.history.pushState({ view }, '', expectedPath);
+      }
+    }
+
+    document.title = routeTitles[view][lang === Language.EN ? 'en' : 'de'];
+    document.documentElement.lang = lang === Language.EN ? 'en' : 'de';
+
+    const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    canonical?.setAttribute('href', `${window.location.origin}${expectedPath}`);
+  }, [view, lang]);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      const nextView = viewFromPathname();
+      setView(nextView);
+      clearPendingNavigationScroll();
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [clearPendingNavigationScroll]);
 
   // Removed double-click text phase-shift effect for better UX
   // Users can now select and interact with text normally
@@ -396,6 +473,7 @@ const App: React.FC = () => {
 
 
   const handleNavigate = (id: string) => {
+    prefetchRoute(id);
     clearPendingNavigationScroll();
     const fullPageViews = ['consultancy', 'software', 'hardware', 'qkd-dashboard', 'pulse', 'about'];
     if (fullPageViews.includes(id)) {
@@ -447,6 +525,7 @@ const App: React.FC = () => {
         lang={lang} 
         setLang={setLang} 
         onNavigate={handleNavigate} 
+        onPrefetchRoute={prefetchRoute}
         currentPage={view === 'home' ? activeSection : view} 
         onOpenSearch={() => setIsSearchOpen(true)} 
         theme={theme} 
@@ -457,18 +536,22 @@ const App: React.FC = () => {
 
       <main className="flex-grow relative z-10">
         <ErrorBoundary title="Page Rendering Alert" onReset={() => setView('home')}>
-          <AnimatePresence mode="popLayout">
             <motion.div
               key={view}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.2, ease: 'easeOut' }}
             >
+              <Suspense fallback={
+                <div className="min-h-[65vh] flex items-center justify-center gap-3 text-content-dim" role="status">
+                  <span className="w-5 h-5 rounded-full border-2 border-quantum-500/30 border-t-quantum-500 animate-spin" aria-hidden="true" />
+                  <span>Loading page...</span>
+                </div>
+              }>
               {view === 'consultancy' && <ConsultancyPage lang={lang} content={content.consultancyPage} onBack={() => setView('home')} onNavigate={handleNavigate} />}
               {view === 'software' && <SoftwarePage lang={lang} content={content.softwarePage} onBack={() => setView('home')} onLaunchDashboard={() => handleNavigate('qkd-dashboard')} />}
               {view === 'hardware' && <HardwarePage lang={lang} content={content.hardwarePage} protocols={content.protocols} products={content.products.items} onBack={() => setView('home')} onProductSelect={setSelectedProduct} theme={theme} />}
-              {view === 'qkd-dashboard' && <QKDDashboard lang={lang} onBack={() => handleNavigate('home')} theme={theme} toggleTheme={toggleTheme} telemetry={telemetry} />}
+              {view === 'qkd-dashboard' && <QKDDashboard lang={lang} onBack={() => handleNavigate('home')} theme={theme} toggleTheme={toggleTheme} />}
               {view === 'pulse' && <PulsePage lang={lang} />}
               {view === 'about' && <AboutPage lang={lang} content={content} onBack={() => setView('home')} />}
 
@@ -523,31 +606,13 @@ const App: React.FC = () => {
                   </div>
 
                   <div className="lg:col-span-5">
-                    <SystemHUD telemetry={telemetry} />
+                    <LiveSystemHUD />
                   </div>
                 </div>
               </div>
 
               <div className="absolute bottom-0 left-0 right-0 border-y border-surface-border py-4 bg-surface-base/50 backdrop-blur-sm overflow-hidden">
-                <div className="flex gap-20 animate-marquee whitespace-nowrap text-[9px] font-mono text-quantum-500/60 uppercase tracking-[0.3em] font-bold">
-                  {[...[
-                    `// ENTANGLEMENT FIDELITY: ${telemetry.fidelity.toFixed(2)}%`,
-                    '// STATUS: OPTIMAL',
-                    '// NODE: JENA_HUB_01',
-                    '// PROTOCOL: BBM92 | BB84 | E91 | RI-QKD',
-                    `// SECURED KEY RATE: ${telemetry.secureKeyRate.toFixed(1)} Mb/s`,
-                    `// QBER: ${telemetry.qber.toFixed(2)}%`,
-                    '// ORIGIN: JENA_GER',
-                  ], ...[
-                    `// ENTANGLEMENT FIDELITY: ${telemetry.fidelity.toFixed(2)}%`,
-                    '// STATUS: OPTIMAL',
-                    '// NODE: JENA_HUB_01',
-                    '// PROTOCOL: BBM92 | BB84 | E91 | RI-QKD',
-                    `// SECURED KEY RATE: ${telemetry.secureKeyRate.toFixed(1)} Mb/s`,
-                    `// QBER: ${telemetry.qber.toFixed(2)}%`,
-                    '// ORIGIN: JENA_GER',
-                  ]].map((item, i) => <span key={i} className="flex items-center gap-3"><iconify-icon icon="solar:star-bold"></iconify-icon> {item}</span>)}
-                </div>
+                <TelemetryTicker />
               </div>
             </section>
 
@@ -674,8 +739,8 @@ const App: React.FC = () => {
             </section>
           </>
         )}
+            </Suspense>
           </motion.div>
-        </AnimatePresence>
         </ErrorBoundary>
       </main>
 
@@ -683,7 +748,18 @@ const App: React.FC = () => {
       
       <AnimatePresence>
         {isSearchOpen && <SearchOverlay isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} lang={lang} onNavigate={handleNavigate} />}
-        {selectedProduct && <ProductDetailsModal product={selectedProduct} onClose={() => setSelectedProduct(null)} lang={lang} onNavigate={handleNavigate} />}
+        {selectedProduct && (
+          <ErrorBoundary title="Product details unavailable" onReset={() => setSelectedProduct(null)}>
+            <Suspense fallback={
+              <div className="fixed inset-0 z-[1100] flex items-center justify-center bg-surface-base/95 text-content-dim" role="status">
+                <span className="w-5 h-5 rounded-full border-2 border-quantum-500/30 border-t-quantum-500 animate-spin" aria-hidden="true" />
+                <span className="sr-only">Loading product details...</span>
+              </div>
+            }>
+              <ProductDetailsModal product={selectedProduct} onClose={() => setSelectedProduct(null)} lang={lang} onNavigate={handleNavigate} />
+            </Suspense>
+          </ErrorBoundary>
+        )}
       </AnimatePresence>
       </div>
     </>

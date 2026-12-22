@@ -8,6 +8,7 @@ interface NavbarProps {
   lang: Language;
   setLang: (l: Language) => void;
   onNavigate: (page: string) => void;
+  onPrefetchRoute?: (page: string) => void;
   currentPage: string;
   onOpenSearch: () => void;
   theme: 'uv' | 'ir';
@@ -17,7 +18,7 @@ interface NavbarProps {
 }
 
 const Navbar: React.FC<NavbarProps> = ({ 
-  lang, setLang, onNavigate, currentPage, onOpenSearch, theme, toggleTheme, labels, serviceItems
+  lang, setLang, onNavigate, onPrefetchRoute, currentPage, onOpenSearch, theme, toggleTheme, labels, serviceItems
 }) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
@@ -28,6 +29,17 @@ const Navbar: React.FC<NavbarProps> = ({
     const handleScroll = () => setIsScrolled(window.scrollY > 40);
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  useEffect(() => {
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setHoveredItem(null);
+        setIsMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
   }, []);
 
   const menu = [
@@ -72,11 +84,16 @@ const Navbar: React.FC<NavbarProps> = ({
             <div 
               key={item.id} 
               className={`relative animate-fade-in ${hoveredItem === item.id ? 'z-[60000]' : 'z-[50002]'}`}
-              onMouseEnter={() => setHoveredItem(item.id)}
+              onMouseEnter={() => {
+                setHoveredItem(item.id);
+                onPrefetchRoute?.(item.id);
+              }}
               onMouseLeave={() => setHoveredItem(null)}
             >
               <MagneticButton
                 onClick={() => onNavigate(item.id)}
+                aria-label={item.label}
+                aria-current={currentPage === item.id ? 'page' : undefined}
                 className={`px-5 py-2.5 rounded-full text-[10px] font-black uppercase tracking-widest transition-all relative z-10 cursor-pointer border-none bg-transparent select-none ${
                   currentPage === item.id 
                     ? 'text-quantum-500 font-extrabold' 
@@ -108,6 +125,9 @@ const Navbar: React.FC<NavbarProps> = ({
                         <button
                           key={service.id}
                           onClick={() => onNavigate(service.id)}
+                          onMouseEnter={() => onPrefetchRoute?.(service.id)}
+                          type="button"
+                          role="menuitem"
                           className="w-full text-left px-5 py-4 rounded-[1.8rem] hover:bg-quantum-500/15 transition-all group/item hover:translate-x-2 duration-300 mb-1 last:mb-0 cursor-pointer"
                         >
                           <div className="text-[12px] font-black text-content-main uppercase tracking-widest group-hover/item:text-quantum-500 transition-colors flex items-center gap-2">
@@ -130,6 +150,8 @@ const Navbar: React.FC<NavbarProps> = ({
           <div className="flex items-center gap-2.5 p-1 bg-surface-panel/15 rounded-full border border-surface-border/30 backdrop-blur-md">
             <button 
               onClick={onOpenSearch}
+              type="button"
+              aria-label="Open search"
               className="w-9 h-9 flex items-center justify-center rounded-full text-content-dim hover:text-quantum-500 hover:bg-quantum-500/10 transition-all cursor-pointer"
             >
               <iconify-icon icon="solar:magnifer-linear" width="18"></iconify-icon>
@@ -137,6 +159,8 @@ const Navbar: React.FC<NavbarProps> = ({
             <div className="w-[1px] h-4 bg-surface-border/40"></div>
             <button 
               onClick={toggleTheme}
+              type="button"
+              aria-label={theme === 'uv' ? 'Switch to light theme' : 'Switch to dark theme'}
               className="w-9 h-9 flex items-center justify-center rounded-full text-content-dim hover:text-quantum-500 hover:bg-quantum-500/10 transition-all cursor-pointer"
             >
               <iconify-icon icon={theme === 'uv' ? 'solar:sun-2-linear' : 'solar:moon-linear'} width="18"></iconify-icon>
@@ -154,6 +178,9 @@ const Navbar: React.FC<NavbarProps> = ({
               />
               <button
                 onClick={() => setLang(Language.EN)}
+                type="button"
+                aria-label="Switch language to English"
+                aria-pressed={lang === Language.EN}
                 className={`w-10 h-full flex items-center justify-center text-[9px] font-mono font-black tracking-wider transition-colors z-10 cursor-pointer ${
                   lang === Language.EN ? 'text-quantum-500' : 'text-content-dim/70 hover:text-content-main'
                 }`}
@@ -162,6 +189,9 @@ const Navbar: React.FC<NavbarProps> = ({
               </button>
               <button
                 onClick={() => setLang(Language.DE)}
+                type="button"
+                aria-label="Sprache auf Deutsch wechseln"
+                aria-pressed={lang === Language.DE}
                 className={`w-10 h-full flex items-center justify-center text-[9px] font-mono font-black tracking-wider transition-colors z-10 cursor-pointer ${
                   lang === Language.DE ? 'text-quantum-500' : 'text-content-dim/70 hover:text-content-main'
                 }`}
@@ -174,7 +204,10 @@ const Navbar: React.FC<NavbarProps> = ({
           {/* Mobile Hamburger Toggle Button */}
           <button 
             onClick={() => setIsMobileMenuOpen(prev => !prev)}
-            className="lg:hidden w-10 h-10 flex items-center justify-center rounded-full bg-surface-panel/30 border border-surface-border text-content-main hover:text-quantum-500 transition-all cursor-pointer"
+            type="button"
+            aria-expanded={isMobileMenuOpen}
+            aria-controls="mobile-navigation"
+            className="lg:hidden w-11 h-11 flex items-center justify-center rounded-full bg-surface-panel/30 border border-surface-border text-content-main hover:text-quantum-500 transition-all cursor-pointer"
             aria-label="Toggle Navigation Menu"
           >
             <iconify-icon icon={isMobileMenuOpen ? 'solar:close-circle-linear' : 'solar:hamburger-menu-linear'} width="22"></iconify-icon>
@@ -186,6 +219,7 @@ const Navbar: React.FC<NavbarProps> = ({
       <AnimatePresence>
         {isMobileMenuOpen && (
           <motion.div
+            id="mobile-navigation"
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
@@ -218,7 +252,7 @@ const Navbar: React.FC<NavbarProps> = ({
                             setIsMobileMenuOpen(false);
                             onNavigate(service.id);
                           }}
-                          className="w-full text-left py-2 px-3 text-[11px] font-semibold text-content-dim hover:text-quantum-500 transition-colors block"
+                          className="w-full text-left min-h-11 py-3 px-3 text-[11px] font-semibold text-content-dim hover:text-quantum-500 transition-colors block"
                         >
                           → {service.title}
                         </button>

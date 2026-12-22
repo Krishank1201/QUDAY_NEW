@@ -62,17 +62,6 @@ export class ErrorBoundary extends Component<Props, State> {
               A temporary decoherence event was detected in this view. The rest of the platform remains online.
             </p>
 
-            {this.state.error && (
-              <div className="bg-surface-base/80 border border-rose-500/20 rounded-xl p-3 mb-6 text-left overflow-hidden">
-                <div className="text-[9px] font-mono text-rose-400 font-bold uppercase tracking-widest mb-1 flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
-                  Diagnostic Exception
-                </div>
-                <div className="text-[10px] font-mono text-content-main truncate">
-                  {this.state.error.toString()}
-                </div>
-              </div>
-            )}
 
             <button
               onClick={this.handleReset}

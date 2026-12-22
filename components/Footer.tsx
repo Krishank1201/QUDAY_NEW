@@ -277,7 +277,7 @@ const Footer: React.FC<FooterProps> = ({ lang, content, theme }) => {
                       <iconify-icon icon="solar:check-circle-bold" className="text-quantum-400 text-xl"></iconify-icon>
                       <span className="text-[10px] text-quantum-400 font-black uppercase tracking-[0.2em]">{content.success}</span>
                     </div>
-                    <button onClick={() => setSubscribed(false)} className="text-quantum-400 hover:text-white transition-colors">
+                    <button type="button" aria-label={lang === 'EN' ? 'Dismiss subscription confirmation' : 'Abonnement-Bestätigung schließen'} onClick={() => setSubscribed(false)} className="w-11 h-11 flex items-center justify-center rounded-full text-quantum-400 hover:text-content-main hover:bg-surface-panel transition-colors">
                       <iconify-icon icon="solar:close-circle-linear" width="18"></iconify-icon>
                     </button>
                   </motion.div>
@@ -286,6 +286,7 @@ const Footer: React.FC<FooterProps> = ({ lang, content, theme }) => {
                     <div className="flex items-center gap-3">
                       <input 
                         type="email" 
+                        aria-label={lang === 'EN' ? 'Newsletter email address' : 'E-Mail-Adresse für Newsletter'}
                         value={email}
                         onChange={(e) => {
                           setEmail(e.target.value);
@@ -294,7 +295,7 @@ const Footer: React.FC<FooterProps> = ({ lang, content, theme }) => {
                         placeholder="name@agency.gov" 
                         className={`flex-1 bg-surface-panel border ${getBorderColor()} rounded-full px-8 py-5 text-sm focus:outline-none focus:ring-4 focus:ring-quantum-500/20 focus:border-quantum-500 transition-all text-content-main interactive`} 
                       />
-                      <button type="submit" className="w-14 h-14 rounded-full bg-quantum-500 text-surface-base flex items-center justify-center hover:scale-110 transition-transform interactive shadow-[0_0_20px_var(--cursor-glow)]">
+                      <button type="submit" aria-label={lang === 'EN' ? 'Subscribe to Quantum Pulse' : 'Quantum Pulse abonnieren'} className="w-14 h-14 shrink-0 rounded-full bg-quantum-500 text-surface-base flex items-center justify-center hover:scale-105 active:scale-95 transition-transform interactive shadow-[0_0_20px_var(--cursor-glow)]">
                         <iconify-icon icon="solar:arrow-right-linear" width="24"></iconify-icon>
                       </button>
                     </div>
@@ -334,7 +335,7 @@ const Footer: React.FC<FooterProps> = ({ lang, content, theme }) => {
               <h4 className="text-[10px] font-black uppercase tracking-[0.5em] text-content-main mb-10">Channels</h4>
               <div className="flex gap-6">
                 {socials.map(s => (
-                  <a key={s.label} href={s.url} className="w-12 h-12 flex-shrink-0 rounded-2xl bg-surface-panel border border-surface-border flex items-center justify-center text-content-dim hover:text-quantum-400 hover:border-quantum-500/50 hover:bg-quantum-500/5 transition-all interactive" title={s.label}>
+                  <a key={s.label} href={s.url} {...(s.url !== '#' ? { target: '_blank', rel: 'noopener noreferrer' } : {})} aria-label={s.label} className="w-12 h-12 flex-shrink-0 rounded-2xl bg-surface-panel border border-surface-border flex items-center justify-center text-content-dim hover:text-quantum-400 hover:border-quantum-500/50 hover:bg-quantum-500/5 transition-all interactive" title={s.label}>
                     <iconify-icon icon={s.icon} width="22"></iconify-icon>
                   </a>
                 ))}

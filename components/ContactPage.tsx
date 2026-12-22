@@ -188,6 +188,8 @@ const ContactPage: React.FC<ContactPageProps> = ({ lang, content }) => {
                         </label>
                         <input 
                           type="text" 
+                          maxLength={120}
+                          aria-invalid={errors.name ? 'true' : 'false'}
                           value={formData.name}
                           onChange={(e) => {
                             setFormData({...formData, name: e.target.value});
@@ -203,6 +205,8 @@ const ContactPage: React.FC<ContactPageProps> = ({ lang, content }) => {
                         </label>
                         <input 
                           type="email" 
+                          maxLength={254}
+                          aria-invalid={errors.email ? 'true' : 'false'}
                           value={formData.email}
                           onChange={(e) => {
                             setFormData({...formData, email: e.target.value});
@@ -219,6 +223,8 @@ const ContactPage: React.FC<ContactPageProps> = ({ lang, content }) => {
                       </label>
                       <input 
                         type="text" 
+                        maxLength={160}
+                        aria-invalid={errors.subject ? 'true' : 'false'}
                         value={formData.subject}
                         onChange={(e) => {
                           setFormData({...formData, subject: e.target.value});
@@ -234,6 +240,8 @@ const ContactPage: React.FC<ContactPageProps> = ({ lang, content }) => {
                       </label>
                       <textarea 
                         rows={5}
+                        maxLength={3000}
+                        aria-invalid={errors.message ? 'true' : 'false'}
                         value={formData.message}
                         onChange={(e) => {
                           setFormData({...formData, message: e.target.value});
@@ -258,8 +266,13 @@ const ContactPage: React.FC<ContactPageProps> = ({ lang, content }) => {
                       )}
                     </AnimatePresence>
 
-                    <button disabled={status === 'loading'} type="submit" className={`w-full bg-content-main text-surface-base font-black py-6 rounded-3xl transition-all shadow-xl hover:bg-quantum-500 hover:text-white hover:shadow-quantum-500/30 hover:scale-[1.02] uppercase tracking-[0.4em] text-xs ${status === 'loading' ? 'opacity-50 cursor-not-allowed' : 'active:scale-95'}`}>
-                      {status === 'loading' ? 'TRANSMITTING...' : content.labels.cta}
+                    <button disabled={status === 'loading'} type="submit" aria-busy={status === 'loading'} className={`btn-primary w-full font-black py-6 rounded-3xl transition-all shadow-xl uppercase tracking-[0.4em] text-xs ${status === 'loading' ? 'opacity-70 cursor-not-allowed' : 'active:scale-95'}`}>
+                      {status === 'loading' ? (
+                        <span className="inline-flex items-center gap-3">
+                          <span className="w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin" aria-hidden="true"></span>
+                          TRANSMITTING...
+                        </span>
+                      ) : content.labels.cta}
                     </button>
                   </motion.form>
                 )}

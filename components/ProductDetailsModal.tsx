@@ -2,7 +2,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { Product, Language } from '../types';
-import { generateProductPDF } from '../services/pdfGenerator';
+import { generateProductPDF } from '../services/lazyProductPdf';
 
 interface ProductDetailsModalProps {
   product: Product;
@@ -180,7 +180,11 @@ const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({ product, onCl
             </span>
             <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
               <button 
-                onClick={() => generateProductPDF(product, lang)}
+                onClick={() => {
+                  void generateProductPDF(product, lang).catch((error: unknown) => {
+                    console.error('Product PDF generation failed:', error);
+                  });
+                }}
                 className="px-6 py-4 bg-transparent font-black uppercase tracking-[0.2em] text-xs rounded-full transition-all flex items-center justify-center gap-2 interactive cursor-pointer"
                 style={{
                   border: '1px solid rgba(var(--accent-rgb), 0.3)',
