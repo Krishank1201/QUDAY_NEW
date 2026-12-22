@@ -232,7 +232,8 @@ export const getLocalizedContent = (lang: Language) => ({
       bio: lang === Language.EN 
         ? 'Pioneering the commercialization of quantum entanglement. Focusing on scalable architecture and strategic vision.' 
         : 'Pionierarbeit bei der Kommerzialisierung der Quantenverschränkung. Fokus auf skalierbare Architektur und strategische Vision.',
-      image: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&q=80&w=400',
+      image: '/team/Uday.webp',
+      imagePosition: '50% 22%',
       linkedin: 'https://www.linkedin.com/in/udaychandrashekara/'
     },
     {
@@ -242,7 +243,8 @@ export const getLocalizedContent = (lang: Language) => ({
       bio: lang === Language.EN 
         ? 'Leading the engineering of physical-layer security protocols and optical hardware integration.' 
         : 'Leitet das Engineering der Sicherheitsprotokolle auf physikalischer Ebene und die Integration optischer Hardware.',
-      image: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&q=80&w=400',
+      image: '/team/Koushik.webp',
+      imagePosition: '50% 45%',
       linkedin: 'https://www.linkedin.com/in/koushikd21/'
     },
     {
@@ -252,7 +254,8 @@ export const getLocalizedContent = (lang: Language) => ({
       bio: lang === Language.EN 
         ? 'Orchestrating the operational deployment of quantum nodes and global supply chain logistics.' 
         : 'Orchestrierung des operativen Einsatzes von Quantenknoten und der globalen Lieferkettenlogistik.',
-      image: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&q=80&w=400',
+      image: '/team/Krishank.webp',
+      imagePosition: '50% 35%',
       linkedin: 'https://www.linkedin.com/in/krishank-d-boswan-343894226/'
     }
   ] as TeamMember[],

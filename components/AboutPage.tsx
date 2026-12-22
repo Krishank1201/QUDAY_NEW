@@ -139,6 +139,11 @@ const AboutPage: React.FC<AboutPageProps> = ({ lang, content, onBack }) => {
                     <div className="absolute inset-0 rounded-full border-2 border-dashed border-surface-border group-hover:border-quantum-500/50 transition-all duration-700 group-hover:rotate-180" style={{ transitionDuration: '700ms' }}></div>
                     <img
                       src={m.image}
+                      width={144}
+                      height={144}
+                      loading="lazy"
+                      decoding="async"
+                      style={m.imagePosition ? { objectPosition: m.imagePosition } : undefined}
                       className="absolute inset-2 w-36 h-36 rounded-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700 shadow-2xl border-4 border-surface-panel z-10"
                       alt={m.name}
                     />
