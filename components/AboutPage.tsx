@@ -1,19 +1,22 @@
 import React from 'react';
-import { motion } from 'framer-motion';
+import { motion, type Variants } from 'framer-motion';
+import type { getLocalizedContent } from '../constants';
 import { Language } from '../types';
+
+type AboutPageContent = ReturnType<typeof getLocalizedContent>;
 
 interface AboutPageProps {
   lang: Language;
-  content: any;
+  content: AboutPageContent;
   onBack: () => void;
 }
 
-const containerVariants = {
+const containerVariants: Variants = {
   hidden: {},
   visible: { transition: { staggerChildren: 0.12 } }
 };
 
-const itemVariants = {
+const itemVariants: Variants = {
   hidden: { opacity: 0, y: 30 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.55, ease: [0.16, 1, 0.3, 1] } }
 };
@@ -80,7 +83,7 @@ const AboutPage: React.FC<AboutPageProps> = ({ lang, content, onBack }) => {
               transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
               className="space-y-8"
             >
-              {content.about.values.map((v: any, i: number) => (
+              {content.about.values.map((v, i) => (
                 <motion.div
                   key={i}
                   initial={{ opacity: 0, x: 20 }}
@@ -123,7 +126,7 @@ const AboutPage: React.FC<AboutPageProps> = ({ lang, content, onBack }) => {
               viewport={{ once: true }}
               className="grid grid-cols-1 md:grid-cols-3 gap-8"
             >
-              {content.team.map((m: any, i: number) => (
+              {content.team.map((m, i) => (
                 <motion.a
                   href={m.linkedin}
                   target="_blank"
@@ -144,7 +147,7 @@ const AboutPage: React.FC<AboutPageProps> = ({ lang, content, onBack }) => {
                       loading="lazy"
                       decoding="async"
                       style={m.imagePosition ? { objectPosition: m.imagePosition } : undefined}
-                      className="absolute inset-2 w-36 h-36 rounded-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700 shadow-2xl border-4 border-surface-panel z-10"
+                      className="absolute inset-2 w-36 h-36 rounded-full object-cover transition-all duration-700 shadow-2xl border-4 border-surface-panel z-10"
                       alt={m.name}
                     />
                     <div className="absolute -bottom-2 -right-2 bg-surface-base border border-surface-border rounded-full p-2 text-content-dim group-hover:text-quantum-500 group-hover:border-quantum-500/50 group-hover:shadow-[0_0_12px_rgba(249,115,22,0.3)] transition-all duration-500 z-20">

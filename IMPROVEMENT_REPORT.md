@@ -693,3 +693,27 @@ Live `npm audit --json` (`BypassSandbox: true`) succeeded against `registry.npmj
 - [index.html](file:///C:/Users/HPCS/Desktop/QUDAY/QUDAY_NEW/index.html)
 - [.env.example](file:///C:/Users/HPCS/Desktop/QUDAY/QUDAY_NEW/.env.example) (created)
 - [IMPROVEMENT_REPORT.md](file:///C:/Users/HPCS/Desktop/QUDAY/QUDAY_NEW/IMPROVEMENT_REPORT.md)
+
+---
+
+## Current UI and content follow-up — 2026-06-02
+
+### Navigation and team portraits
+
+- Pulse was removed from the application route map, navigation, search results, and route preloading. `/pulse` is now handled by the existing unknown-route fallback to Home. `components/PulsePage.tsx` remains in the repository but is not reachable through the application.
+- The About team display order remains Uday Chandrashekhara, Koushik D, then Krishank D Boswan. The portrait mapping follows the verified image contents: yellow shirt for Uday, glasses/yellow kurta for Koushik, and dark kurta for Krishank. Names, roles, descriptions, LinkedIn URLs, and per-image crops remain attached to their team members.
+- Earlier Phase 1–5 references to Pulse availability describe the historical implementation, not the current route set.
+
+### Dashboard provenance and visual treatment
+
+- `SystemHUD` and `QKDDashboard` currently display demo/synthetic values, not verified hardware telemetry. The UI labels those views accordingly; generated boot messages and metric insights explicitly state that no device connection, security assessment, detector-efficiency claim, or physical-link measurement is being reported.
+- Before replacing demo labels with operational/live status, obtain and document the hardware source and interface, metric definitions and units, calibration/validation method, sampling cadence and timestamps, device identity, stale/offline/error behavior, and authorization to publish the data. This applies to fidelity, QBER, key rate, synchronization, channel loss, heralding, coincidence counts, node status, and related plotted trends.
+- Future company review should confirm hardware specifications and performance targets, company/team biographies and affiliations, partner/lab relationships, and the status/evidence for any certification or compliance wording before those details are presented as verified facts.
+- The inline Journey illustrations and ambient/orbital/pulsing motion are decorative graphics, not telemetry; they do not require measurement provenance. Keep them visually distinct from status indicators and measured-data charts.
+- Dashboard card edges and the compact lab header were visually softened without changing chart data, calculations, interactions, or responsive layout.
+
+### Validation for this follow-up
+
+- VS Code Problems reports no diagnostics in the edited TypeScript/TSX files checked.
+- `git diff --check` passes.
+- `npm run lint` is blocked because the `tsc` executable is absent; `npm run build` is blocked because `vite` is absent. `node_modules/.bin` is missing, so TypeScript/build validation and latest-source browser checks remain unverified. No dependency or lockfile changes were made.

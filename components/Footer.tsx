@@ -295,7 +295,7 @@ const Footer: React.FC<FooterProps> = ({ lang, content, theme }) => {
                         placeholder="name@agency.gov" 
                         className={`flex-1 bg-surface-panel border ${getBorderColor()} rounded-full px-8 py-5 text-sm focus:outline-none focus:ring-4 focus:ring-quantum-500/20 focus:border-quantum-500 transition-all text-content-main interactive`} 
                       />
-                      <button type="submit" aria-label={lang === 'EN' ? 'Subscribe to Quantum Pulse' : 'Quantum Pulse abonnieren'} className="w-14 h-14 shrink-0 rounded-full bg-quantum-500 text-surface-base flex items-center justify-center hover:scale-105 active:scale-95 transition-transform interactive shadow-[0_0_20px_var(--cursor-glow)]">
+                      <button type="submit" aria-label={lang === 'EN' ? 'Subscribe to Qu-Day updates' : 'Qu-Day-Updates abonnieren'} className="w-14 h-14 shrink-0 rounded-full bg-quantum-500 text-surface-base flex items-center justify-center hover:scale-105 active:scale-95 transition-transform interactive shadow-[0_0_20px_var(--cursor-glow)]">
                         <iconify-icon icon="solar:arrow-right-linear" width="24"></iconify-icon>
                       </button>
                     </div>

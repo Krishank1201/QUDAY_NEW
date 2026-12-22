@@ -1072,14 +1072,14 @@ const SystemHUD: React.FC<SystemHUDProps> = ({ telemetry: externalTelemetry }) =
     const qberDelta = recentQber.length > 1 ? recentQber[recentQber.length - 1] - recentQber[0] : 0;
 
     return [
-      `Fidelity remains above ${metrics.fidelity.toFixed(2)}%, validating entanglement coherence.`,
+      `Demo fidelity is ${metrics.fidelity.toFixed(2)}%; this synthetic value does not validate entanglement coherence.`,
       qberDelta > 0.12
-        ? `QBER rose by ${qberDelta.toFixed(2)}% over the last cycle; investigate polarizer alignment.`
-        : `QBER remains stable at ${metrics.qber.toFixed(2)}%, within secure thresholds.`,
-      `Secure key throughput is ${metrics.secureKeyRate.toFixed(1)} kbps, consistent with current detector efficiency.`,
+        ? `Demo QBER rose by ${qberDelta.toFixed(2)}% over the last cycle; the synthetic stream does not indicate a device fault.`
+        : `Demo QBER is ${metrics.qber.toFixed(2)}%; this synthetic value is not a security assessment.`,
+      `Demo key rate is ${metrics.secureKeyRate.toFixed(1)} kbps; this synthetic value does not report detector efficiency.`,
       metrics.channelLoss > 8
-        ? `Channel attenuation is ${metrics.channelLoss.toFixed(1)} dB; monitor fiber losses closely.`
-        : `Channel loss is healthy at ${metrics.channelLoss.toFixed(1)} dB for the current metro fiber span.`,
+        ? `Demo channel-loss value is ${metrics.channelLoss.toFixed(1)} dB; no physical link is being monitored.`
+        : `Demo channel-loss value is ${metrics.channelLoss.toFixed(1)} dB; it is not a measurement of a metro fiber span.`,
     ];
   }, [history, metrics]);
 
@@ -1111,20 +1111,21 @@ const SystemHUD: React.FC<SystemHUDProps> = ({ telemetry: externalTelemetry }) =
       transition={{ duration: 0.7, ease: 'easeOut' }}
       className="w-full max-w-2xl mx-auto lg:ml-auto"
     >
-      <div className="glass-panel rounded-[2.5rem] p-5 border border-surface-border shadow-2xl relative overflow-hidden group">
+      <div className="glass-panel rounded-[2.5rem] p-5 border border-surface-border/60 shadow-xl relative overflow-hidden group">
         {/* Ambient glow orbs */}
         <div className="absolute -top-20 -right-20 w-40 h-40 bg-quantum-500/10 blur-[80px] rounded-full group-hover:bg-quantum-500/18 transition-colors duration-700" />
         <div className="absolute -bottom-20 -left-20 w-40 h-40 bg-emerald-500/10 blur-[80px] rounded-full group-hover:bg-emerald-500/18 transition-colors duration-700" />
 
         <div className="relative z-10">
           {/* Header */}
-          <div className="flex items-center justify-between mb-4 gap-4">
-            <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-between mb-4 gap-3">
+            <div className="flex flex-wrap items-center gap-2">
               <div className="relative flex h-2.5 w-2.5">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-quantum-500 opacity-75" />
                 <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-quantum-500" />
               </div>
-              <span className="text-[10px] font-black uppercase tracking-[0.3em] text-content-dim">Quantum Operations Dashboard (Simulated)</span>
+              <span className="text-[10px] font-black uppercase tracking-[0.3em] text-content-main">Quantum Operations</span>
+              <span className="rounded-full border border-quantum-500/25 bg-quantum-500/10 px-2.5 py-1 text-[8px] font-black uppercase tracking-[0.2em] text-quantum-500">Demo Data</span>
             </div>
             <button
               type="button"
@@ -1136,7 +1137,7 @@ const SystemHUD: React.FC<SystemHUDProps> = ({ telemetry: externalTelemetry }) =
                   containerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }, 120);
               }}
-              className="px-4 py-2 rounded-full border border-surface-border bg-surface-panel text-[10px] font-black uppercase tracking-[0.25em] text-content-main hover:bg-quantum-500/10 transition-colors"
+              className="ml-auto px-4 py-2 rounded-full border border-surface-border bg-surface-panel text-[10px] font-black uppercase tracking-[0.25em] text-content-main hover:bg-quantum-500/10 transition-colors"
             >
               {expanded ? 'Collapse' : 'View system'}
             </button>
@@ -1145,7 +1146,7 @@ const SystemHUD: React.FC<SystemHUDProps> = ({ telemetry: externalTelemetry }) =
           {/* Status row */}
           <div className="flex items-center justify-between mb-4 gap-3">
             <div>
-              <p className="text-[9px] uppercase tracking-[0.35em] text-content-dim font-black">Link Status</p>
+              <p className="text-[9px] uppercase tracking-[0.35em] text-content-dim font-black">View Mode</p>
               <div className="mt-2 text-sm text-content-main font-semibold">{expanded ? 'Expanded view enabled' : 'Compact summary mode'}</div>
             </div>
             <span className="text-[8px] font-mono text-slate-500 tabular-nums">{formatTimestamp(new Date())}</span>
@@ -1158,8 +1159,8 @@ const SystemHUD: React.FC<SystemHUDProps> = ({ telemetry: externalTelemetry }) =
                 key={metric.label}
                 className={`rounded-2xl border p-3 text-center backdrop-blur-lg transition-colors ${
                   isDarkTheme
-                    ? 'border-slate-800/40 bg-slate-950/85'
-                    : 'border-slate-200/60 bg-white/80'
+                    ? 'border-slate-700/30 bg-slate-950/85'
+                    : 'border-slate-200/45 bg-white/80'
                 }`}
               >
                 <div className="mx-auto w-16 h-16 mb-3 relative">
@@ -1182,7 +1183,7 @@ const SystemHUD: React.FC<SystemHUDProps> = ({ telemetry: externalTelemetry }) =
             <div className="max-h-[66vh] overflow-y-auto space-y-4 pr-3 scroll-smooth scrollbar-thin scrollbar-thumb-quantum-500/40 scrollbar-track-transparent">
 
               {/* Trend chart */}
-              <div className={`rounded-3xl border p-4 ${isDarkTheme ? 'border-slate-800/40 bg-slate-950/90' : 'border-slate-200/60 bg-white/90'}`}>
+              <div className={`rounded-3xl border p-4 ${isDarkTheme ? 'border-slate-700/30 bg-slate-950/90' : 'border-slate-200/45 bg-white/90'}`}>
                 <div className="flex items-center justify-between mb-3">
                   <div>
                     <p className="text-[9px] uppercase tracking-[0.35em] text-content-dim font-black">Fidelity / QBER Trend</p>
@@ -1195,7 +1196,7 @@ const SystemHUD: React.FC<SystemHUDProps> = ({ telemetry: externalTelemetry }) =
 
               {/* Coincidence + Histogram */}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className={`rounded-3xl border p-4 ${isDarkTheme ? 'border-slate-800/40 bg-slate-950/90' : 'border-slate-200/60 bg-white/90'}`}>
+                <div className={`rounded-3xl border p-4 ${isDarkTheme ? 'border-slate-700/30 bg-slate-950/90' : 'border-slate-200/45 bg-white/90'}`}>
                   <p className="text-[9px] uppercase tracking-[0.35em] text-content-dim font-black mb-2">Coincidence Field</p>
                   <div className={`h-36 overflow-hidden rounded-2xl ${isDarkTheme ? 'bg-[#030710]' : 'bg-[#f5f3ef]'}`}>
                     <CoincidenceField rate={metrics.photonPairs} isDark={isDarkTheme} />

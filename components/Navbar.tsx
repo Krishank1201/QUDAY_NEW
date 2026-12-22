@@ -45,7 +45,6 @@ const Navbar: React.FC<NavbarProps> = ({
   const menu = [
     { id: 'home', label: labels.home },
     { id: 'services', label: labels.services, hasDropdown: true },
-    { id: 'pulse', label: 'PULSE' },
     { id: 'news', label: labels.news },
     { id: 'contact', label: labels.contact },
     { id: 'about', label: labels.about },

@@ -208,8 +208,8 @@ const D3KeyExchangeChart: React.FC<D3LineChartProps> = ({ data, theme = 'uv' }) 
 // Helper for theme-adaptive card classes
 const card = (theme: string, extra = '') =>
   `${theme === 'ir'
-    ? 'bg-white border-slate-200/80 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.08),0_0_0_1px_rgba(249,115,22,0.06)] text-slate-900'
-    : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-slate-700/60 text-slate-200'
+    ? 'bg-white border-slate-200/65 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.08),0_0_0_1px_rgba(249,115,22,0.06)] text-slate-900'
+    : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-slate-700/40 text-slate-200'
   } border rounded-[2.5rem] ${extra}`;
 
 const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggleTheme, telemetry }) => {
@@ -219,15 +219,15 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
   const [bootProgress, setBootProgress] = useState(0);
   const [bootLogIndex, setBootLogIndex] = useState(0);
 
-  // Boot logs simulation
+  // Boot logs are illustrative; this dashboard does not connect to quantum hardware.
   const bootLogs = [
-    "[CALIBRATING] Coherent single-photon source frequency...",
-    "[CONNECTED] Symmetric physical key core established on 810nm channel.",
-    "[MEASURING] Entanglement state correlations... Fidelity: 95.00%",
-    "[INTERACTION] Sync level optimized at 99.8%. Phase lock: verified.",
-    "[QBER] Evaluating background dark count fault rate (QBER: 1.39%)",
-    "[SECURITY] Quantum key rate established: 1.95 kBps.",
-    "[SYSTEM] Authorization key link verified. Secure telemetry online."
+    "[DEMO] Preparing illustrative QKD dashboard...",
+    "[DEMO] Example channel wavelength: 810 nm (not a device connection).",
+    "[DEMO] Sample fidelity: 95.00% (synthetic).",
+    "[DEMO] Sample sync level: 99.8% (synthetic; phase lock not verified).",
+    "[DEMO] Sample QBER: 1.39% (synthetic; not a security assessment).",
+    "[DEMO] Sample key rate: 1.95 kbps (synthetic).",
+    "[SYSTEM] Synthetic dashboard data ready; no hardware telemetry connected."
   ];
 
   // Progressive Boot Loader
@@ -413,7 +413,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
 
               {/* Title Section */}
               <div className="text-center mb-10">
-                <h1 className="text-sm font-black tracking-[0.4em] text-cyan-400 mb-2 uppercase">QU‑DAY OPERATING PROTOCOL ACTIVE</h1>
+                <h1 className="text-base md:text-lg font-black tracking-[0.35em] text-cyan-300 mb-2 uppercase">QU‑DAY QKD DASHBOARD</h1>
                 <p className="text-[8px] text-slate-500 tracking-widest uppercase mb-1">DEC_KEY_LEN: 256 || SYMMETRIC SHANDSHAKE CORE</p>
                 <div className="h-[2px] w-12 bg-cyan-500/30 mx-auto"></div>
               </div>
@@ -563,7 +563,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}
                 className="flex flex-col gap-8"
               >
-                 <div className={`${theme === 'ir' ? 'bg-white/80 backdrop-blur-md border-surface-border shadow-md' : 'bg-slate-900/60 backdrop-blur-md border-cyan-500/20'} border rounded-[2rem] shadow-xl relative overflow-hidden flex-shrink-0`} style={{ minHeight: 320 }}>
+                 <div className={`${theme === 'ir' ? 'bg-white/80 backdrop-blur-md border-surface-border shadow-md' : 'bg-slate-900/60 backdrop-blur-md border-cyan-500/15'} border rounded-[2rem] shadow-lg relative overflow-hidden flex-shrink-0`} style={{ minHeight: 320 }}>
                    <div className="absolute top-5 left-7 z-10 flex items-center gap-2">
                      <span className="w-2 h-2 rounded-full bg-cyan-500 animate-pulse" />
                      <span className="text-[10px] font-mono text-content-sub uppercase tracking-[0.4em]">Simulated Entanglement Network</span>
@@ -586,7 +586,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                    </div>
                  </div>
 
-                 <div className={`${theme === 'ir' ? 'bg-white/70 border-surface-border' : 'bg-slate-900/60 border-slate-800/50'} border rounded-2xl px-8 py-5`}>
+                 <div className={`${theme === 'ir' ? 'bg-white/70 border-surface-border' : 'bg-slate-900/60 border-slate-700/30'} border rounded-2xl px-8 py-5 shadow-sm`}>
                    <div className="flex items-center gap-3 mb-4">
                      <div className="w-1.5 h-1.5 rounded-full bg-purple-500 shadow-[0_0_8px_#a855f7] animate-pulse" />
                      <span className="text-[9px] font-mono uppercase tracking-[0.3em] text-content-sub">Simulated QKD Protocol Cycle</span>
@@ -603,8 +603,8 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                     ].map((m) => (
                       <div key={m.label} className={`${
                         theme === 'ir'
-                          ? 'bg-white border-slate-200/80 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.1)]'
-                          : 'bg-gradient-to-b from-slate-900/80 to-slate-800/40 border-slate-700/50'
+                          ? 'bg-white border-slate-200/65 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.1)]'
+                          : 'bg-gradient-to-b from-slate-900/80 to-slate-800/40 border-slate-700/35'
                       } border rounded-[2.5rem] p-6 flex flex-col items-center justify-center relative overflow-hidden`}>
                         {/* Ambient glow ring */}
                         <div className="absolute inset-0 rounded-[2.5rem] opacity-20" style={{ background: `radial-gradient(circle at 50% 110%, ${m.color}55 0%, transparent 65%)` }} />
@@ -617,8 +617,8 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
 
                  <div className={`${
                    theme === 'ir'
-                     ? 'bg-white border-slate-200/80 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.08)]'
-                     : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-slate-700/60'
+                     ? 'bg-white border-slate-200/65 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.08)]'
+                     : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-slate-700/40'
                  } border rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden`}>
                    {/* Emerald top accent stripe */}
                    <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: 'linear-gradient(90deg, transparent 0%, #10b981 40%, #06b6d4 60%, transparent 100%)' }} />
@@ -651,8 +651,8 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
               >
                 <div className={`col-span-12 lg:col-span-6 ${
                   theme === 'ir'
-                    ? 'bg-white border-slate-200/80 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.08)]'
-                    : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-slate-700/60'
+                    ? 'bg-white border-slate-200/65 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.08)]'
+                    : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-slate-700/40'
                 } border rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden`}>
                   {/* Cyan top accent stripe */}
                   <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: 'linear-gradient(90deg, transparent, #06b6d4cc, #d946efcc, transparent)' }} />
@@ -678,8 +678,8 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
 
                  <div className={`col-span-12 lg:col-span-6 ${
                    theme === 'ir'
-                     ? 'bg-white border-slate-200/80 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.08)]'
-                     : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-slate-700/60'
+                     ? 'bg-white border-slate-200/65 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.08)]'
+                     : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-slate-700/40'
                  } border rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden`}>
                     {/* Cyan top accent stripe */}
                     <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: 'linear-gradient(90deg, transparent, #06b6d4cc, transparent)' }} />
@@ -693,15 +693,15 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                       <iconify-icon icon="solar:round-alt-arrow-right-line-duotone" className="text-cyan-500"></iconify-icon>
                       <h3 className="text-[10px] font-mono tracking-[0.3em] text-content-sub uppercase">Photon Pair Density</h3>
                     </div>
-                    <div className="relative overflow-hidden rounded-2xl" style={{ height: 260, background: theme === 'ir' ? 'linear-gradient(135deg, #f1f5f9, #e8f4fd)' : 'linear-gradient(135deg, #020617, #0a1628)', border: '1px solid', borderColor: theme === 'ir' ? '#bae6fd' : 'rgba(6,182,212,0.2)' }}>
+                    <div className="relative overflow-hidden rounded-2xl" style={{ height: 260, background: theme === 'ir' ? 'linear-gradient(135deg, #f1f5f9, #e8f4fd)' : 'linear-gradient(135deg, #020617, #0a1628)', border: '1px solid', borderColor: theme === 'ir' ? '#bae6fd' : 'rgba(6,182,212,0.12)' }}>
                        <PhotonDensityViz coincidences={coincidencesData?.[coincidencesData.length-1]?.value ?? 0} />
                     </div>
                  </div>
 
                  <div className={`col-span-12 lg:col-span-6 ${
                    theme === 'ir'
-                     ? 'bg-white border-slate-200/80 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.08)]'
-                     : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-slate-700/60'
+                     ? 'bg-white border-slate-200/65 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.08)]'
+                     : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-slate-700/40'
                  } border rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden`}>
                     {/* Green top accent stripe */}
                     <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: 'linear-gradient(90deg, transparent, #22c55ecc, #d946efcc, transparent)' }} />
@@ -737,8 +737,8 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
 
                  <div className={`col-span-12 lg:col-span-6 ${
                    theme === 'ir'
-                     ? 'bg-white border-slate-200/80 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.08)]'
-                     : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-slate-700/60'
+                     ? 'bg-white border-slate-200/65 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.08)]'
+                     : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-slate-700/40'
                  } border rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden`}>
                     {/* Blue top accent stripe */}
                     <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: 'linear-gradient(90deg, transparent, #3b82f6cc, #06b6d4cc, transparent)' }} />
@@ -747,7 +747,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                       <h3 className="text-[10px] font-mono tracking-[0.3em] text-content-sub uppercase">Coincidence Rate Ribbon</h3>
                       <span className="ml-auto text-[9px] font-mono" style={{ color: '#06b6d4', opacity: 0.7 }}>{Math.round(coincidencesData?.[coincidencesData.length-1]?.value ?? 0)} c/s</span>
                     </div>
-                    <div className="relative rounded-2xl overflow-hidden" style={{ height: 220, background: theme === 'ir' ? 'linear-gradient(180deg, #eff6ff 0%, #f0f9ff 100%)' : 'linear-gradient(180deg, #020617 0%, #0a1628 100%)', border: '1px solid', borderColor: theme === 'ir' ? '#bfdbfe' : 'rgba(59,130,246,0.2)' }}>
+                    <div className="relative rounded-2xl overflow-hidden" style={{ height: 220, background: theme === 'ir' ? 'linear-gradient(180deg, #eff6ff 0%, #f0f9ff 100%)' : 'linear-gradient(180deg, #020617 0%, #0a1628 100%)', border: '1px solid', borderColor: theme === 'ir' ? '#bfdbfe' : 'rgba(59,130,246,0.12)' }}>
                        <QuantumWaveRibbon
                          data={coincidencesData.map(d => d.value)}
                          color="#06b6d4"
@@ -759,8 +759,8 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
 
                  <div className={`col-span-12 ${
                    theme === 'ir'
-                     ? 'bg-white border-slate-200/80 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.08)]'
-                     : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-slate-700/60'
+                     ? 'bg-white border-slate-200/65 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.08)]'
+                     : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-slate-700/40'
                  } border rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden`}>
                     {/* Purple top accent stripe */}
                     <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: 'linear-gradient(90deg, transparent, #a855f7cc, #d946efcc, transparent)' }} />
@@ -769,7 +769,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                       <h3 className="text-[10px] font-mono tracking-[0.3em] text-content-sub uppercase">Quantum Interference Oscilloscope</h3>
                       <span className="ml-auto text-[9px] font-mono text-purple-400 opacity-80">Heralding Efficiency</span>
                     </div>
-                    <div className="relative rounded-2xl overflow-hidden" style={{ height: 240, background: theme === 'ir' ? 'linear-gradient(135deg, #faf5ff 0%, #f3e8ff 100%)' : 'linear-gradient(135deg, #020617 0%, #0d0520 100%)', border: '1px solid', borderColor: theme === 'ir' ? '#e9d5ff' : 'rgba(168,85,247,0.2)' }}>
+                    <div className="relative rounded-2xl overflow-hidden" style={{ height: 240, background: theme === 'ir' ? 'linear-gradient(135deg, #faf5ff 0%, #f3e8ff 100%)' : 'linear-gradient(135deg, #020617 0%, #0d0520 100%)', border: '1px solid', borderColor: theme === 'ir' ? '#e9d5ff' : 'rgba(168,85,247,0.12)' }}>
                        <QuantumInterferenceOscilloscope
                          localEff={heraldingData[heraldingData.length-1]?.local ?? 2}
                          remoteEff={heraldingData[heraldingData.length-1]?.remote ?? 1.5}
@@ -799,8 +799,8 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                      ].map((cfg, i) => (
                        <div key={i} className={`h-56 ${
                          theme === 'ir'
-                           ? 'bg-white border-slate-200/80 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.08)]'
-                           : 'bg-gradient-to-b from-slate-900/90 to-slate-900/60 border-slate-700/50'
+                           ? 'bg-white border-slate-200/65 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.08)]'
+                           : 'bg-gradient-to-b from-slate-900/90 to-slate-900/60 border-slate-700/35'
                        } border rounded-2xl relative group overflow-hidden`}>
                           {/* Colored left accent bar */}
                           <div className="absolute left-0 top-3 bottom-3 w-[3px] rounded-full" style={{ background: `linear-gradient(180deg, ${cfg.color}, ${cfg.color}55)` }} />
@@ -837,8 +837,8 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                      ].map((cfg, i) => (
                        <div key={i} className={`h-56 ${
                          theme === 'ir'
-                           ? 'bg-white border-slate-200/80 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.08)]'
-                           : 'bg-gradient-to-b from-slate-900/90 to-slate-900/60 border-slate-700/50'
+                           ? 'bg-white border-slate-200/65 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.08)]'
+                           : 'bg-gradient-to-b from-slate-900/90 to-slate-900/60 border-slate-700/35'
                        } border rounded-2xl relative group overflow-hidden`}>
                           {/* Colored left accent bar */}
                           <div className="absolute left-0 top-3 bottom-3 w-[3px] rounded-full" style={{ background: `linear-gradient(180deg, ${cfg.color}, ${cfg.color}55)` }} />
@@ -872,18 +872,18 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                 className="flex flex-col gap-8 h-full"
               >
                 {/* Header */}
-                <div className="flex items-center gap-4">
+                <div className="flex flex-wrap items-center gap-4">
                   <div className="w-2 h-2 rounded-full bg-purple-500 shadow-[0_0_12px_#a855f7] animate-pulse" />
                   <h2 className="text-xs font-mono font-black tracking-[0.3em] text-purple-400 uppercase">Quantum Lab — Interactive Research Instruments</h2>
-                  <div className="ml-auto px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/30 text-[9px] font-mono text-purple-400 uppercase tracking-widest">LIVE SIMULATION</div>
+                  <div className="ml-auto px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/20 text-[9px] font-mono text-purple-400 uppercase tracking-widest">DEMO DATA</div>
                 </div>
 
                 <div className="grid grid-cols-12 gap-8">
                   {/* Bloch Sphere */}
                   <div className={`col-span-12 lg:col-span-5 ${
                     theme === 'ir'
-                      ? 'bg-white border-purple-200/60 shadow-[0_4px_24px_-4px_rgba(168,85,247,0.12)]'
-                      : 'bg-gradient-to-b from-slate-900/90 to-[#120a1f]/80 backdrop-blur-xl border-purple-500/25'
+                      ? 'bg-white border-purple-200/45 shadow-[0_4px_24px_-4px_rgba(168,85,247,0.12)]'
+                      : 'bg-gradient-to-b from-slate-900/90 to-[#120a1f]/80 backdrop-blur-xl border-purple-500/15'
                   } border rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden`} style={{ minHeight: 380 }}>
                     <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: 'linear-gradient(90deg, transparent, #a855f7cc, #d946efcc, transparent)' }} />
                     <div className="absolute bottom-0 left-0 right-0 h-px" style={{ background: 'linear-gradient(90deg, transparent, #a855f720, transparent)' }} />
@@ -900,8 +900,8 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                   {/* Entanglement Network */}
                   <div className={`col-span-12 lg:col-span-7 ${
                     theme === 'ir'
-                      ? 'bg-white border-cyan-200/60 shadow-[0_4px_24px_-4px_rgba(6,182,212,0.12)]'
-                      : 'bg-gradient-to-b from-slate-900/90 to-[#041018]/80 backdrop-blur-xl border-cyan-500/25'
+                      ? 'bg-white border-cyan-200/45 shadow-[0_4px_24px_-4px_rgba(6,182,212,0.12)]'
+                      : 'bg-gradient-to-b from-slate-900/90 to-[#041018]/80 backdrop-blur-xl border-cyan-500/15'
                   } border rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden`} style={{ minHeight: 380 }}>
                     <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: 'linear-gradient(90deg, transparent, #06b6d4cc, #22d3eecc, transparent)' }} />
                     <div className="flex items-center gap-2 mb-1">
@@ -912,7 +912,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                         <span className="text-[8px] font-mono text-cyan-400">5 DEMO NODES</span>
                       </div>
                     </div>
-                    <p className="text-[9px] font-mono mb-4" style={{ color: theme === 'ir' ? '#94a3b8' : '#64748b' }}>Hover nodes for live quantum channel metrics</p>
+                    <p className="text-[9px] font-mono mb-4" style={{ color: theme === 'ir' ? '#94a3b8' : '#64748b' }}>Hover nodes to explore demo channel metrics</p>
                     <div className="flex-grow">
                       <EntanglementNetwork
                         theme={theme}
@@ -930,8 +930,8 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                   {/* Wave Ribbon showing fidelity history */}
                   <div className={`col-span-12 ${
                     theme === 'ir'
-                      ? 'bg-white border-pink-200/60 shadow-[0_4px_24px_-4px_rgba(217,70,239,0.1)]'
-                      : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-pink-500/20'
+                      ? 'bg-white border-pink-200/45 shadow-[0_4px_24px_-4px_rgba(217,70,239,0.1)]'
+                      : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-pink-500/15'
                   } border rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden`} style={{ minHeight: 260 }}>
                     {/* Pink/fuchsia accent stripe */}
                     <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: 'linear-gradient(90deg, transparent, #d946efcc, #ec4899cc, transparent)' }} />
@@ -942,7 +942,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                         <span className="text-[10px] font-mono font-bold" style={{ color: '#d946ef' }}>{(stats?.fidelity ?? 95).toFixed(2)}%</span>
                       </div>
                     </div>
-                    <div className="overflow-hidden rounded-2xl" style={{ height: 200, background: theme === 'ir' ? 'linear-gradient(135deg, #fdf4ff 0%, #fce7f3 100%)' : 'linear-gradient(135deg, #020617 0%, #150520 100%)', border: '1px solid', borderColor: theme === 'ir' ? '#f5d0fe' : 'rgba(217,70,239,0.2)' }}>
+                    <div className="overflow-hidden rounded-2xl" style={{ height: 200, background: theme === 'ir' ? 'linear-gradient(135deg, #fdf4ff 0%, #fce7f3 100%)' : 'linear-gradient(135deg, #020617 0%, #150520 100%)', border: '1px solid', borderColor: theme === 'ir' ? '#f5d0fe' : 'rgba(217,70,239,0.12)' }}>
                       <QuantumWaveRibbon
                         data={keyExchangeHistory.map((_, i) => 94 + Math.sin(i * 0.3) * 3 + Math.random() * 1.5)}
                         color="#d946ef"

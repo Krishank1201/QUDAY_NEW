@@ -444,7 +444,7 @@ body::before {
 
 
 .theme-uv {
-    --surface-base: #02060f;
+    --surface-base: #070510;
     --surface-panel: rgba(9, 14, 26, 0.90);
     --surface-border: rgba(255, 255, 255, 0.10);
     --content-main: #e2e8f0;

@@ -232,8 +232,8 @@ export const getLocalizedContent = (lang: Language) => ({
       bio: lang === Language.EN 
         ? 'Pioneering the commercialization of quantum entanglement. Focusing on scalable architecture and strategic vision.' 
         : 'Pionierarbeit bei der Kommerzialisierung der Quantenverschränkung. Fokus auf skalierbare Architektur und strategische Vision.',
-      image: '/team/Uday.webp',
-      imagePosition: '50% 22%',
+      image: '/team/Krishank.webp',
+      imagePosition: '50% 50%',
       linkedin: 'https://www.linkedin.com/in/udaychandrashekara/'
     },
     {
@@ -244,7 +244,7 @@ export const getLocalizedContent = (lang: Language) => ({
         ? 'Leading the engineering of physical-layer security protocols and optical hardware integration.' 
         : 'Leitet das Engineering der Sicherheitsprotokolle auf physikalischer Ebene und die Integration optischer Hardware.',
       image: '/team/Koushik.webp',
-      imagePosition: '50% 45%',
+      imagePosition: '50% 50%',
       linkedin: 'https://www.linkedin.com/in/koushikd21/'
     },
     {
@@ -254,8 +254,8 @@ export const getLocalizedContent = (lang: Language) => ({
       bio: lang === Language.EN 
         ? 'Orchestrating the operational deployment of quantum nodes and global supply chain logistics.' 
         : 'Orchestrierung des operativen Einsatzes von Quantenknoten und der globalen Lieferkettenlogistik.',
-      image: '/team/Krishank.webp',
-      imagePosition: '50% 35%',
+      image: '/team/Uday.webp',
+      imagePosition: '50% 10%',
       linkedin: 'https://www.linkedin.com/in/krishank-d-boswan-343894226/'
     }
   ] as TeamMember[],
@@ -282,7 +282,7 @@ export const getLocalizedContent = (lang: Language) => ({
   },
   footer: {
     rights: '© 2026 QU‑DAY QUANTUM TECHNOLOGIES GMBH. JENA, GERMANY.',
-    newsletter: 'Quantum Pulse',
+    newsletter: 'Qu-Day Updates',
     success: 'Securely Subscribed.'
   }
 });

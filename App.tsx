@@ -14,7 +14,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 import { Language, Product, JourneyMilestone } from './types';
 import { getLocalizedContent } from './constants';
 
-type AppView = 'home' | 'consultancy' | 'software' | 'hardware' | 'qkd-dashboard' | 'pulse' | 'about';
+type AppView = 'home' | 'consultancy' | 'software' | 'hardware' | 'qkd-dashboard' | 'about';
 
 const viewFromPathname = (): AppView => {
   const path = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
@@ -26,7 +26,6 @@ const viewFromPathname = (): AppView => {
     'hardware': 'hardware',
     'qkd-dashboard': 'qkd-dashboard',
     'dashboard': 'qkd-dashboard',
-    'pulse': 'pulse',
     'about': 'about',
   };
   return routes[path] || 'home';
@@ -40,7 +39,6 @@ const routeTitles: Record<AppView, { en: string; de: string }> = {
   consultancy: { en: 'Quantum Consultancy | Qu‑Day', de: 'Quantenberatung | Qu‑Day' },
   hardware: { en: 'Quantum Hardware | Qu‑Day', de: 'Quanten-Hardware | Qu‑Day' },
   'qkd-dashboard': { en: 'QKD Dashboard | Qu‑Day', de: 'QKD-Dashboard | Qu‑Day' },
-  pulse: { en: 'Quantum Pulse | Qu‑Day', de: 'Quantum Pulse | Qu‑Day' },
   about: { en: 'About Qu‑Day', de: 'Über Qu‑Day' },
 };
 
@@ -48,7 +46,6 @@ const loadConsultancyPage = () => import('./components/ConsultancyPage');
 const loadSoftwarePage = () => import('./components/SoftwarePage');
 const loadHardwarePage = () => import('./components/HardwarePage');
 const loadQKDDashboard = () => import('./components/TelemetryDashboard');
-const loadPulsePage = () => import('./components/PulsePage');
 const loadAboutPage = () => import('./components/AboutPage');
 const loadProductDetailsModal = () => import('./components/ProductDetailsModal');
 
@@ -56,9 +53,36 @@ const ConsultancyPage = lazy(loadConsultancyPage);
 const SoftwarePage = lazy(loadSoftwarePage);
 const HardwarePage = lazy(loadHardwarePage);
 const QKDDashboard = lazy(loadQKDDashboard);
-const PulsePage = lazy(loadPulsePage);
 const AboutPage = lazy(loadAboutPage);
 const ProductDetailsModal = lazy(loadProductDetailsModal);
+
+const JourneyIllustration: React.FC<{ kind: 'network' | 'orbital' }> = ({ kind }) => (
+  <div aria-hidden="true" className="w-full max-w-[18rem] rounded-3xl border border-surface-border/30 bg-surface-panel/10 p-4">
+    {kind === 'network' ? (
+      <svg viewBox="0 0 320 180" className="w-full text-content-dim/50" focusable="false">
+        <path d="M28 90h264" stroke="currentColor" strokeDasharray="3 8" strokeWidth="2" />
+        <path d="M40 90c42-58 78-58 120 0s78 58 120 0" fill="none" stroke="var(--q-500)" strokeWidth="2" />
+        <path d="M40 90c42 58 78 58 120 0s78-58 120 0" fill="none" stroke="currentColor" strokeOpacity=".45" strokeWidth="1.5" />
+        <circle cx="40" cy="90" r="7" fill="var(--q-500)" />
+        <circle cx="100" cy="56" r="4" fill="currentColor" />
+        <circle cx="160" cy="90" r="20" fill="var(--q-500)" fillOpacity=".08" stroke="var(--q-500)" strokeOpacity=".8" />
+        <circle cx="220" cy="124" r="4" fill="currentColor" />
+        <circle cx="280" cy="90" r="7" fill="var(--q-500)" />
+      </svg>
+    ) : (
+      <svg viewBox="0 0 320 180" className="w-full text-content-dim/50" focusable="false">
+        <ellipse cx="160" cy="74" rx="120" ry="42" fill="none" stroke="currentColor" strokeDasharray="4 7" />
+        <path d="M66 144c38-25 90-48 188-102" fill="none" stroke="var(--q-500)" strokeDasharray="5 6" strokeWidth="2" />
+        <path d="M42 145h236M160 139l-14 6 14 6 14-6-14-6Zm-112 0v12m224-12v12" fill="none" stroke="currentColor" strokeWidth="1.5" />
+        <g transform="translate(203 36) rotate(-25)">
+          <rect x="-9" y="-8" width="18" height="16" rx="3" fill="var(--q-500)" fillOpacity=".2" stroke="var(--q-500)" />
+          <path d="M-9-3h-27v6h27m18-6h27v6H9M0-8v-15m-4 0h8" fill="none" stroke="currentColor" strokeWidth="1.5" />
+        </g>
+        <circle cx="66" cy="144" r="5" fill="var(--q-500)" />
+      </svg>
+    )}
+  </div>
+);
 
 const SearchOverlay: React.FC<{ 
   isOpen: boolean; 
@@ -81,7 +105,6 @@ const SearchOverlay: React.FC<{
     'products': 'products',
     'systems': 'products',
     'news': 'news',
-    'pulse': 'pulse',
     'journey': 'news',
     'contact': 'contact',
     'connect': 'contact',
@@ -307,7 +330,7 @@ const SearchOverlay: React.FC<{
             {lang === Language.EN ? "Popular Queries" : "Beliebte Suchanfragen"}
           </div>
           <div className="flex flex-wrap justify-center gap-3">
-            {['hardware', 'software', 'consultancy', 'pulse', 'qkd', 'news', 'team', 'contact'].map((hint) => (
+            {['hardware', 'software', 'consultancy', 'qkd', 'news', 'team', 'contact'].map((hint) => (
               <button 
                 key={hint}
                 onClick={() => {
@@ -370,10 +393,6 @@ const App: React.FC = () => {
       case 'consultancy':
         void loadConsultancyPage();
         break;
-      case 'pulse':
-      case 'news':
-        void loadPulsePage();
-        break;
       case 'hardware':
         void loadHardwarePage();
         break;
@@ -402,7 +421,7 @@ const App: React.FC = () => {
     const expectedPath = pathnameForView(view);
     const currentPath = window.location.pathname;
     const knownRoute = currentPath === '/' ||
-      ['/software', '/consultancy', '/hardware', '/qkd-dashboard', '/dashboard', '/pulse', '/about', '/home'].includes(currentPath);
+      ['/software', '/consultancy', '/hardware', '/qkd-dashboard', '/dashboard', '/about', '/home'].includes(currentPath);
     if (window.location.pathname !== expectedPath) {
       if (!knownRoute) {
         window.history.replaceState({ view }, '', expectedPath);
@@ -475,7 +494,7 @@ const App: React.FC = () => {
   const handleNavigate = (id: string) => {
     prefetchRoute(id);
     clearPendingNavigationScroll();
-    const fullPageViews = ['consultancy', 'software', 'hardware', 'qkd-dashboard', 'pulse', 'about'];
+    const fullPageViews = ['consultancy', 'software', 'hardware', 'qkd-dashboard', 'about'];
     if (fullPageViews.includes(id)) {
       window.scrollTo(0, 0);
       setView(id as any);
@@ -552,7 +571,6 @@ const App: React.FC = () => {
               {view === 'software' && <SoftwarePage lang={lang} content={content.softwarePage} onBack={() => setView('home')} onLaunchDashboard={() => handleNavigate('qkd-dashboard')} />}
               {view === 'hardware' && <HardwarePage lang={lang} content={content.hardwarePage} protocols={content.protocols} products={content.products.items} onBack={() => setView('home')} onProductSelect={setSelectedProduct} theme={theme} />}
               {view === 'qkd-dashboard' && <QKDDashboard lang={lang} onBack={() => handleNavigate('home')} theme={theme} toggleTheme={toggleTheme} />}
-              {view === 'pulse' && <PulsePage lang={lang} />}
               {view === 'about' && <AboutPage lang={lang} content={content} onBack={() => setView('home')} />}
 
         {view === 'home' && (
@@ -561,16 +579,6 @@ const App: React.FC = () => {
               <div className="max-w-7xl mx-auto px-6 w-full relative z-10">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20 items-center">
                   <div className="lg:col-span-7">
-                    <div className="flex flex-wrap gap-4 mb-8">
-                      <motion.div 
-                        initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
-                        className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-quantum-400/25 bg-quantum-400/5 backdrop-blur-md"
-                      >
-                        <span className="w-1.5 h-1.5 rounded-full bg-quantum-500 animate-pulse shadow-[0_0_8px_rgba(249,115,22,0.6)] theme-uv:shadow-[0_0_8px_rgba(168,85,247,0.6)]" />
-                        <span className="text-[9px] font-mono font-bold text-quantum-600 uppercase tracking-widest">Quantum Entanglement Distribution • Active</span>
-                      </motion.div>
-                    </div>
-                    
                     <h1 className="hero-headline font-black font-display mb-8 text-content-main max-w-5xl leading-[0.9]">
                       <motion.span initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.8, delay: 0.2 }}>
                         {content.hero.title.split(' ')[0]}
@@ -625,7 +633,7 @@ const App: React.FC = () => {
                   <h2 className="text-4xl font-black font-display tracking-tighter mb-4">{lang === Language.EN ? 'Our Services' : 'Unsere Dienstleistungen'}</h2>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
-                    {content.services.map((service: any, i: number) => (
+                    {content.services.map((service, i) => (
                       <motion.div 
                         key={service.id}
                         id={service.id}
@@ -633,8 +641,8 @@ const App: React.FC = () => {
                         initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }}
                         className="spotlight-card p-10 rounded-[2.5rem] flex flex-col h-full group scroll-mt-32 cursor-pointer interactive"
                       >
-                        <div className="mb-6 w-12 h-12 rounded-2xl bg-quantum-500/10 flex items-center justify-center text-quantum-500 group-hover:bg-quantum-500 group-hover:text-white transition-all duration-300 group-hover:shadow-lg group-hover:shadow-quantum-500/30">
-                          <iconify-icon icon={i === 0 ? 'solar:code-square-linear' : i === 1 ? 'solar:cpu-linear' : 'solar:users-group-rounded-linear'} width="24"></iconify-icon>
+                        <div className="mb-6 w-14 h-14 rounded-2xl bg-quantum-500/10 flex items-center justify-center text-quantum-500 group-hover:bg-quantum-500 group-hover:text-white transition-all duration-300 group-hover:shadow-lg group-hover:shadow-quantum-500/30">
+                          <iconify-icon icon={i === 0 ? 'solar:code-square-linear' : i === 1 ? 'solar:cpu-linear' : 'solar:users-group-rounded-linear'} width="30"></iconify-icon>
                         </div>
                         <h3 className="text-2xl font-black mb-2 font-display text-content-main group-hover:text-quantum-500 transition-colors duration-300">{service.title}</h3>
                         <p className="text-content-dim text-sm font-light mb-8">{service.desc}</p>
@@ -686,7 +694,9 @@ const App: React.FC = () => {
                         transition={{ duration: 0.6, delay: i * 0.1 }}
                         className={`flex flex-col md:flex-row gap-4 md:gap-0 ${i % 2 === 0 ? 'md:flex-row-reverse' : ''}`}
                       >
-                        <div className="flex-1 hidden md:block"></div>
+                        <div className="hidden md:flex flex-1 items-center justify-center px-6" aria-hidden="true">
+                          <JourneyIllustration kind={i % 2 === 0 ? 'network' : 'orbital'} />
+                        </div>
                         <div className="relative flex-shrink-0 w-[32px] flex justify-center">
                           <motion.div 
                             className={`w-3.5 h-3.5 rounded-full border-2 border-surface-base z-10 relative ${milestone.year === 'NOW' ? 'bg-quantum-500 shadow-[0_0_16px_var(--q-500)]' : 'bg-surface-border'}`}

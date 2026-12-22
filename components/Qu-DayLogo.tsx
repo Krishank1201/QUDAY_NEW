@@ -45,12 +45,12 @@ const QuDayLogo: React.FC<QuDayLogoProps> = ({
   const baseSize = sizeMap[size];
   // Increase light mode logo size by 35% as requested by user
   const logoSize = resolvedIsDark ? baseSize : Math.round(baseSize * 1.35);
-  const imageSrc = resolvedIsDark ? "/logo-dark.png" : "/logo-light.png";
+  const imageSrc = resolvedIsDark ? "/quday-q-emblem-dark-transparent.png" : "/logo-light.png";
 
   const imgElement = (
     <img
       src={imageSrc}
-      alt="Qu-Day Logo"
+      alt="Qu-Day emblem"
       width={logoSize}
       height={logoSize}
       className={`object-contain ${className}`}
@@ -60,7 +60,7 @@ const QuDayLogo: React.FC<QuDayLogoProps> = ({
         maxHeight: logoSize * 1.25,
         mixBlendMode: "normal",
         filter: resolvedIsDark
-          ? "drop-shadow(0 0 18px rgba(168,85,247,0.55)) drop-shadow(0 0 6px rgba(192,132,252,0.22))"
+          ? "drop-shadow(0 0 3px rgba(168,85,247,0.18))"
           : "drop-shadow(0 4px 16px rgba(234,88,12,0.25))",
       }}
     />
@@ -68,16 +68,16 @@ const QuDayLogo: React.FC<QuDayLogoProps> = ({
 
   if (!animated) return imgElement;
 
-  const wrapperStyle = {
-    backgroundColor: resolvedIsDark ? 'rgba(15, 23, 42, 0.24)' : 'rgba(255, 255, 255, 0.96)',
-    border: resolvedIsDark ? '1px solid rgba(255, 255, 255, 0.14)' : '1px solid rgba(249, 115, 22, 0.18)',
+  const wrapperStyle: React.CSSProperties = {
+    backgroundColor: resolvedIsDark ? 'transparent' : 'rgba(255, 255, 255, 0.96)',
+    border: resolvedIsDark ? '1px solid transparent' : '1px solid rgba(249, 115, 22, 0.18)',
     borderRadius: '50%',
     padding: resolvedIsDark ? 14 : 12,
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
     boxShadow: resolvedIsDark
-      ? '0 0 28px rgba(168, 85, 247, 0.18), 0 0 0 1px rgba(255, 255, 255, 0.04)'
+      ? 'none'
       : '0 18px 42px -18px rgba(249, 115, 22, 0.28)',
   };
 
