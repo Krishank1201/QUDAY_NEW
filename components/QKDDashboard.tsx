@@ -413,7 +413,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
 
               {/* Title Section */}
               <div className="text-center mb-10">
-                <h1 className="text-base md:text-lg font-black tracking-[0.35em] text-cyan-300 mb-2 uppercase">QU‑DAY QKD DASHBOARD</h1>
+                <h1 className="text-base md:text-lg font-black tracking-[0.35em] text-cyan-300 mb-2 uppercase"><span className="normal-case">Qu-Day</span> QKD DASHBOARD</h1>
                 <p className="text-[8px] text-slate-500 tracking-widest uppercase mb-1">DEC_KEY_LEN: 256 || SYMMETRIC SHANDSHAKE CORE</p>
                 <div className="h-[2px] w-12 bg-cyan-500/30 mx-auto"></div>
               </div>

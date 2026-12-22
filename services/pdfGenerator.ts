@@ -71,7 +71,7 @@ export const generateProductPDF = (product: Product, lang: Language) => {
   doc.setFont('Helvetica', 'normal');
   doc.setFontSize(8);
   doc.setTextColor(colorCyan.r, colorCyan.g, colorCyan.b);
-  doc.text('QU‑DAY QUANTUM TECHNOLOGIES GMBH', m + 15, m + 24);
+  doc.text('Qu-Day QUANTUM TECHNOLOGIES GMBH', m + 15, m + 24);
 
   // Header Status details
   doc.setTextColor(255, 255, 255);
@@ -280,8 +280,8 @@ export const generateProductPDF = (product: Product, lang: Language) => {
   doc.setFont('Helvetica', 'bold');
   doc.setFontSize(7);
   const footerLabel = isEn 
-    ? 'QU‑DAY QUANTUM TECHNOLOGIES GMBH // SPECIFICATION SUMMARY (UNAUDITED PRELIMINARY DATA SHEET).'
-    : 'QU‑DAY QUANTUM TECHNOLOGIES GMBH // SPEZIFIKATIONSÜBERSICHT (VORLÄUFIGES DATENBLATT).';
+    ? 'Qu-Day QUANTUM TECHNOLOGIES GMBH // SPECIFICATION SUMMARY (UNAUDITED PRELIMINARY DATA SHEET).'
+    : 'Qu-Day QUANTUM TECHNOLOGIES GMBH // SPEZIFIKATIONSÜBERSICHT (VORLÄUFIGES DATENBLATT).';
   doc.text(footerLabel, m + 12, pageHeight - m - 9);
 
   // Download Action

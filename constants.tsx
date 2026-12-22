@@ -281,7 +281,7 @@ export const getLocalizedContent = (lang: Language) => ({
     }
   },
   footer: {
-    rights: '© 2026 QU‑DAY QUANTUM TECHNOLOGIES GMBH. JENA, GERMANY.',
+    rights: '© 2026 Qu-Day QUANTUM TECHNOLOGIES GMBH. JENA, GERMANY.',
     newsletter: 'Qu-Day Updates',
     success: 'Securely Subscribed.'
   }
