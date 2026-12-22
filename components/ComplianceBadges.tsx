@@ -3,9 +3,9 @@ import { motion } from 'framer-motion';
 
 const ComplianceBadges: React.FC = () => {
   const badges = [
-    { name: 'ISO 27001', desc: 'Information Security Management', icon: 'solar:shield-check-bold' },
-    { name: 'SOC 2 Type II', desc: 'Security, Availability, Confidentiality', icon: 'solar:server-square-bold' },
-    { name: 'FIPS 140-3', desc: 'Cryptographic Module Standard', icon: 'solar:lock-keyhole-bold' }
+    { name: 'ISO 27001 Aligned', desc: 'Target ISMS Framework', icon: 'solar:shield-check-bold' },
+    { name: 'SOC 2 Controls', desc: 'Target Security & Availability Track', icon: 'solar:server-square-bold' },
+    { name: 'FIPS 140-3 Track', desc: 'Target Cryptographic Standard', icon: 'solar:lock-keyhole-bold' }
   ];
 
   return (

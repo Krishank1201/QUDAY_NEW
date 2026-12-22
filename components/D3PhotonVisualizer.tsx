@@ -289,7 +289,7 @@ export const D3PhotonVisualizer: React.FC<D3PhotonVisualizerProps> = ({ sourceTy
       <div className="absolute bottom-4 right-4 w-2 h-2 border-b border-r border-surface-border/40 group-hover:border-quantum-500/50 transition-colors"></div>
 
       <div className="absolute bottom-3 right-4 font-mono text-[8px] text-content-dim/30 tracking-wider">
-        STATUS // ACTIVE
+        SIMULATION // ACTIVE
       </div>
     </div>
   );

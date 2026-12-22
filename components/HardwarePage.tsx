@@ -358,9 +358,9 @@ const HardwarePage: React.FC<HardwarePageProps> = ({ lang, content, protocols, p
                   <div className="absolute top-0 right-0 w-32 h-32 bg-quantum-500/10 blur-3xl"></div>
                   <div>
                      <h4 className="text-[10px] font-black text-quantum-500 uppercase tracking-[0.4em] mb-4">Module A-405</h4>
-                     <h3 className="text-3xl font-black font-display mb-6 text-content-main">405 nm (UV) → 810 nm (RED)</h3>
+                     <h3 className="text-3xl font-black font-display mb-6 text-content-main">405 nm (Violet) → 810 nm (NIR)</h3>
                      <div className="h-1 flex-grow bg-gradient-to-r from-quantum-600 to-red-500 rounded-full mb-6"></div>
-                     <p className="text-content-dim text-sm font-light leading-relaxed mb-6">High-fidelity ultraviolet source optimized for VIS spectrum analysis and standard silicon-based detector integration.</p>
+                     <p className="text-content-dim text-sm font-light leading-relaxed mb-6">High-fidelity 405 nm pump source down-converting to 810 nm near-infrared photon pairs for standard silicon-based detector integration.</p>
                   </div>
                   <Suspense fallback={<div className="mt-4 h-[180px] w-full rounded-[2rem] border border-surface-border/50 bg-surface-panel/10" />}>
                     <D3PhotonVisualizer sourceType="A" />
@@ -377,7 +377,7 @@ const HardwarePage: React.FC<HardwarePageProps> = ({ lang, content, protocols, p
                   <div className="absolute top-0 right-0 w-32 h-32 bg-orange-500/10 blur-3xl"></div>
                   <div>
                      <h4 className="text-[10px] font-black text-orange-500 uppercase tracking-[0.4em] mb-4">Module B-775</h4>
-                     <h3 className="text-3xl font-black font-display mb-6 text-content-main">775 nm (RED) → 1550 nm (IR)</h3>
+                     <h3 className="text-3xl font-black font-display mb-6 text-content-main">775 nm (NIR) → 1550 nm (Telecom IR)</h3>
                      <div className="h-1 flex-grow bg-gradient-to-r from-orange-500 to-pink-500 rounded-full mb-6"></div>
                      <p className="text-content-dim text-sm font-light leading-relaxed mb-6">Telecommunication band source engineered for long-distance fiber deployment and minimal attenuation nodes.</p>
                   </div>

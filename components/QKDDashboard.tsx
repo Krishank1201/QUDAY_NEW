@@ -275,16 +275,16 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
 
   const [stats, setStats] = useState({
     sync: telemetry?.sync ?? 99.8,
-    qber: (telemetry?.qber ?? 1.42) / 2,
+    qber: telemetry?.qber ?? 1.42,
     fidelity: telemetry?.fidelity ?? 97.2,
-    keyRate: telemetry?.secureKeyRate ? telemetry.secureKeyRate * 1000 : 2000
+    keyRate: telemetry?.secureKeyRate ? telemetry.secureKeyRate * 1000 : 16800
   });
 
   useEffect(() => {
     if (telemetry) {
       setStats({
         sync: telemetry.sync,
-        qber: telemetry.qber / 2,
+        qber: telemetry.qber,
         fidelity: telemetry.fidelity,
         keyRate: telemetry.secureKeyRate * 1000,
       });
@@ -298,18 +298,18 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
       setTick(t => t + 1);
 
       if (!telemetry) {
-        // Each metric walks independently within realistic QKD bounds
+        // Each metric walks independently within realistic simulated QKD bounds
         setStats(prev => {
           // Fidelity: 95.5–99.2 % — drifts slowly
           const nextFidelity = Math.min(99.2, Math.max(95.5,
             prev.fidelity + (Math.random() - 0.48) * 0.6
           ));
           // QBER: 0.8–3.8 % — independent random walk, NOT derived from fidelity
-          const nextQber = (Math.min(3.8, Math.max(0.8,
-            (prev.qber * 2) + (Math.random() - 0.46) * 0.22
-          ))) / 2;
-          const newKeyRate = Math.min(2400, Math.max(1500,
-            prev.keyRate + (Math.random() - 0.5) * 120
+          const nextQber = Math.min(3.8, Math.max(0.8,
+            prev.qber + (Math.random() - 0.46) * 0.22
+          ));
+          const newKeyRate = Math.min(20000, Math.max(11000,
+            prev.keyRate + (Math.random() - 0.5) * 800
           ));
           return {
             sync: Math.min(100, Math.max(99.1, prev.sync + (Math.random() - 0.5) * 0.04)),
@@ -566,11 +566,11 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                  <div className={`${theme === 'ir' ? 'bg-white/80 backdrop-blur-md border-surface-border shadow-md' : 'bg-slate-900/60 backdrop-blur-md border-cyan-500/20'} border rounded-[2rem] shadow-xl relative overflow-hidden flex-shrink-0`} style={{ minHeight: 320 }}>
                    <div className="absolute top-5 left-7 z-10 flex items-center gap-2">
                      <span className="w-2 h-2 rounded-full bg-cyan-500 animate-pulse" />
-                     <span className="text-[10px] font-mono text-content-sub uppercase tracking-[0.4em]">Live Entanglement Network</span>
+                     <span className="text-[10px] font-mono text-content-sub uppercase tracking-[0.4em]">Simulated Entanglement Network</span>
                    </div>
                    <div className="absolute top-5 right-7 z-10 flex items-center gap-3">
-                     <span className="text-[8px] font-mono text-slate-500">→ {(1.8 + Math.sin(tick / 5) * 0.1).toFixed(2)} MBit/s</span>
-                     <span className="text-[8px] font-mono text-fuchsia-500">← {(18.5 + Math.cos(tick / 5) * 0.8).toFixed(1)} MBit/s</span>
+                     <span className="text-[8px] font-mono text-slate-500">SIMULATED LINK</span>
+                     <span className="text-[8px] font-mono text-fuchsia-500">{((stats?.keyRate ?? 16800) / 1000).toFixed(1)} kbps</span>
                    </div>
                    <div className="w-full h-full" style={{ minHeight: 320 }}>
                      <EntanglementNetwork
@@ -589,7 +589,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                  <div className={`${theme === 'ir' ? 'bg-white/70 border-surface-border' : 'bg-slate-900/60 border-slate-800/50'} border rounded-2xl px-8 py-5`}>
                    <div className="flex items-center gap-3 mb-4">
                      <div className="w-1.5 h-1.5 rounded-full bg-purple-500 shadow-[0_0_8px_#a855f7] animate-pulse" />
-                     <span className="text-[9px] font-mono uppercase tracking-[0.3em] text-content-sub">Live QKD Protocol Cycle</span>
+                     <span className="text-[9px] font-mono uppercase tracking-[0.3em] text-content-sub">Simulated QKD Protocol Cycle</span>
                    </div>
                    <QuantumStateLifecycle />
                  </div>
@@ -599,7 +599,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                       { label: 'Sync Level', value: stats?.sync ?? 100, max: 100, unit: '%', color: '#eab308', glow: '#eab308', icon: 'solar:wifi-bold-duotone', display: `${(stats?.sync ?? 100).toFixed(1)}` },
                       { label: 'QBER', value: stats?.qber ?? 2.5, max: 15, unit: '%', color: '#3b82f6', glow: '#3b82f6', icon: 'solar:bug-minimalistic-bold-duotone', display: `${(stats?.qber ?? 2.5).toFixed(2)}` },
                       { label: 'Entanglement Fidelity', value: stats?.fidelity ?? 95, max: 100, unit: '%', color: '#d946ef', glow: '#d946ef', icon: 'solar:hearts-bold-duotone', display: `${(stats?.fidelity ?? 95).toFixed(1)}` },
-                      { label: 'Key Rate', value: stats?.keyRate ?? 2000, max: 3000, unit: 'bps', color: '#10b981', glow: '#10b981', icon: 'solar:key-bold-duotone', display: `${((stats?.keyRate ?? 2000) / 1000).toFixed(2)}k` },
+                      { label: 'Key Rate', value: stats?.keyRate ?? 16800, max: 25000, unit: 'bps', color: '#10b981', glow: '#10b981', icon: 'solar:key-bold-duotone', display: `${((stats?.keyRate ?? 16800) / 1000).toFixed(2)}k` },
                     ].map((m) => (
                       <div key={m.label} className={`${
                         theme === 'ir'
@@ -627,14 +627,14 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                         <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                       </span>
-                      <span className="text-[10px] font-mono text-emerald-500 font-bold tracking-widest uppercase">SECURE ENTROPY FLOW · D3 ENGINE</span>
+                      <span className="text-[10px] font-mono text-emerald-500 font-bold tracking-widest uppercase">SIMULATED KEY RATE FLOW · D3 ENGINE</span>
                    </div>
                    <div className="flex items-baseline gap-3 mb-6">
                      <h3 className="text-[10px] font-mono tracking-[0.3em] text-content-sub uppercase flex items-center gap-2">
                        <iconify-icon icon="solar:round-alt-arrow-right-line-duotone" className="text-emerald-500"></iconify-icon>
                        Key Exchange Rate
                      </h3>
-                     <span className="text-[9px] font-mono text-content-dim opacity-50 ml-2">Last 60s · 1800–2150 bps range</span>
+                     <span className="text-[9px] font-mono text-content-dim opacity-50 ml-2">Last 60s · Simulated rate (bps)</span>
                    </div>
                    <div className="w-full" style={{ height: 240 }}>
                       <D3KeyExchangeChart data={keyExchangeHistory} theme={theme} />
@@ -686,7 +686,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                     <div className="absolute top-8 right-8 flex items-center gap-3 z-10">
                        <div className="px-3 py-1 rounded-full flex items-center gap-2" style={{ background: theme === 'ir' ? 'rgba(6,182,212,0.1)' : 'rgba(6,182,212,0.12)', border: '1px solid rgba(6,182,212,0.4)' }}>
                          <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
-                         <span className="text-[9px] font-mono text-cyan-400 font-bold">LIVE: {Math.round(coincidencesData?.[coincidencesData.length-1]?.value ?? 0)} pairs/s</span>
+                         <span className="text-[9px] font-mono text-cyan-400 font-bold">SIMULATED: {Math.round(coincidencesData?.[coincidencesData.length-1]?.value ?? 0)} pairs/s</span>
                        </div>
                     </div>
                     <div className="flex items-center gap-2 mb-4 relative z-10">
@@ -889,7 +889,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                     <div className="absolute bottom-0 left-0 right-0 h-px" style={{ background: 'linear-gradient(90deg, transparent, #a855f720, transparent)' }} />
                     <div className="flex items-center gap-2 mb-1">
                       <iconify-icon icon="solar:atom-bold-duotone" className="text-purple-500"></iconify-icon>
-                      <h3 className="text-[10px] font-mono tracking-[0.3em] text-content-sub uppercase">Bloch Sphere — Live |ψ⟩ State</h3>
+                      <h3 className="text-[10px] font-mono tracking-[0.3em] text-content-sub uppercase">Bloch Sphere — Simulated |ψ⟩ State</h3>
                     </div>
                     <p className="text-[9px] font-mono mb-4" style={{ color: theme === 'ir' ? '#94a3b8' : '#64748b' }}>Drag to rotate · Precessing qubit state vector</p>
                     <div className="flex-grow">
@@ -909,7 +909,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                       <h3 className="text-[10px] font-mono tracking-[0.3em] text-content-sub uppercase">Entanglement Network Topology</h3>
                       <div className="ml-auto px-2.5 py-1 rounded-full flex items-center gap-1.5" style={{ background: theme === 'ir' ? 'rgba(6,182,212,0.08)' : 'rgba(6,182,212,0.12)', border: '1px solid rgba(6,182,212,0.3)' }}>
                         <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
-                        <span className="text-[8px] font-mono text-cyan-400">5 NODES LIVE</span>
+                        <span className="text-[8px] font-mono text-cyan-400">5 DEMO NODES</span>
                       </div>
                     </div>
                     <p className="text-[9px] font-mono mb-4" style={{ color: theme === 'ir' ? '#94a3b8' : '#64748b' }}>Hover nodes for live quantum channel metrics</p>

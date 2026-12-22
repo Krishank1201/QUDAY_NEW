@@ -28,8 +28,8 @@ const HowItWorks: React.FC<HowItWorksProps> = ({ lang }) => {
       num: '03',
       title: lang === Language.EN ? 'Measurement & Keys' : 'Messung & Schlüssel',
       desc: lang === Language.EN 
-        ? 'Any interception breaks the entanglement. Validated pairs form an unbreakable cryptographic key.' 
-        : 'Jedes Abfangen bricht die Verschränkung. Validierte Paare bilden einen unknackbaren kryptografischen Schlüssel.',
+        ? 'Eavesdropping disturbs the entangled state and raises QBER. Validated pairs support physics-layer key distribution.' 
+        : 'Abhören stört den verschränkten Zustand und erhöht die QBER. Validierte Paare unterstützen physikalische Schlüsselverteilung.',
       icon: 'solar:key-minimalistic-square-3-bold-duotone'
     }
   ];

@@ -42,11 +42,11 @@ export const getLocalizedContent = (lang: Language) => ({
     cta: lang === Language.EN ? 'Explore Systems' : 'Systeme entdecken',
   },
   ticker: [
+    "// SIMULATED TELEMETRY",
     "// ENTANGLEMENT FIDELITY: 95.00%",
-    "// STATUS: OPTIMAL",
     "// NODE: JENA_HUB_01",
     "// PROTOCOL: BBM92 | BB84 | E91 | RI-QKD",
-    "// SECURED KEY RATE: 95.0 Mb/s",
+    "// SIMULATED KEY RATE: 16.8 kbps",
     "// QBER: 3.0%",
     "// ORIGIN: JENA_GER"
   ],
@@ -167,7 +167,7 @@ export const getLocalizedContent = (lang: Language) => ({
         name: 'HD Photon Sources',
         category: lang === Language.EN ? 'Photonics' : 'Photonik',
         description: lang === Language.EN ? 'High-fidelity entangled photon pair generation modules.' : 'Module zur Erzeugung verschränkter Photonenpaare mit hoher Fidelität.',
-        features: ['Space Qualified', 'Fidelity > 97%', 'Sub-ns Timing'],
+        features: ['LEO Qualification In Progress', 'Fidelity > 97% (Target)', 'Sub-ns Timing'],
         image: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&q=80&w=800'
       },
       {
@@ -206,8 +206,8 @@ export const getLocalizedContent = (lang: Language) => ({
       year: 'FUTURE',
       title: lang === Language.EN ? 'Orbital Uplink' : 'Orbitaler Uplink',
       content: lang === Language.EN
-        ? "The fiber ends, but the sky doesn't. We are space-qualifying our sources for LEO integration. Global, instant, unhackable keys from above. This is the horizon."
-        : "Die Faser endet, aber der Himmel nicht. Wir qualifizieren unsere Quellen für die LEO-Integration. Globale, unhackbare Schlüssel von oben.",
+        ? "The fiber ends, but the sky doesn't. We are working toward space-qualifying our sources for LEO integration and physics-layer key distribution from above. This is the horizon."
+        : "Die Faser endet, aber der Himmel nicht. Wir arbeiten an der Weltraumqualifizierung unserer Quellen für die LEO-Integration und physikalische Schlüsselverteilung von oben.",
       tag: 'Vision',
       stats: 'Global',
       icon: 'solar:planet-bold-duotone'

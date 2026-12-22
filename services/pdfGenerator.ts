@@ -71,7 +71,7 @@ export const generateProductPDF = (product: Product, lang: Language) => {
   doc.setFont('Helvetica', 'normal');
   doc.setFontSize(8);
   doc.setTextColor(colorCyan.r, colorCyan.g, colorCyan.b);
-  doc.text('QUANTUM CYBER-SOVEREIGNTY SYSTEMS GMBH', m + 15, m + 24);
+  doc.text('QU‑DAY QUANTUM TECHNOLOGIES GMBH', m + 15, m + 24);
 
   // Header Status details
   doc.setTextColor(255, 255, 255);
@@ -157,14 +157,14 @@ export const generateProductPDF = (product: Product, lang: Language) => {
   currentY += 7;
 
   // Resolve specific parameters table according to product
-  let tableHeaders = isEn ? ['TECHNICAL PARAMETER', 'LAB MEASUREMENT STATUS'] : ['STELLPARAMETER', 'LABORMESSWERTE'];
+  let tableHeaders = isEn ? ['TECHNICAL PARAMETER', 'TARGET SPECIFICATION'] : ['STELLPARAMETER', 'ZIELSPEZIFIKATION'];
   let tableRows: string[][] = [];
 
   if (product.id === 'qkd') {
     tableRows = [
       [isEn ? 'Fidelity Level' : 'Fidelitäts-Niveau', '> 98.4 %'],
       [isEn ? 'Handshake Secure Range' : 'Sichere Reichweite', 'Up to 25 km fiber link'],
-      [isEn ? 'Key Exchange Rate' : 'Schlüsselaustauschrate', '1.25 kBps @ 10km length'],
+      [isEn ? 'Key Exchange Rate' : 'Schlüsselaustauschrate', '1.2 kbps @ 10km fiber (target)'],
       [isEn ? 'Optimal Jitter Calibration' : 'Jitter-Kalibrierung', '< 150 ps duration'],
       [isEn ? 'Operation Wavelength' : 'Betriebswellenlänge', '810 nm standard (VIS)'],
       [isEn ? 'Form Design Factor' : 'Formfaktor-Gehäuse', '19-inch rack unit (3U)']
@@ -256,8 +256,8 @@ export const generateProductPDF = (product: Product, lang: Language) => {
   doc.setTextColor(colorTextDim.r, colorTextDim.g, colorTextDim.b);
   
   const verificationParagraph = isEn
-    ? 'This datasheet is digitally catalogued and certified under peer-vetted BBM92 protocols. Continuous photon entanglement guarantees physical unhackability.'
-    : 'Dieses Datenblatt ist digital archiviert und gemäß den BBM92-Verschränkungskriterien zertifiziert. Kontinuierliche Absicherung schützt vor Abhören.';
+    ? 'This specification summary documents target architectural parameters for BBM92-based optical QKD systems. Physical-layer entanglement monitoring supports eavesdropping detection under protocol and authentication assumptions.'
+    : 'Diese Spezifikationsübersicht beschreibt Zielparameter für BBM92-basierte optische QKD-Systeme. Die Überwachung der Verschränkung unterstützt die Abhörerkennung unter Protokoll- und Authentifizierungsannahmen.';
   
   const splitVerif = doc.splitTextToSize(verificationParagraph, pageWidth - 2 * m - 24);
   doc.text(splitVerif, m + 12, currentY);
@@ -268,8 +268,8 @@ export const generateProductPDF = (product: Product, lang: Language) => {
   doc.setFont('Courier', 'bold');
   doc.setFontSize(7.5);
   doc.setTextColor(colorAccent.r, colorAccent.g, colorAccent.b);
-  doc.text('APPROVED: Koushik D, CTO [Jena R&D Labs]', m + 12, currentY);
-  doc.text('AUDIT_STATUS: BBM92_VERIFIED_100%', pageWidth - m - 75, currentY);
+  doc.text('REVIEWED BY: Qu‑Day Engineering [Jena]', m + 12, currentY);
+  doc.text('DOC_STATUS: SPECIFICATION_SUMMARY', pageWidth - m - 75, currentY);
 
 
   // 7. BRAND FOOTER (Bottom border)
@@ -280,8 +280,8 @@ export const generateProductPDF = (product: Product, lang: Language) => {
   doc.setFont('Helvetica', 'bold');
   doc.setFontSize(7);
   const footerLabel = isEn 
-    ? 'CONFIDENTIAL // OFFICIAL QU‑DAY QUANTUM TECH DATA SHEET. PEER-REVIEWED OPTICAL SYSTEMS JENA.'
-    : 'VERTRAULICH // OFFIZIELLES QU‑DAY SPEZIFIKATIONSBLATT. PEER-REVIEWED OPTIK-SYSTEME JENA.';
+    ? 'QU‑DAY QUANTUM TECHNOLOGIES GMBH // SPECIFICATION SUMMARY (UNAUDITED PRELIMINARY DATA SHEET).'
+    : 'QU‑DAY QUANTUM TECHNOLOGIES GMBH // SPEZIFIKATIONSÜBERSICHT (VORLÄUFIGES DATENBLATT).';
   doc.text(footerLabel, m + 12, pageHeight - m - 9);
 
   // Download Action

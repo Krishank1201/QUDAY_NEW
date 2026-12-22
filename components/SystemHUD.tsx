@@ -1124,7 +1124,7 @@ const SystemHUD: React.FC<SystemHUDProps> = ({ telemetry: externalTelemetry }) =
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-quantum-500 opacity-75" />
                 <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-quantum-500" />
               </div>
-              <span className="text-[10px] font-black uppercase tracking-[0.3em] text-content-dim">Quantum Operations Dashboard</span>
+              <span className="text-[10px] font-black uppercase tracking-[0.3em] text-content-dim">Quantum Operations Dashboard (Simulated)</span>
             </div>
             <button
               type="button"
@@ -1188,7 +1188,7 @@ const SystemHUD: React.FC<SystemHUDProps> = ({ telemetry: externalTelemetry }) =
                     <p className="text-[9px] uppercase tracking-[0.35em] text-content-dim font-black">Fidelity / QBER Trend</p>
                     <h3 className="text-lg font-black text-content-main">Quantum Channel Telemetry</h3>
                   </div>
-                  <span className="text-[8px] text-content-dim uppercase tracking-[0.35em]">Real-Time</span>
+                  <span className="text-[8px] text-content-dim uppercase tracking-[0.35em]">Simulated Stream</span>
                 </div>
                 <QuantumTrend history={history} isDark={isDarkTheme} />
               </div>
@@ -1230,7 +1230,7 @@ const SystemHUD: React.FC<SystemHUDProps> = ({ telemetry: externalTelemetry }) =
                 </div>
 
                 <div className={`rounded-3xl border p-4 ${isDarkTheme ? 'border-slate-800/40 bg-slate-950/90' : 'border-slate-200/60 bg-white/90'}`}>
-                  <p className="text-[9px] uppercase tracking-[0.35em] text-content-dim font-black mb-3">Live Event Feed</p>
+                  <p className="text-[9px] uppercase tracking-[0.35em] text-content-dim font-black mb-3">Simulated Event Feed</p>
                   <div className="space-y-3 text-[11px] text-content-main">
                     {events.slice(0, 2).map((event, index) => (
                       <div key={index} className={`rounded-2xl p-3 border ${isDarkTheme ? 'bg-slate-950/85 border-slate-800/40' : 'bg-slate-50/80 border-slate-200/50'}`}>

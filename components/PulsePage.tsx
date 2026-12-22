@@ -10,45 +10,45 @@ interface PulsePageProps {
 const NEWSLETTERS = [
   { 
     id: 1, 
-    title: 'Quantum Teleportation Breakthrough', 
-    date: 'Oct 2026', 
-    about: 'A deep dive into the latest milestones achieved in distant node entanglement.',
-    content: 'Our research team in Jena has successfully demonstrated high-fidelity quantum teleportation across a 50km metropolitan fiber network. This milestone paves the way for scalable quantum repeaters, enabling long-distance entanglement without signal degradation. By utilizing our proprietary polarization correction modules, we achieved a fidelity of 96.5%, surpassing previous records for urban environments. The implications for secure, global quantum communication networks are profound, moving us one step closer to the Quantum Internet.'
+    title: 'Quantum Teleportation Architecture Notes', 
+    date: 'Q4 2026', 
+    about: 'Technical brief on entanglement swapping and polarization stabilization in metropolitan fiber testbeds.',
+    content: 'In metropolitan fiber testbeds, maintaining polarization stability across tens of kilometers requires active feedback loops and polarization correction modules. This technical brief outlines architectural approaches for scalable quantum repeaters and entanglement distribution across urban dark-fiber topologies.'
   },
   { 
     id: 2, 
-    title: 'The Next Generation of QKD', 
-    date: 'Sep 2026', 
-    about: 'Exploring the new enhancements in our QKD dashboard and key rate bounds.',
-    content: 'We are thrilled to announce the rollout of our Version 3 QKD Dashboard. Designed with real-time analytics in mind, the new dashboard provides unprecedented visibility into entanglement quality, flux rates, and error correction metrics. Accompanying this software update is our new RAMQ-2 hardware iteration, which pushes secure key rates to 1.5 kbps over 10km. With enhanced Bell verification protocols built-in, organizations can now dynamically monitor network integrity and automatically reroute keys during physical layer disruptions.'
+    title: 'The Next Generation of QKD Monitoring', 
+    date: 'Q3 2026', 
+    about: 'Exploring simulation and telemetry enhancements in our QKD evaluation interface.',
+    content: 'Our QKD Evaluation Interface provides real-time visualization of simulated entanglement fidelity, coincidence flux, and QBER error-correction bounds. Paired with modular QKD hardware architectures targeting kbps-class key exchange over metropolitan fiber spans, operators can monitor link health and failover behavior.'
   },
   { 
     id: 3, 
     title: 'European Quantum Ecosystem', 
-    date: 'Aug 2026', 
-    about: 'Qu‑Day partners with EU institutions to set upcoming communication standards.',
-    content: 'Qu‑Day has officially joined the EuroQCI (European Quantum Communication Infrastructure) initiative as a primary hardware provider. This strategic partnership aims to standardize quantum cryptographic protocols across the continent, ensuring interoperability between different national networks. By aligning our BBM92 and RI-QKD implementations with the emerging European standards, we guarantee that our infrastructure will seamlessly integrate into the highly secure, pan-European network currently under development.'
+    date: 'Q3 2026', 
+    about: 'Aligning Qu‑Day QKD architectures with European quantum communication standards.',
+    content: 'Qu‑Day designs its BBM92 and RI-QKD implementations for interoperability with emerging European Quantum Communication Infrastructure (EuroQCI) frameworks and ETSI QKD specifications, supporting standardized integration across national and enterprise fiber networks.'
   },
   { 
     id: 4, 
-    title: 'Silicon Photonics Update', 
-    date: 'Jul 2026', 
-    about: 'Our progress in integrating high-fidelity sources into silicon photonics chips.',
-    content: 'Miniaturization is key for mass deployment. Our latest whitepaper details the successful integration of our high-fidelity entangled photon sources into silicon photonics chips. Moving away from bulky optical tables, these new chips reduce the form factor by 90% while maintaining a fidelity > 95%. This breakthrough allows for embedding quantum sources directly into standard data center racks and even mobile platforms, drastically lowering the barrier to entry for enterprise quantum security.'
+    title: 'Silicon Photonics Integration Roadmap', 
+    date: 'Q2 2026', 
+    about: 'Engineering progress toward compact integrated entangled photon sources.',
+    content: 'Miniaturization is essential for data-center deployment. Our photonic integration roadmap focuses on transitioning bulk-optical entangled photon pair sources toward compact chip-scale silicon photonics modules designed to fit standard 19-inch rackmount enclosures.'
   },
   { 
     id: 5, 
-    title: 'Decoherence and You', 
-    date: 'Jun 2026', 
-    about: 'Understanding the noise parameters in realistic fiber-optic quantum channels.',
-    content: 'Decoherence is the enemy of quantum states. In this issue, we break down the environmental factors affecting fiber-optic quantum channels—from temperature fluctuations to mechanical stress. We explore how our active Polarization Correction Modules counteract these effects in real-time. Through an automated feedback loop operating at sub-millisecond speeds, our systems maintain phase stability even when cables are subjected to physical vibrations, ensuring uninterrupted secure key distribution in harsh industrial environments.'
+    title: 'Decoherence and Fiber Channel Noise', 
+    date: 'Q2 2026', 
+    about: 'Understanding noise parameters and polarization drift in realistic fiber-optic quantum channels.',
+    content: 'Environmental factors such as temperature drift and mechanical vibration induce polarization rotation in optical fibers. We examine how automated polarization correction loops help maintain link stability and keep QBER within operational bounds.'
   },
   { 
     id: 6, 
-    title: 'New CEO Announcement', 
-    date: 'May 2026', 
-    about: 'A special letter regarding new strategic direction and product expansions.',
-    content: 'We are proud to welcome Uday Chandrashekhara as the new CEO of Qu‑Day. With his extensive background in both theoretical physics and enterprise scaling, Uday brings a bold new vision: bringing quantum cyber-sovereignty to the global market. Under his leadership, Qu‑Day will rapidly expand its production capabilities and launch a new suite of orbital uplink systems designed for satellite integration. Read his full open letter on our commitment to physics-layer security.'
+    title: 'Leadership & Strategic Direction', 
+    date: 'Q2 2026', 
+    about: 'A letter regarding Qu‑Day engineering direction and product roadmap.',
+    content: 'Under the leadership of CEO Uday Chandrashekhara and CTO Koushik D, Qu‑Day is advancing its Jena-based optical QKD hardware, evaluation software, and long-term satellite uplink R&D roadmap.'
   }
 ];
 
@@ -265,7 +265,7 @@ const PulsePage: React.FC<PulsePageProps> = ({ lang }) => {
                     <iconify-icon icon="solar:calendar-bold"></iconify-icon> {selectedIssue.date}
                   </span>
                   <span className="ml-auto flex items-center gap-2 text-[10px] text-content-sub border border-surface-border px-3 py-1 rounded-full">
-                    <iconify-icon icon="solar:shield-check-bold" className="text-quantum-500"></iconify-icon> Verified
+                    <iconify-icon icon="solar:document-text-bold" className="text-quantum-500"></iconify-icon> Editorial Dispatch
                   </span>
                 </div>
                 

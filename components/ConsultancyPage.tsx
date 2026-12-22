@@ -79,7 +79,7 @@ const ConsultancyPage: React.FC<ConsultancyPageProps> = ({ lang, content, onBack
   const stats = [
     { label: 'Protocols', value: `${content.protocols?.length ?? 4}+` },
     { label: 'Deployment', value: '3–6 Mo' },
-    { label: 'Standard', value: 'EAL4+' },
+    { label: 'Target', value: 'EuroQCI / ISO' },
   ];
 
   return (
@@ -187,8 +187,8 @@ const ConsultancyPage: React.FC<ConsultancyPageProps> = ({ lang, content, onBack
                 <div className="h-0.5 w-16 bg-quantum-500 mb-6 rounded-full" />
                 <div className="space-y-2 mb-8">
                   {[
-                    ['Certification', 'EAL4+'],
-                    ['Standard', 'ISO/IEC 27001'],
+                    ['Evaluation Track', 'Common Criteria (EAL4+ Target)'],
+                    ['ISMS Alignment', 'ISO/IEC 27001'],
                     ['Origin', 'Jena, DE'],
                   ].map(([k, v]) => (
                     <div key={k} className="flex items-center justify-between text-sm">
@@ -211,7 +211,7 @@ const ConsultancyPage: React.FC<ConsultancyPageProps> = ({ lang, content, onBack
         {/* Ticker strip */}
         <div className="mb-20 border-y border-surface-border py-4 bg-surface-panel/30 backdrop-blur-sm overflow-hidden -mx-6 px-0">
           <div className="flex gap-20 animate-marquee whitespace-nowrap text-[9px] font-mono text-quantum-500/60 uppercase tracking-[0.3em] font-bold">
-            {['QKD Ready', 'BBM92 Protocol', 'E91 Entanglement', 'EAL4+ Certified', 'ISO 27001', 'Physical-Layer Security', 'Fiber Quantum Link', 'Quantum Key Rate'].concat(['QKD Ready', 'BBM92 Protocol', 'E91 Entanglement', 'EAL4+ Certified', 'ISO 27001', 'Physical-Layer Security', 'Fiber Quantum Link', 'Quantum Key Rate']).map((item, i) => (
+            {['QKD Ready', 'BBM92 Protocol', 'E91 Entanglement', 'Common Criteria Track', 'ISO 27001 Aligned', 'Physical-Layer Security', 'Fiber Quantum Link', 'Quantum Key Rate'].concat(['QKD Ready', 'BBM92 Protocol', 'E91 Entanglement', 'Common Criteria Track', 'ISO 27001 Aligned', 'Physical-Layer Security', 'Fiber Quantum Link', 'Quantum Key Rate']).map((item, i) => (
               <span key={i} className="flex items-center gap-3">
                 <iconify-icon icon="solar:star-bold"></iconify-icon> {item}
               </span>

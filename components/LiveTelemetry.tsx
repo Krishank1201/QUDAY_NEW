@@ -10,11 +10,11 @@ export const LiveSystemHUD: React.FC = () => {
 export const TelemetryTicker: React.FC = () => {
   const telemetry = useTelemetry();
   const items = [
+    `// SIMULATED TELEMETRY`,
     `// ENTANGLEMENT FIDELITY: ${telemetry.fidelity.toFixed(2)}%`,
-    '// STATUS: OPTIMAL',
     '// NODE: JENA_HUB_01',
     '// PROTOCOL: BBM92 | BB84 | E91 | RI-QKD',
-    `// SECURED KEY RATE: ${telemetry.secureKeyRate.toFixed(1)} Mb/s`,
+    `// SIMULATED KEY RATE: ${telemetry.secureKeyRate.toFixed(1)} kbps`,
     `// QBER: ${telemetry.qber.toFixed(2)}%`,
     '// ORIGIN: JENA_GER',
   ];

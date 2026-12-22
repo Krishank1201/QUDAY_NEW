@@ -543,3 +543,153 @@ No excluded page source, content, product copy, dashboard data/calculation, hard
 - Search focus trap and full automated accessibility testing remain incomplete.
 - Domain-specific canonical, sitemap and robots deployment require a confirmed public domain.
 - Production dependency advisories remain unresolved until a controlled major/minor compatibility pass is possible.
+
+
+---
+
+## Phase 5 — Technical Credibility & Content Validation
+
+### 1. Executive Summary
+A comprehensive technical credibility and scientific accuracy audit was performed across all reopened areas of `QUDAY_NEW` (Homepage, Software, Hardware, Consultancy, Pulse, QKD Dashboard, Product Details modal, PDF datasheet generator, and company positioning), cross-referenced against [QU-DAY_PHASE_1_TECHNICAL_CREDIBILITY_AUDIT.md](file:///C:/Users/HPCS/Desktop/QUDAY/QUDAY_NEW/QU-DAY_PHASE_1_TECHNICAL_CREDIBILITY_AUDIT.md) and direct source inspection.
+
+Key credibility defects—unit contradictions up to 1,000× (`Mb/s` vs `kbps` vs `kBps` vs `bps`), arbitrary halving of `QBER` in `QKDDashboard.tsx`, simulated telemetry labeled `LIVE` or `Real-Time`, unverified certifications (`ISO 27001`, `SOC 2 Type II`, `FIPS 140-3`, `EAL4+`) presented as achieved, absolute security claims (`unhackable`, `unbreakable`, `BBM92_VERIFIED_100%`), wavelength band mislabeling (`810 nm (RED)`, `775 nm (RED)`), and unverified Pulse/press claims—were corrected directly in source without inventing specifications, certificates, partners, or external citations.
+
+### 2. Technical Claims Inventory
+
+| Claim | Location | Current / Original Wording | Status | Action Taken |
+|---|---|---|---|---|
+| Ticker key rate & live status | `constants.tsx`, `LiveTelemetry.tsx` | `95.0 Mb/s` / `${telemetry.secureKeyRate} Mb/s` vs `16.8 kbps` | Contradictory (1,000×) & Misleading | Unified to `kbps` and labeled `SIMULATED TELEMETRY` |
+| QBER halving in dashboard | `components/QKDDashboard.tsx` | `telemetry.qber / 2` | Mathematical error | Removed `/ 2`; uses `telemetry.qber` directly |
+| Dashboard key rate scale | `components/QKDDashboard.tsx` | `2000 bps` fallback & `1.8 / 18.5 MBit/s` header vs `16,800 bps` synced | Contradictory | Unified to `kbps`/`bps` scale (`16,800 bps` / `16.8 kbps`), removed hardcoded `MBit/s` |
+| Live telemetry labels | `SystemHUD.tsx`, `QKDDashboard.tsx`, `D3PhotonVisualizer.tsx` | `Real-Time`, `Live Event Feed`, `LIVE`, `5 NODES LIVE` | Misleading (simulated random walk) | Relabeled `Simulated`, `Simulated Stream`, `SIMULATED`, `5 DEMO NODES` |
+| Unhackable / unbreakable keys | `constants.tsx`, `HowItWorks.tsx`, `pdfGenerator.ts` | `"unhackable"`, `"unbreakable cryptographic key"`, `"guarantees physical unhackability"` | Misleading / Unsupported | Qualified to physics-layer eavesdropping detection via QBER & protocol/auth assumptions |
+| Instant eavesdropping detection | `components/FAQSection.tsx` | `"instantly detectable"` | Misleading | Qualified to statistical QBER/loss threshold detection |
+| NIST 2024 deadline | `components/FAQSection.tsx` | `"NIST 2024 deadline"` | Inaccurate terminology | Updated to NIST finalizing its first PQC standards in 2024 |
+| Fiber reach & deployment SLA | `components/FAQSection.tsx` | `"80-120km"`, `"4-6 weeks"` | Unsupported | Qualified as attenuation-dependent metro/regional spans & site-dependent timelines |
+| Wavelength band labels | `components/HardwarePage.tsx` | `405 nm (UV) -> 810 nm (RED)`, `775 nm (RED) -> 1550 nm (IR)` | Scientifically inaccurate | Updated to `405 nm (Violet) -> 810 nm (NIR)` and `775 nm (NIR) -> 1550 nm (Telecom IR)` |
+| Space qualification | `constants.tsx` (`HD Photon Sources`) | `Space Qualified` | Contradictory with `journey` | Changed to `LEO Qualification In Progress`; `Fidelity > 97% (Target)` |
+| PDF datasheet status & legal name | `services/pdfGenerator.ts` | `QUANTUM CYBER-SOVEREIGNTY SYSTEMS GMBH`, `1.25 kBps`, `LAB MEASUREMENT STATUS`, `BBM92_VERIFIED_100%`, `PEER-REVIEWED` | Contradictory & Unsupported | Unified to `QU‑DAY QUANTUM TECHNOLOGIES GMBH`, `1.2 kbps @ 10km fiber (target)`, `TARGET SPECIFICATION`, `SPECIFICATION_SUMMARY` |
+| Compliance badges & EAL4+ | `ComplianceBadges.tsx`, `ConsultancyPage.tsx`, `FAQSection.tsx` | `ISO 27001`, `SOC 2 Type II`, `FIPS 140-3`, `EAL4+ Certified` | Unverified certifications | Reframed as `Aligned` / `Track` / `Target` subject to independent audit |
+| Pulse editorial claims | `components/PulsePage.tsx` | `50km teleportation 96.5% record`, `EuroQCI primary hardware provider`, `90% silicon photonics reduction`, `Verified` | Unsupported / Unverified | Reframed as architectural notes/roadmaps and relabeled `Editorial Dispatch` |
+
+### 3. QKD Terminology and Scientific Accuracy
+- **Distinguished physical-layer guarantees vs. full system security:** Removed absolute claims (`unhackable`, `unbreakable`, `instantly detectable`) and clarified that QKD security depends on protocol assumptions, authenticated classical channels, and QBER/loss monitoring.
+- **Wavelength classification:** Corrected `810 nm` and `775 nm` from `RED` to `NIR` (near-infrared) and `405 nm` to `Violet` pump.
+- **NIST PQC context:** Corrected `"NIST 2024 deadline"` to reflect NIST finalizing its first Post-Quantum Cryptography (PQC) standards in 2024.
+
+### 4. Hardware Specifications Audit
+| Specification | Displayed Value | Source | Consistency | Decision |
+|---|---|---|---|---|
+| RAMQ Fidelity | `> 98%` (`constants.tsx`) / `> 98.4 %` (`pdfGenerator.ts`) | Internal copy | Minor variance | Retained as target specification; PDF table header changed from `LAB MEASUREMENT STATUS` to `TARGET SPECIFICATION` |
+| RAMQ Key Rate | `1.2 kbps @ 10km` (`constants.tsx`) vs `1.25 kBps @ 10km` (`pdfGenerator.ts`) | Internal copy | Contradictory (8× byte vs bit) | Unified PDF to `1.2 kbps @ 10km fiber (target)` |
+| HD Photon Sources | `Space Qualified`, `Fidelity > 97%` | `constants.tsx` | Contradicted `journey` ("space-qualifying") | Changed to `LEO Qualification In Progress`, `Fidelity > 97% (Target)` |
+| Module A-405 / B-775 | `405 nm -> 810 nm`, `775 nm -> 1550 nm` | `HardwarePage.tsx` | Band names inaccurate | Corrected to `Violet -> NIR` and `NIR -> Telecom IR` |
+
+### 5. Dashboard Data-Origin Audit
+| Metric | Data Origin | Formula / Mechanism | Unit | Range | Verified? |
+|---|---|---|---|---|---|
+| `fidelity` | Simulated (`telemetryStore.ts`) | Bounded random walk (`clamp(prev + (rand - 0.48)*0.40, 95.8, 98.6)`) | `%` | `95.8–98.6%` | Yes (now labeled Simulated) |
+| `qber` | Simulated (`telemetryStore.ts`) | Bounded random walk (`clamp(prev + (rand - 0.46)*0.18, 0.9, 2.4)`) | `%` | `0.9–2.4%` | Fixed (`QKDDashboard.tsx` `/ 2` halving removed) |
+| `secureKeyRate` | Simulated (`telemetryStore.ts`) | Bounded random walk (`clamp(prev + (rand - 0.5)*1.2, 11.5, 18.8)`) | `kbps` | `11.5–18.8 kbps` | Fixed (`Mb/s` and `2000 bps` contradictions unified) |
+| `sync` | Simulated (`telemetryStore.ts`) | Bounded random walk (`99.4–100`) | `%` | `99.4–100%` | Yes (labeled Simulated) |
+| `photonPairs` / `coincidences` | Simulated (`telemetryStore.ts` / `QKDDashboard.tsx`) | Random walk / `4000 + 2000*sin(t/3) + rand*800` | `pairs/s` | `~2000–6800 pairs/s` | Yes (labeled `SIMULATED`) |
+| `channelLoss` | Simulated (`telemetryStore.ts`) | Bounded random walk (`6.5–8.4`) | `dB` | `6.5–8.4 dB` | Yes (labeled Simulated) |
+| `heralding` | Simulated (`telemetryStore.ts`) | Bounded random walk (`39.4–44.9`) | `%` | `39.4–44.9%` | Yes (labeled Simulated) |
+
+### 6. Formula and Units Verification
+- **Key Rate:** Reconciled `LiveTelemetry.tsx` (`Mb/s` -> `kbps`), `constants.tsx` (`95.0 Mb/s` -> `16.8 kbps`), `pdfGenerator.ts` (`1.25 kBps` -> `1.2 kbps`), and `QKDDashboard.tsx` (`2000 bps` / `1.8–18.5 MBit/s` -> `16,800 bps` / `16.8 kbps`).
+- **QBER:** Removed `telemetry.qber / 2` in `QKDDashboard.tsx` so `SystemHUD`, `LiveTelemetry`, and `QKDDashboard` report identical QBER values.
+
+### 7. Certification and Security Claims
+No independent audit certificates for `ISO 27001`, `SOC 2 Type II`, `FIPS 140-3`, or `Common Criteria EAL4+` exist in the repository. All references in `ComplianceBadges.tsx`, `ConsultancyPage.tsx`, and `FAQSection.tsx` were reframed as target alignment / evaluation tracks subject to independent audit.
+
+### 8. Software and Consultancy Content
+- `SoftwarePage.tsx` accurately presents the evaluation dashboard and custom integration offerings (`PYTHON API`, `C++ DRIVERS`, `LABVIEW` as service capabilities).
+- `ConsultancyPage.tsx` had `EAL4+` / `ISO/IEC 27001` presented as active certifications; reframed as `Target: EuroQCI / ISO` and `Common Criteria (EAL4+ Target)`.
+
+### 9. Pulse Research References
+`PulsePage.tsx` previously presented unverified record/partnership claims (`50km teleportation 96.5%`, `EuroQCI primary hardware provider`, `90% silicon photonics reduction`) under a `Verified` badge. Reframed as architectural briefs/roadmaps and relabeled `Editorial Dispatch`.
+
+### 10. Company Information and Trust
+- Unified legal entity name in `services/pdfGenerator.ts` (`QUANTUM CYBER-SOVEREIGNTY SYSTEMS GMBH` -> `QU‑DAY QUANTUM TECHNOLOGIES GMBH`) to match `constants.tsx` footer.
+- **Unverified claims requiring confirmation:** Physical hardware performance parameters (`RAMQ`, `HD Photon Sources`, `PAM`, `PCM`), leadership/team bios (`Uday Chandrashekhara`, `Koushik D`, `Krishank D Boswan`), and Jena lab affiliations remain company-supplied statements unverified against external corporate or peer-reviewed records.
+
+### 11. Evidence Register
+- Primary internal audit baseline: `QU-DAY_PHASE_1_TECHNICAL_CREDIBILITY_AUDIT.md`
+- Standards referenced (externally established, not indicating Qu‑Day certification): NIST PQC Standards (finalized 2024), ETSI QKD / EuroQCI frameworks, ISO/IEC 27001, FIPS 140-3, Common Criteria EAL4+.
+
+### 12. Files Modified (Phase 5)
+- [constants.tsx](file:///C:/Users/HPCS/Desktop/QUDAY/QUDAY_NEW/constants.tsx)
+- [services/pdfGenerator.ts](file:///C:/Users/HPCS/Desktop/QUDAY/QUDAY_NEW/services/pdfGenerator.ts)
+- [components/LiveTelemetry.tsx](file:///C:/Users/HPCS/Desktop/QUDAY/QUDAY_NEW/components/LiveTelemetry.tsx)
+- [components/SystemHUD.tsx](file:///C:/Users/HPCS/Desktop/QUDAY/QUDAY_NEW/components/SystemHUD.tsx)
+- [components/QKDDashboard.tsx](file:///C:/Users/HPCS/Desktop/QUDAY/QUDAY_NEW/components/QKDDashboard.tsx)
+- [components/ComplianceBadges.tsx](file:///C:/Users/HPCS/Desktop/QUDAY/QUDAY_NEW/components/ComplianceBadges.tsx)
+- [components/HowItWorks.tsx](file:///C:/Users/HPCS/Desktop/QUDAY/QUDAY_NEW/components/HowItWorks.tsx)
+- [components/FAQSection.tsx](file:///C:/Users/HPCS/Desktop/QUDAY/QUDAY_NEW/components/FAQSection.tsx)
+- [components/HardwarePage.tsx](file:///C:/Users/HPCS/Desktop/QUDAY/QUDAY_NEW/components/HardwarePage.tsx)
+- [components/ConsultancyPage.tsx](file:///C:/Users/HPCS/Desktop/QUDAY/QUDAY_NEW/components/ConsultancyPage.tsx)
+- [components/PulsePage.tsx](file:///C:/Users/HPCS/Desktop/QUDAY/QUDAY_NEW/components/PulsePage.tsx)
+- [components/D3PhotonVisualizer.tsx](file:///C:/Users/HPCS/Desktop/QUDAY/QUDAY_NEW/components/D3PhotonVisualizer.tsx)
+
+---
+
+## Phase 6 — Deployment & Production Readiness
+
+### 1. Dependency Restoration & Environment Findings
+- **Environment:** Node.js `v24.12.0`, npm `11.6.2` on Windows.
+- **Sandbox behavior:** Sandboxed `npm` has `cafile = "C:\\Users\\HPCS\\AppData\\Local\\Temp\\exebox-cert-2628472638.crt"` and no network access (`403 Forbidden` / stalled).
+- **Controlled `npm ci` attempts (`BypassSandbox: true`, TLS preserved):**
+  - `npm ci --loglevel=http --fetch-retries=0 --fetch-timeout=15000` failed with `EIDLETIMEOUT` (`Idle timeout reached for host registry.npmjs.org:443`) and Windows cleanup error `EPERM: operation not permitted, rmdir 'c:\Users\HPCS\Desktop\QUDAY\QUDAY_NEW\node_modules\@firebase\remote-config'`.
+  - Subsequent `npm ci --prefer-offline` and `npm ci --offline` stalled/blocked on the locked `node_modules\@firebase\remote-config` directory.
+  - TLS verification was **not** disabled (`strict-ssl` untouched), `package-lock.json` was **not** deleted, and `--force` was **not** used.
+  - `node_modules\.bin` does not exist; `npm run lint` (`tsc --noEmit`) and `npm run build` (`vite build`) cannot execute in this environment.
+
+### 2. Dependency Vulnerability Assessment (`npm audit --json`)
+Live `npm audit --json` (`BypassSandbox: true`) succeeded against `registry.npmjs.org` and reported **16 total vulnerabilities** (**2 critical, 10 high, 4 moderate**, 0 low):
+
+| Package | Severity | Vulnerable Range | Advisory Summary | Fix Path / Compatibility |
+|---|---|---|---|---|
+| `vite` | Critical | `<=6.4.5` | Dev server / `launch-editor` / `server.fs.allow` RCE & script exec advisories | `fixAvailable: true` (devDependency; minor/patch within Vite 6 or Vite upgrade) |
+| `websocket-driver` | Critical | `<=0.8.2` | 8 DoS / memory exhaustion / frame-buffering advisories | `fixAvailable: true` (transitive via Firebase RTDB/faye-websocket) |
+| `firebase` / `@firebase/firestore` / `@grpc/grpc-js` | High | `firebase <=13.4.0` | `@grpc/grpc-js` auth context & error leakage advisories | Requires semver-major `firebase@13.5.1` (not applied without compat testing) |
+| `dompurify` | High | `<=3.4.18` | 8 XSS / `IN_PLACE` / `SAFE_FOR_TEMPLATES` bypasses | `fixAvailable: true` (transitive via `jspdf`) |
+| `ws` | High | `8.0.0 - 8.22.2` | Memory exhaustion DoS via automatic pong responses | `fixAvailable: true` |
+| `browserslist` | High | `<=4.28.6` | Unbounded cache growth & `normalizeStats` crash | `fixAvailable: true` (devDependency) |
+| `nanoid` | High | `<=3.3.17` | Infinite loop on zero/negative size | `fixAvailable: true` |
+| `postcss` | High | `<=8.5.22` | `sourceMappingURL` `.map` file disclosure | `fixAvailable: true` |
+| `source-map-js` | High | `1.0.0 - 1.2.1` | Event-loop DoS | `fixAvailable: true` |
+| `protobufjs` | Moderate | `<=7.6.5` | Recursion / malformed input decoding | `fixAvailable: true` |
+| `postcss-selector-parser` | Moderate | `<6.1.5` | Quadratic complexity CPU exhaustion | `fixAvailable: true` |
+| `semver` | Moderate | `6.0.0 - 6.3.1` | ReDoS in range parsing | `fixAvailable: true` |
+| `baseline-browser-mapping` | Moderate | `>=2.0.0 <2.11.0` | DoS on invalid input | `fixAvailable: true` |
+
+### 3. Gemini Integration & Environment Configuration
+- `services/geminiService.ts` does not inject or expose any API key and returns a deterministic unavailable-server-configuration message (`"The Quantum AI Consultant is unavailable because a secure server-side API connection has not been configured."`).
+- Required production architecture: `Frontend -> Authenticated Backend Proxy -> Gemini API` with `GEMINI_API_KEY` stored exclusively server-side.
+- Added [.env.example](file:///C:/Users/HPCS/Desktop/QUDAY/QUDAY_NEW/.env.example) containing placeholder variables only. No `.env` file exists in `QUDAY_NEW`, and `firebase-applet-config.json` contains empty `"apiKey": ""` and `"measurementId": ""`.
+
+### 4. Deployment, SEO & Observability Readiness
+- **Hosting & SPA routing:** `App.tsx` handles clean path routing (`/`, `/software`, `/consultancy`, `/hardware`, `/qkd-dashboard`, `/pulse`, `/about`) and unknown-route fallback to Home. Deployment host must configure SPA rewrite (`/* -> /index.html`).
+- **SEO ([index.html](file:///C:/Users/HPCS/Desktop/QUDAY/QUDAY_NEW/index.html)):** Updated `<title>`, `<meta name="description">`, `og:title`, `og:description`, and added `twitter:card`, `twitter:title`, `twitter:description` with technically accurate descriptions. Kept `canonical href="/"` without inventing a domain.
+- **Observability:** Client-side `ErrorBoundary` prevents raw stack/exception disclosure; no external APM/Sentry SDK is bundled. Recommended minimal production setup: hosting access/error logs + synthetic uptime check on `/` and `/qkd-dashboard`.
+
+### 5. Verification & Release Readiness Checklist
+
+| Requirement | Expected Result | Actual Result | Status |
+|---|---|---|---|
+| Dependencies | Clean `npm ci` | Blocked by `EIDLETIMEOUT` & Windows `EPERM` lock on `node_modules\@firebase\remote-config` | **Blocked** |
+| TypeScript (`npm run lint`) | Pass | `'tsc' is not recognized` (`node_modules\.bin` missing) | **Blocked** |
+| Production build (`npm run build`) | Pass | Not executable without restored `node_modules` | **Blocked** |
+| Dependency audit (`npm audit`) | Critical risks resolved or documented | Executed (`BypassSandbox: true`): 16 advisories (2 critical, 10 high, 4 moderate) documented | **Documented (Unresolved)** |
+| Secrets | No exposed private credentials | Verified clean (`vite.config.ts`, `geminiService.ts`, `.env.example`, `firebase-applet-config.json`) | **Pass** |
+| Gemini | Securely operational or clearly documented | Safe server-side-unavailable fallback; no client key | **Pass (Disabled/Safe)** |
+| Routes & SEO | Direct route fallback & verified metadata | Source & `index.html` verified; live preview browser test blocked by missing `node_modules` | **Partial (Static Verified)** |
+| Browser testing | Latest-source Chromium verification | Not executed against latest edits due to missing build toolchain | **Blocked** |
+
+**Release-Readiness Classification:** **Not ready for deployment** — blocked until `node_modules` is cleanly restored on a clean filesystem/network environment, the 16 dependency advisories (notably `websocket-driver`, `dompurify`, `vite`, and `firebase`) are remediated/accepted, and `npm run lint` + `npm run build` + production-preview browser tests pass on the latest source.
+
+### 6. Files Modified (Phase 6)
+- [index.html](file:///C:/Users/HPCS/Desktop/QUDAY/QUDAY_NEW/index.html)
+- [.env.example](file:///C:/Users/HPCS/Desktop/QUDAY/QUDAY_NEW/.env.example) (created)
+- [IMPROVEMENT_REPORT.md](file:///C:/Users/HPCS/Desktop/QUDAY/QUDAY_NEW/IMPROVEMENT_REPORT.md)
