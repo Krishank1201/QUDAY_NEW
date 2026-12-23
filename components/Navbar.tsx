@@ -55,10 +55,10 @@ const Navbar: React.FC<NavbarProps> = ({
       className={`fixed top-0 left-0 right-0 z-[50000] transition-all duration-500 select-none ${(isScrolled || currentPage === 'qkd-dashboard' || currentPage !== 'home') ? 'py-3 border-b border-surface-border/40 shadow-lg' : 'py-6 bg-transparent'}`}
       style={(isScrolled || currentPage === 'qkd-dashboard' || currentPage !== 'home') ? { backgroundColor: 'var(--surface-base)', backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)' } : undefined}
     >
-      <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between">
         {/* Dynamic Logo */}
         <motion.div 
-          className="flex items-center gap-3 cursor-pointer group"
+          className="flex shrink-0 items-center gap-3 cursor-pointer group"
           onClick={() => {
             setIsMobileMenuOpen(false);
             onNavigate('home');

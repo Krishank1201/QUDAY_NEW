@@ -53,15 +53,13 @@ const QuDayLogo: React.FC<QuDayLogoProps> = ({
       alt="Qu-Day emblem"
       width={logoSize}
       height={logoSize}
-      className={`object-contain ${className}`}
+      className={`object-contain shrink-0 ${className}`}
       style={{
         width: logoSize,
         height: "auto",
         maxHeight: logoSize * 1.25,
         mixBlendMode: "normal",
-        filter: resolvedIsDark
-          ? "drop-shadow(0 0 3px rgba(168,85,247,0.18))"
-          : "drop-shadow(0 4px 16px rgba(234,88,12,0.25))",
+        filter: resolvedIsDark ? "drop-shadow(0 0 3px rgba(168,85,247,0.18))" : "none",
       }}
     />
   );
@@ -76,9 +74,7 @@ const QuDayLogo: React.FC<QuDayLogoProps> = ({
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
-    boxShadow: resolvedIsDark
-      ? 'none'
-      : '0 18px 42px -18px rgba(249, 115, 22, 0.28)',
+    boxShadow: 'none',
   };
 
   return (
