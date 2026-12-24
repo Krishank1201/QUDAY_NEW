@@ -186,9 +186,21 @@ export const QuantumWaveRibbon: React.FC<WaveRibbonProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    let canvasW = canvas.offsetWidth || 600;
+    let canvasH = height;
+    const syncSize = () => {
+      canvasW = canvas.offsetWidth || 600;
+      canvasH = height;
+      if (canvas.width !== canvasW) canvas.width = canvasW;
+      if (canvas.height !== canvasH) canvas.height = canvasH;
+    };
+    syncSize();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncSize) : null;
+    ro?.observe(canvas);
+
     const draw = () => {
-      const W = canvas.width = canvas.offsetWidth || 600;
-      const H = canvas.height = height;
+      const W = canvasW;
+      const H = canvasH;
       ctx.clearRect(0, 0, W, H);
       offsetRef.current -= 1.2;
       const off = offsetRef.current;
@@ -271,7 +283,10 @@ export const QuantumWaveRibbon: React.FC<WaveRibbonProps> = ({
     };
 
     draw();
-    return () => cancelAnimationFrame(animRef.current);
+    return () => {
+      cancelAnimationFrame(animRef.current);
+      ro?.disconnect();
+    };
   }, [data, color, glowColor, height, shouldAnimate, shouldRender]);
 
   return <canvas ref={canvasRef} className="w-full" style={{ height }} />;
@@ -335,9 +350,21 @@ export const BlochSphere3D: React.FC<BlochSphereProps> = ({ theta = 0.9, phi = 0
       };
     };
 
+    let canvasW = canvas.offsetWidth || 280;
+    let canvasH = canvas.offsetHeight || 280;
+    const syncSize = () => {
+      canvasW = canvas.offsetWidth || 280;
+      canvasH = canvas.offsetHeight || 280;
+      if (canvas.width !== canvasW) canvas.width = canvasW;
+      if (canvas.height !== canvasH) canvas.height = canvasH;
+    };
+    syncSize();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncSize) : null;
+    ro?.observe(canvas);
+
     const draw = () => {
-      const W = canvas.width = canvas.offsetWidth || 280;
-      const H = canvas.height = canvas.offsetHeight || 280;
+      const W = canvasW;
+      const H = canvasH;
       const cx = W / 2, cy = H / 2;
       const R = Math.min(cx, cy) * 0.75;
       ctx.clearRect(0, 0, W, H);
@@ -493,6 +520,7 @@ export const BlochSphere3D: React.FC<BlochSphereProps> = ({ theta = 0.9, phi = 0
     draw();
     return () => {
       cancelAnimationFrame(animRef.current);
+      ro?.disconnect();
       canvas.removeEventListener('mousedown', onMouseDown);
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('mouseup', onMouseUp);

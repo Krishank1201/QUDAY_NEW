@@ -411,7 +411,7 @@ const App: React.FC = () => {
     root.dataset.theme = theme;
     document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute(
       'content',
-      theme === 'day' ? '#ffffff' : theme === 'evening' ? '#171310' : '#070510'
+      theme === 'day' ? '#ffffff' : theme === 'evening' ? '#19151B' : '#070510'
     );
     try {
       localStorage.setItem('Qu‑Day-theme', theme);

@@ -50,7 +50,7 @@ const QuDayLogo: React.FC<QuDayLogoProps> = ({
   const isNight = activeTheme === "night";
   const isEvening = activeTheme === "evening";
   const logoSize = isNight ? baseSize : Math.round(baseSize * 1.35);
-  const imageSrc = isNight ? "/quday-q-emblem-dark-transparent.png" : "/logo-light.png";
+  const imageSrc = isNight ? "/logo-dark.png" : "/logo-light.png";
 
   const imgElement = (
     <img
@@ -72,13 +72,13 @@ const QuDayLogo: React.FC<QuDayLogoProps> = ({
   if (!animated) return imgElement;
 
   const wrapperStyle: React.CSSProperties = {
-    backgroundColor: isNight ? 'transparent' : isEvening ? 'rgba(28, 24, 20, 0.92)' : 'rgba(255, 255, 255, 0.96)',
-    border: isNight ? '1px solid transparent' : isEvening ? '1px solid rgba(249, 115, 22, 0.2)' : '1px solid rgba(249, 115, 22, 0.18)',
+    backgroundColor: isNight ? 'transparent' : isEvening ? 'rgba(36, 29, 37, 0.94)' : 'rgba(255, 255, 255, 0.96)',
+    border: isNight ? '1px solid transparent' : isEvening ? '1px solid rgba(255, 113, 56, 0.30)' : '1px solid rgba(249, 115, 22, 0.18)',
     borderRadius: '50%',
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
-    boxShadow: isEvening ? '0 12px 30px -16px rgba(249, 115, 22, 0.3)' : 'none',
+    boxShadow: isEvening ? '0 8px 24px -10px rgba(255, 113, 56, 0.35), 0 0 18px -6px rgba(165, 107, 255, 0.28)' : 'none',
   };
 
   return (

@@ -47,59 +47,59 @@ const DARK_PALETTE = {
 };
 
 const LIGHT_PALETTE = {
-  bg: 'rgba(232, 228, 220, 0.98)',     // distinctly off-white — stands out on the page
-  gridLine: 'rgba(15,23,42,0.15)',     // visible grid
-  textPrimary: 'rgba(8,16,37,0.92)',
-  textDim: 'rgba(51,65,85,0.85)',
-  fidelityStroke: '#0369a1',           // deep ocean blue — strong contrast
-  fidelityGlow: 'rgba(3,105,161,0.55)',
-  fidelityFill: 'rgba(3,105,161,0.22)',
-  qberStroke: '#b91c1c',               // deep crimson
-  qberGlow: 'rgba(185,28,28,0.45)',
-  qberFill: 'rgba(185,28,28,0.16)',
-  coincidenceDot: '3,105,161',
-  coincidenceGlow: 'rgba(3,105,161,0.40)',
-  coincidenceBar: [185, 28, 28],
+  bg: 'rgba(255, 255, 255, 0.98)',     // clean white surface for Day mode
+  gridLine: 'rgba(23, 23, 23, 0.08)',  // subtle grey grid
+  textPrimary: 'rgba(23, 23, 23, 0.92)',
+  textDim: 'rgba(87, 83, 78, 0.85)',
+  fidelityStroke: '#0891b2',           // crisp cyan accent
+  fidelityGlow: 'rgba(8, 145, 178, 0.35)',
+  fidelityFill: 'rgba(8, 145, 178, 0.14)',
+  qberStroke: '#ea580c',               // Day orange accent
+  qberGlow: 'rgba(234, 88, 12, 0.35)',
+  qberFill: 'rgba(234, 88, 12, 0.12)',
+  coincidenceDot: '8, 145, 178',
+  coincidenceGlow: 'rgba(8, 145, 178, 0.28)',
+  coincidenceBar: [234, 88, 12],
   histBases: [
-    { label: 'H', mean: 22, sigma: 6,   color: 'rgba(3,105,161,0.98)'   },
-    { label: 'V', mean: 44, sigma: 7.5, color: 'rgba(4,120,87,0.95)'    },
-    { label: 'D', mean: 62, sigma: 6.8, color: 'rgba(194,65,12,0.96)'   },
-    { label: 'A', mean: 80, sigma: 8.2, color: 'rgba(109,40,217,0.94)'  },
+    { label: 'H', mean: 22, sigma: 6,   color: 'rgba(8, 145, 178, 0.95)'   },
+    { label: 'V', mean: 44, sigma: 7.5, color: 'rgba(21, 128, 61, 0.92)'   },
+    { label: 'D', mean: 62, sigma: 6.8, color: 'rgba(234, 88, 12, 0.95)'   },
+    { label: 'A', mean: 80, sigma: 8.2, color: 'rgba(124, 58, 237, 0.90)'  },
   ],
-  sphereBg: 'rgba(232,228,220,0.98)',
-  sphereGrad0: 'rgba(3,105,161,0.20)',
-  sphereGrad1: 'rgba(232,228,220,0.96)',
-  sphereBorder: 'rgba(8,16,37,0.22)',
-  sphereVec: 'rgba(109,40,217,0.98)',
+  sphereBg: 'rgba(250, 250, 249, 0.98)',
+  sphereGrad0: 'rgba(8, 145, 178, 0.16)',
+  sphereGrad1: 'rgba(245, 245, 244, 0.96)',
+  sphereBorder: 'rgba(23, 23, 23, 0.16)',
+  sphereVec: 'rgba(234, 88, 12, 0.95)',
   gaugeOrbitStroke: (rgb: string, alpha: number) => `rgba(${rgb},${alpha})`,
 };
 
 const EVENING_PALETTE = {
   ...DARK_PALETTE,
-  bg: 'rgba(31, 24, 20, 0.98)',
-  gridLine: 'rgba(240, 218, 198, 0.09)',
-  textPrimary: 'rgba(245, 238, 231, 0.92)',
-  textDim: 'rgba(208, 193, 180, 0.78)',
-  fidelityStroke: '#e9a36e',
-  fidelityGlow: 'rgba(233, 163, 110, 0.4)',
-  fidelityFill: 'rgba(233, 163, 110, 0.12)',
-  qberStroke: '#f08a4b',
-  qberGlow: 'rgba(240, 138, 75, 0.36)',
-  qberFill: 'rgba(240, 138, 75, 0.08)',
-  coincidenceDot: '240,138,75',
-  coincidenceGlow: 'rgba(240,138,75,0.28)',
-  coincidenceBar: [240, 138, 75],
+  bg: 'rgba(36, 29, 37, 0.98)',
+  gridLine: 'rgba(184, 174, 187, 0.11)',
+  textPrimary: 'rgba(247, 241, 245, 0.94)',
+  textDim: 'rgba(184, 174, 187, 0.80)',
+  fidelityStroke: '#A56BFF',
+  fidelityGlow: 'rgba(165, 107, 255, 0.40)',
+  fidelityFill: 'rgba(165, 107, 255, 0.14)',
+  qberStroke: '#FF7138',
+  qberGlow: 'rgba(255, 113, 56, 0.38)',
+  qberFill: 'rgba(255, 113, 56, 0.10)',
+  coincidenceDot: '255, 113, 56',
+  coincidenceGlow: 'rgba(165, 107, 255, 0.28)',
+  coincidenceBar: [255, 113, 56],
   histBases: [
-    { label: 'H', mean: 22, sigma: 6, color: 'rgba(240,138,75,0.95)' },
-    { label: 'V', mean: 44, sigma: 7.5, color: 'rgba(201,157,117,0.90)' },
-    { label: 'D', mean: 62, sigma: 6.8, color: 'rgba(233,163,110,0.92)' },
-    { label: 'A', mean: 80, sigma: 8.2, color: 'rgba(196,160,238,0.88)' },
+    { label: 'H', mean: 22, sigma: 6, color: 'rgba(255, 113, 56, 0.95)' },
+    { label: 'V', mean: 44, sigma: 7.5, color: 'rgba(56, 189, 248, 0.90)' },
+    { label: 'D', mean: 62, sigma: 6.8, color: 'rgba(165, 107, 255, 0.92)' },
+    { label: 'A', mean: 80, sigma: 8.2, color: 'rgba(244, 114, 182, 0.88)' },
   ],
-  sphereBg: 'rgba(31, 24, 20, 0.98)',
-  sphereGrad0: 'rgba(240,138,75,0.15)',
-  sphereGrad1: 'rgba(31,24,20,0.96)',
-  sphereBorder: 'rgba(240, 218, 198, 0.16)',
-  sphereVec: 'rgba(196,160,238,0.95)',
+  sphereBg: 'rgba(33, 26, 34, 0.98)',
+  sphereGrad0: 'rgba(255, 113, 56, 0.16)',
+  sphereGrad1: 'rgba(25, 21, 27, 0.96)',
+  sphereBorder: 'rgba(165, 107, 255, 0.24)',
+  sphereVec: 'rgba(165, 107, 255, 0.95)',
 };
 
 const getPalette = (isDark: boolean, isEvening: boolean) =>
@@ -1126,9 +1126,9 @@ const SystemHUD: React.FC<SystemHUDProps> = ({ telemetry: externalTelemetry }) =
   // Gauge colors differ per theme
   const gaugeMetrics = isEveningTheme
     ? [
-        { label: 'State Fidelity', value: metrics.fidelity, max: 100, unit: '%', color: '#e9a36e' },
-        { label: 'QBER',           value: metrics.qber,     max: 5,   unit: '%', color: '#f08a4b' },
-        { label: 'Sync Efficiency',value: metrics.sync,     max: 100, unit: '%', color: '#c4a0ee' },
+        { label: 'State Fidelity', value: metrics.fidelity, max: 100, unit: '%', color: '#A56BFF' },
+        { label: 'QBER',           value: metrics.qber,     max: 5,   unit: '%', color: '#FF7138' },
+        { label: 'Sync Efficiency',value: metrics.sync,     max: 100, unit: '%', color: '#38bdf8' },
       ]
     : isDarkTheme
     ? [
@@ -1137,17 +1137,29 @@ const SystemHUD: React.FC<SystemHUDProps> = ({ telemetry: externalTelemetry }) =
         { label: 'Sync Efficiency',value: metrics.sync,     max: 100, unit: '%', color: '#a855f7' },
       ]
     : [
-        { label: 'State Fidelity', value: metrics.fidelity, max: 100, unit: '%', color: '#0369a1' },
-        { label: 'QBER',           value: metrics.qber,     max: 5,   unit: '%', color: '#b91c1c' },
-        { label: 'Sync Efficiency',value: metrics.sync,     max: 100, unit: '%', color: '#6d28d9' },
+        { label: 'State Fidelity', value: metrics.fidelity, max: 100, unit: '%', color: '#0891b2' },
+        { label: 'QBER',           value: metrics.qber,     max: 5,   unit: '%', color: '#ea580c' },
+        { label: 'Sync Efficiency',value: metrics.sync,     max: 100, unit: '%', color: '#7c3aed' },
       ];
 
   // Theme-specific stat card text colors
   const statColor = {
-    keyRate: isEveningTheme ? '#e9a36e' : isDarkTheme ? '#22d3ee' : '#0369a1',
-    channel: isEveningTheme ? '#c99d75' : isDarkTheme ? '#10b981' : '#047857',
-    herald:  isEveningTheme ? '#c4a0ee' : isDarkTheme ? '#a855f7' : '#6d28d9',
+    keyRate: isEveningTheme ? '#FF7138' : isDarkTheme ? '#22d3ee' : '#0891b2',
+    channel: isEveningTheme ? '#38bdf8' : isDarkTheme ? '#10b981' : '#15803d',
+    herald:  isEveningTheme ? '#A56BFF' : isDarkTheme ? '#a855f7' : '#ea580c',
   };
+
+  const innerCardClass = isEveningTheme
+    ? 'border-[#443342] bg-[#241D25]/92'
+    : isDarkTheme
+      ? 'border-slate-800/40 bg-slate-950/90'
+      : 'border-stone-200/80 bg-white/95';
+
+  const nestedStatClass = isEveningTheme
+    ? 'border-[#443342] bg-[#19151B]/90'
+    : isDarkTheme
+      ? 'border-slate-800/40 bg-slate-950/85'
+      : 'border-stone-200/80 bg-stone-50/90';
 
   return (
     <motion.div
@@ -1157,7 +1169,7 @@ const SystemHUD: React.FC<SystemHUDProps> = ({ telemetry: externalTelemetry }) =
       transition={{ duration: 0.7, ease: 'easeOut' }}
       className="w-full max-w-2xl mx-auto lg:ml-auto"
     >
-      <div className="glass-panel rounded-[2.5rem] p-5 border border-surface-border/60 shadow-xl relative overflow-hidden group">
+      <div className="glass-panel rounded-3xl sm:rounded-[2.5rem] p-4 sm:p-5 border border-surface-border/60 shadow-xl relative overflow-hidden group">
         {/* Ambient glow orbs */}
         {isDarkTheme && (
           <>
@@ -1207,22 +1219,18 @@ const SystemHUD: React.FC<SystemHUDProps> = ({ telemetry: externalTelemetry }) =
             {gaugeMetrics.slice(0, expanded ? 4 : 2).map(metric => (
               <div
                 key={metric.label}
-                className={`rounded-2xl border p-3 text-center backdrop-blur-lg transition-colors ${
-                  isDarkTheme
-                    ? 'border-slate-700/30 bg-slate-950/85'
-                    : 'border-slate-200/45 bg-white/80'
-                }`}
+                className={`rounded-2xl border p-3 text-center transition-colors ${innerCardClass}`}
               >
                 <div className="mx-auto w-16 h-16 mb-3 relative">
                   <QuantumOrbitGauge value={metric.value} max={metric.max} color={metric.color} size={64} isDark={isDarkTheme} />
                 </div>
                 <div
-                  className="text-base font-black"
+                  className="text-base font-black tabular-nums"
                   style={{ color: metric.color }}
                 >
                   {metric.value.toFixed(1)}
                 </div>
-                <div className="text-[8px] text-content-sub uppercase tracking-[0.35em] mt-1">{metric.label}</div>
+                <div className="text-[8px] text-content-sub uppercase tracking-[0.2em] sm:tracking-[0.35em] mt-1">{metric.label}</div>
               </div>
             ))}
           </div>
@@ -1230,10 +1238,10 @@ const SystemHUD: React.FC<SystemHUDProps> = ({ telemetry: externalTelemetry }) =
           {/* Expanded / Compact panels */}
           {expanded ? (
             <ErrorBoundary title="Quantum Telemetry Visualization" onReset={() => {}}>
-            <div className="max-h-[66vh] overflow-y-auto space-y-4 pr-3 scroll-smooth scrollbar-thin scrollbar-thumb-quantum-500/40 scrollbar-track-transparent">
+            <div className="max-h-[66vh] overflow-y-auto space-y-4 pr-2 sm:pr-3 scroll-smooth scrollbar-thin scrollbar-thumb-quantum-500/40 scrollbar-track-transparent">
 
               {/* Trend chart */}
-              <div className={`rounded-3xl border p-4 ${isDarkTheme ? 'border-slate-700/30 bg-slate-950/90' : 'border-slate-200/45 bg-white/90'}`}>
+              <div className={`rounded-3xl border p-4 ${innerCardClass}`}>
                 <div className="flex items-center justify-between mb-3">
                   <div>
                     <p className="text-[9px] uppercase tracking-[0.35em] text-content-dim font-black">Fidelity / QBER Trend</p>
@@ -1246,15 +1254,15 @@ const SystemHUD: React.FC<SystemHUDProps> = ({ telemetry: externalTelemetry }) =
 
               {/* Coincidence + Histogram */}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className={`rounded-3xl border p-4 ${isDarkTheme ? 'border-slate-700/30 bg-slate-950/90' : 'border-slate-200/45 bg-white/90'}`}>
+                <div className={`rounded-3xl border p-4 ${innerCardClass}`}>
                   <p className="text-[9px] uppercase tracking-[0.35em] text-content-dim font-black mb-2">Coincidence Field</p>
-                  <div className={`h-36 overflow-hidden rounded-2xl ${isEveningTheme ? 'bg-[#211915]' : isDarkTheme ? 'bg-[#030710]' : 'bg-[#f5f3ef]'}`}>
+                  <div className={`h-36 overflow-hidden rounded-2xl ${isEveningTheme ? 'bg-[#19151B]' : isDarkTheme ? 'bg-[#030710]' : 'bg-[#fafaf9]'}`}>
                     <CoincidenceField rate={metrics.photonPairs} isDark={isDarkTheme} isEvening={isEveningTheme} />
                   </div>
                 </div>
-                <div className={`rounded-3xl border p-4 ${isDarkTheme ? 'border-slate-800/40 bg-slate-950/90' : 'border-slate-200/60 bg-white/90'}`}>
+                <div className={`rounded-3xl border p-4 ${innerCardClass}`}>
                   <p className="text-[9px] uppercase tracking-[0.35em] text-content-dim font-black mb-2">Timing Histogram</p>
-                  <div className={`h-36 overflow-hidden rounded-2xl ${isEveningTheme ? 'bg-[#211915]' : isDarkTheme ? 'bg-[#030710]' : 'bg-[#f5f3ef]'}`}>
+                  <div className={`h-36 overflow-hidden rounded-2xl ${isEveningTheme ? 'bg-[#19151B]' : isDarkTheme ? 'bg-[#030710]' : 'bg-[#fafaf9]'}`}>
                     <TimingHistogram isDark={isDarkTheme} isEvening={isEveningTheme} />
                   </div>
                 </div>
@@ -1262,29 +1270,29 @@ const SystemHUD: React.FC<SystemHUDProps> = ({ telemetry: externalTelemetry }) =
 
               {/* Protocol health + events */}
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                <div className={`rounded-3xl border p-4 ${isDarkTheme ? 'border-slate-800/40 bg-slate-950/90' : 'border-slate-200/60 bg-white/90'}`}>
+                <div className={`rounded-3xl border p-4 ${innerCardClass}`}>
                   <p className="text-[9px] uppercase tracking-[0.35em] text-content-dim font-black mb-3">Protocol Health</p>
                   <div className="space-y-3">
-                    <div className={`rounded-2xl p-3 border ${isDarkTheme ? 'bg-slate-950/85 border-slate-800/40' : 'bg-slate-50/90 border-slate-200/60'}`}>
+                    <div className={`rounded-2xl p-3 border ${nestedStatClass}`}>
                       <div className="text-[8px] uppercase tracking-[0.35em] text-content-sub mb-1">Secure Key Rate</div>
                       <div className="text-2xl font-black" style={{ color: statColor.keyRate }}>{metrics.secureKeyRate.toFixed(1)} kbps</div>
                     </div>
-                    <div className={`rounded-2xl p-3 border ${isDarkTheme ? 'bg-slate-950/85 border-slate-800/40' : 'bg-slate-50/90 border-slate-200/60'}`}>
+                    <div className={`rounded-2xl p-3 border ${nestedStatClass}`}>
                       <div className="text-[8px] uppercase tracking-[0.35em] text-content-sub mb-1">Channel Loss</div>
                       <div className="text-2xl font-black" style={{ color: statColor.channel }}>{metrics.channelLoss.toFixed(1)} dB</div>
                     </div>
-                    <div className={`rounded-2xl p-3 border ${isDarkTheme ? 'bg-slate-950/85 border-slate-800/40' : 'bg-slate-50/90 border-slate-200/60'}`}>
+                    <div className={`rounded-2xl p-3 border ${nestedStatClass}`}>
                       <div className="text-[8px] uppercase tracking-[0.35em] text-content-sub mb-1">Heralding Efficiency</div>
                       <div className="text-2xl font-black" style={{ color: statColor.herald }}>{metrics.heralding.toFixed(1)}%</div>
                     </div>
                   </div>
                 </div>
 
-                <div className={`rounded-3xl border p-4 ${isDarkTheme ? 'border-slate-800/40 bg-slate-950/90' : 'border-slate-200/60 bg-white/90'}`}>
+                <div className={`rounded-3xl border p-4 ${innerCardClass}`}>
                   <p className="text-[9px] uppercase tracking-[0.35em] text-content-dim font-black mb-3">Simulated Event Feed</p>
                   <div className="space-y-3 text-[11px] text-content-main">
                     {events.slice(0, 2).map((event, index) => (
-                      <div key={index} className={`rounded-2xl p-3 border ${isDarkTheme ? 'bg-slate-950/85 border-slate-800/40' : 'bg-slate-50/80 border-slate-200/50'}`}>
+                      <div key={index} className={`rounded-2xl p-3 border ${nestedStatClass}`}>
                         <div className="flex items-center justify-between mb-2">
                           <span className="font-bold text-content-main">{event.label}</span>
                           <span className="text-[8px] text-content-dim">{event.timestamp}</span>
@@ -1298,7 +1306,7 @@ const SystemHUD: React.FC<SystemHUDProps> = ({ telemetry: externalTelemetry }) =
             </div>
             </ErrorBoundary>
           ) : (
-            <div className={`rounded-3xl border p-4 backdrop-blur-lg ${isDarkTheme ? 'border-slate-800/40 bg-slate-950/85' : 'border-slate-200/60 bg-white/80'}`}>
+            <div className={`rounded-3xl border p-4 ${innerCardClass}`}>
               <p className="text-[9px] uppercase tracking-[0.35em] text-content-dim font-black mb-3">Compact summary</p>
               <div className="grid grid-cols-1 gap-3">
                 {[

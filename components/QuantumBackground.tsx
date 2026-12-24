@@ -11,6 +11,8 @@ const MAX_ACTIVE_RIPPLES = 5;
 
 const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme, isDashboard = false }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const themeRef = useRef<ThemeMode>(theme);
+  themeRef.current = theme;
   const mouseRef = useRef({ x: -1000, y: -1000, tx: -1000, ty: -1000 });
   const ripplesRef = useRef<Array<{ x: number; y: number; r: number; maxR: number; speed: number; opacity: number }>>([]);
   const rippleTimeoutsRef = useRef(new Set<number>());
@@ -168,7 +170,8 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme, isDashboar
     }
 
     // Setup multi-layered particle system (Foreground, Midground, Background)
-    const particleCount = 65;
+    const isMobileViewport = width < 768;
+    const particleCount = isMobileViewport ? 32 : 65;
     const particles: Array<{
       x: number;
       y: number;
@@ -212,10 +215,11 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme, isDashboar
       if (!shouldRender) return;
 
       // Dynamic colors based on active theme
-      const isUV = theme !== 'day';
-      const pColor = theme === 'night' ? '168, 85, 247' : theme === 'evening' ? '240, 138, 75' : '249, 115, 22';
-      const sColor = theme === 'night' ? '6, 182, 212' : theme === 'evening' ? '167, 139, 250' : '251, 146, 60';
-      const gridOpacity = theme === 'day' ? 0.01 : theme === 'evening' ? 0.026 : 0.038;
+      const activeTheme = themeRef.current;
+      const isUV = activeTheme !== 'day';
+      const pColor = activeTheme === 'night' ? '168, 85, 247' : activeTheme === 'evening' ? '255, 113, 56' : '249, 115, 22';
+      const sColor = activeTheme === 'night' ? '6, 182, 212' : activeTheme === 'evening' ? '165, 107, 255' : '251, 146, 60';
+      const gridOpacity = activeTheme === 'day' ? 0.01 : activeTheme === 'evening' ? 0.026 : 0.038;
 
       ctx.clearRect(0, 0, width, height);
 
@@ -660,7 +664,7 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme, isDashboar
       rippleTimeoutsRef.current.clear();
       if (!shouldAnimate) ripplesRef.current = [];
     };
-  }, [shouldAnimate, shouldRender, theme]);
+  }, [shouldAnimate, shouldRender]);
 
   return (
     <canvas

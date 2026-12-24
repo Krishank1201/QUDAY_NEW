@@ -54,150 +54,208 @@ interface D3LineChartProps {
 }
 
 const D3KeyExchangeChart: React.FC<D3LineChartProps> = ({ data, theme: themeMode = 'night' }) => {
-  const theme = themeMode === 'day' ? 'ir' : 'uv';
   const svgRef = useRef<SVGSVGElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const dataRef = useRef(data);
+  dataRef.current = data;
   const [dimensions, setDimensions] = useState({ width: 600, height: 220 });
 
   useEffect(() => {
     if (!containerRef.current) return;
     const resizeObserver = new ResizeObserver((entries) => {
-      for (let entry of entries) {
+      for (const entry of entries) {
         const { width, height } = entry.contentRect;
-        setDimensions({ width: width || 600, height: height || 220 });
+        if (width > 0 && height > 0) {
+          setDimensions((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
+        }
       }
     });
     resizeObserver.observe(containerRef.current);
     return () => resizeObserver.disconnect();
   }, []);
 
+  const palette = themeMode === 'day'
+    ? {
+        gradStart: '#ea580c',
+        gradEnd: '#0891b2',
+        gridStroke: '#d6d3d1',
+        gridOpacity: '0.65',
+        tickColor: '#57534e',
+        domainStroke: '#d6d3d1',
+        dotStroke: '#ffffff',
+        tooltipBg: 'rgba(255,255,255,0.97)',
+        tooltipBorder: 'rgba(234,88,12,0.35)',
+        tooltipText: '#171717',
+        areaOpacity: '0.24',
+      }
+    : themeMode === 'evening'
+      ? {
+          gradStart: '#FF7138',
+          gradEnd: '#A56BFF',
+          gridStroke: '#B8AEBB',
+          gridOpacity: '0.20',
+          tickColor: '#B8AEBB',
+          domainStroke: '#443342',
+          dotStroke: '#19151B',
+          tooltipBg: 'rgba(36, 29, 37, 0.97)',
+          tooltipBorder: 'rgba(255, 113, 56, 0.40)',
+          tooltipText: '#F7F1F5',
+          areaOpacity: '0.32',
+        }
+      : {
+          gradStart: '#10b981',
+          gradEnd: '#06b6d4',
+          gridStroke: '#1e3a5f',
+          gridOpacity: '0.35',
+          tickColor: '#94a3b8',
+          domainStroke: '#1e293b',
+          dotStroke: '#020617',
+          tooltipBg: 'rgba(2,6,23,0.95)',
+          tooltipBorder: 'rgba(16,185,129,0.25)',
+          tooltipText: '#e2e8f0',
+          areaOpacity: '0.38',
+        };
+
+  // Build persistent SVG structure once per dimension/theme change
   useEffect(() => {
     const svg = svgRef.current;
-    if (!svg) return;
-    d3.select(svg).selectAll('*').remove();
+    const container = containerRef.current;
+    if (!svg || !container) return;
 
-    const margin = { top: 20, right: 30, bottom: 30, left: 62 };
+    const svgSel = d3.select(svg);
+    svgSel.selectAll('*').remove();
+
+    const isNarrow = dimensions.width < 420;
+    const margin = { top: 16, right: isNarrow ? 14 : 24, bottom: 28, left: isNarrow ? 48 : 58 };
+    const chartWidth = dimensions.width - margin.left - margin.right;
+    const chartHeight = dimensions.height - margin.top - margin.bottom;
+    if (chartWidth <= 0 || chartHeight <= 0) return;
+
+    svgSel.attr('width', dimensions.width).attr('height', dimensions.height);
+
+    const defs = svgSel.append('defs');
+    const areaGrad = defs.append('linearGradient').attr('id', 'd3-area-grad').attr('x1', '0%').attr('y1', '0%').attr('x2', '0%').attr('y2', '100%');
+    areaGrad.append('stop').attr('offset', '0%').attr('stop-color', palette.gradStart).attr('stop-opacity', palette.areaOpacity);
+    areaGrad.append('stop').attr('offset', '65%').attr('stop-color', palette.gradEnd).attr('stop-opacity', '0.06');
+    areaGrad.append('stop').attr('offset', '100%').attr('stop-color', palette.gradEnd).attr('stop-opacity', '0');
+
+    const lineGrad = defs.append('linearGradient').attr('id', 'd3-line-grad').attr('x1', '0%').attr('y1', '0%').attr('x2', '100%').attr('y2', '0%');
+    lineGrad.append('stop').attr('offset', '0%').attr('stop-color', palette.gradEnd);
+    lineGrad.append('stop').attr('offset', '50%').attr('stop-color', palette.gradStart);
+    lineGrad.append('stop').attr('offset', '100%').attr('stop-color', palette.gradEnd);
+
+    const g = svgSel.append('g').attr('class', 'chart-root').attr('transform', `translate(${margin.left},${margin.top})`);
+    g.append('g').attr('class', 'grid');
+    g.append('g').attr('class', 'x-axis').attr('transform', `translate(0,${chartHeight})`);
+    g.append('g').attr('class', 'y-axis');
+    g.append('path').attr('class', 'area-path').attr('fill', 'url(#d3-area-grad)');
+    g.append('path').attr('class', 'glow-path').attr('fill', 'none').attr('stroke', palette.gradStart).attr('stroke-width', 6).attr('opacity', 0.12).attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round');
+    g.append('path').attr('class', 'line-path').attr('fill', 'none').attr('stroke', 'url(#d3-line-grad)').attr('stroke-width', 2.2).attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round');
+
+    const focus = g.append('g').attr('class', 'focus-group').style('display', 'none');
+    focus.append('circle').attr('r', 5).attr('fill', palette.gradStart).attr('stroke', palette.dotStroke).attr('stroke-width', 2);
+    focus.append('line').attr('class', 'v-line').attr('y1', 0).attr('y2', chartHeight).attr('stroke', palette.gradStart).attr('stroke-width', 1).attr('stroke-dasharray', '4,3').attr('opacity', 0.5);
+    focus.append('line').attr('class', 'h-line').attr('x1', 0).attr('x2', chartWidth).attr('stroke', palette.gradStart).attr('stroke-width', 1).attr('stroke-dasharray', '4,3').attr('opacity', 0.3);
+
+    const tooltipDiv = d3.select(container).append('div')
+      .style('position', 'absolute').style('pointer-events', 'none').style('opacity', '0')
+      .style('transition', 'opacity 0.15s').style('z-index', '50')
+      .style('font-family', 'JetBrains Mono, monospace').style('font-size', '10px')
+      .style('padding', '8px 12px').style('border-radius', '12px')
+      .style('border', `1px solid ${palette.tooltipBorder}`)
+      .style('background', palette.tooltipBg)
+      .style('color', palette.tooltipText)
+      .style('box-shadow', '0 8px 24px rgba(0,0,0,0.2)');
+
+    g.append('rect').attr('width', chartWidth).attr('height', chartHeight).attr('fill', 'none').attr('pointer-events', 'all')
+      .on('mouseover', () => { focus.style('display', null); tooltipDiv.style('opacity', '1'); })
+      .on('mouseout', () => { focus.style('display', 'none'); tooltipDiv.style('opacity', '0'); })
+      .on('mousemove', (event) => {
+        const curData = dataRef.current;
+        if (!curData.length) return;
+        const xScale = d3.scaleLinear()
+          .domain([d3.min(curData, (d) => d.time) ?? 0, d3.max(curData, (d) => d.time) ?? 60])
+          .range([0, chartWidth]);
+        const yScale = d3.scaleLinear().domain([1400, 2500]).range([chartHeight, 0]);
+        const [mouseX] = d3.pointer(event);
+        const xValue = xScale.invert(mouseX);
+        const bisect = d3.bisector<{ time: number; rate: number }, number>((d) => d.time).center;
+        const d = curData[bisect(curData, xValue)];
+        if (d) {
+          const px = xScale(d.time);
+          const py = yScale(d.rate);
+          focus.attr('transform', `translate(${px},${py})`);
+          focus.select('.v-line').attr('transform', `translate(0,${-py})`);
+          focus.select('.h-line').attr('transform', `translate(${-px},0)`);
+          const secAgo = Math.max(0, (curData[curData.length - 1]?.time ?? 0) - d.time);
+          tooltipDiv
+            .html(`<div style="color:${palette.gradStart};font-weight:800;margin-bottom:2px;font-size:11px">${Math.round(d.rate)} bps</div><div style="opacity:0.7;font-size:9px">${secAgo === 0 ? 'Simulated · Now' : `-${secAgo}s`}</div>`)
+            .style('right', chartWidth - px > 120 ? 'auto' : '12px')
+            .style('left', chartWidth - px > 120 ? `${px + margin.left + 12}px` : 'auto')
+            .style('top', `${Math.max(4, py - 12)}px`);
+        }
+      });
+
+    return () => {
+      tooltipDiv.remove();
+    };
+  }, [dimensions, themeMode]);
+
+  // Update paths and axes in place when data changes
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg || !data.length) return;
+
+    const isNarrow = dimensions.width < 420;
+    const margin = { top: 16, right: isNarrow ? 14 : 24, bottom: 28, left: isNarrow ? 48 : 58 };
     const chartWidth = dimensions.width - margin.left - margin.right;
     const chartHeight = dimensions.height - margin.top - margin.bottom;
     if (chartWidth <= 0 || chartHeight <= 0) return;
 
     const x = d3.scaleLinear()
-      .domain([d3.min(data, d => d.time) || 0, d3.max(data, d => d.time) || 60])
+      .domain([d3.min(data, (d) => d.time) ?? 0, d3.max(data, (d) => d.time) ?? 60])
       .range([0, chartWidth]);
-    const y = d3.scaleLinear().domain([1800, 2150]).range([chartHeight, 0]);
+    const y = d3.scaleLinear().domain([1400, 2500]).range([chartHeight, 0]);
 
-    const g = d3.select(svg)
-      .attr('width', dimensions.width)
-      .attr('height', dimensions.height)
-      .append('g')
-      .attr('transform', `translate(${margin.left},${margin.top})`);
+    const g = d3.select(svg).select<SVGGElement>('.chart-root');
+    if (g.empty()) return;
 
-    const defs = d3.select(svg).append('defs');
-
-    // Area fill gradient: green → cyan → transparent
-    const areaGrad = defs.append('linearGradient').attr('id', 'd3-area-grad').attr('x1','0%').attr('y1','0%').attr('x2','0%').attr('y2','100%');
-    areaGrad.append('stop').attr('offset','0%').attr('stop-color','#10b981').attr('stop-opacity', theme === 'ir' ? '0.32' : '0.40');
-    areaGrad.append('stop').attr('offset','55%').attr('stop-color','#06b6d4').attr('stop-opacity','0.07');
-    areaGrad.append('stop').attr('offset','100%').attr('stop-color','#06b6d4').attr('stop-opacity','0.00');
-
-    // Stroke gradient: cyan → green → cyan
-    const lineGrad = defs.append('linearGradient').attr('id','d3-line-grad').attr('x1','0%').attr('y1','0%').attr('x2','100%').attr('y2','0%');
-    lineGrad.append('stop').attr('offset','0%').attr('stop-color','#06b6d4');
-    lineGrad.append('stop').attr('offset','50%').attr('stop-color','#10b981');
-    lineGrad.append('stop').attr('offset','100%').attr('stop-color','#06b6d4');
-
-    // SVG glow filter
-    const glowFilter = defs.append('filter').attr('id','d3-glow').attr('x','-30%').attr('y','-30%').attr('width','160%').attr('height','160%');
-    glowFilter.append('feGaussianBlur').attr('in','SourceGraphic').attr('stdDeviation','4').attr('result','blur');
-    const feMerge = glowFilter.append('feMerge');
-    feMerge.append('feMergeNode').attr('in','blur');
-    feMerge.append('feMergeNode').attr('in','SourceGraphic');
-
-    const gridStroke = theme === 'ir' ? '#94a3b8' : '#1e3a5f';
-    const tickTextCol = theme === 'ir' ? '#475569' : '#64748b';
-    const domainStroke = theme === 'ir' ? '#cbd5e1' : '#1e293b';
-
-    // Dashed horizontal gridlines
-    g.append('g').attr('class','grid')
-      .call(d3.axisLeft(y).tickSize(-chartWidth).tickFormat(() => ''))
-      .call(gg => gg.select('.domain').remove())
+    g.select<SVGGElement>('.grid')
+      .call(d3.axisLeft(y).ticks(4).tickSize(-chartWidth).tickFormat(() => ''))
+      .call((gg) => gg.select('.domain').remove())
       .selectAll('.tick line')
-      .attr('stroke', gridStroke)
-      .attr('stroke-opacity', theme === 'ir' ? '0.45' : '0.3')
-      .attr('stroke-dasharray','4,5');
+      .attr('stroke', palette.gridStroke)
+      .attr('stroke-opacity', palette.gridOpacity)
+      .attr('stroke-dasharray', '4,5');
 
-    // X axis
-    g.append('g').attr('transform',`translate(0,${chartHeight})`)
-      .call(d3.axisBottom(x).ticks(Math.max(4, Math.floor(chartWidth / 80)))
-        .tickFormat((d) => { const l = data[data.length-1]; if(!l) return ''; const diff = l.time-(d as number); return diff===0?'Now':`-${diff}s`; }))
-      .attr('font-family','JetBrains Mono, monospace').attr('font-size','8px').attr('color',tickTextCol)
-      .call(gg => gg.select('.domain').attr('stroke', domainStroke))
-      .call(gg => gg.selectAll('.tick line').attr('stroke','none'));
+    g.select<SVGGElement>('.x-axis')
+      .call(d3.axisBottom(x).ticks(isNarrow ? 4 : Math.max(4, Math.floor(chartWidth / 90)))
+        .tickFormat((d) => {
+          const last = data[data.length - 1];
+          if (!last) return '';
+          const diff = last.time - (d as number);
+          return diff === 0 ? 'Now' : `-${diff}s`;
+        }))
+      .attr('font-family', 'JetBrains Mono, monospace')
+      .attr('font-size', isNarrow ? '9px' : '10px')
+      .attr('color', palette.tickColor)
+      .call((gg) => gg.select('.domain').attr('stroke', palette.domainStroke))
+      .call((gg) => gg.selectAll('.tick line').attr('stroke', 'none'));
 
-    // Y axis
-    g.append('g').call(d3.axisLeft(y).ticks(5).tickFormat(d => `${d}bps`))
-      .attr('font-family','JetBrains Mono, monospace').attr('font-size','8px').attr('color',tickTextCol)
-      .call(gg => gg.select('.domain').attr('stroke', domainStroke))
-      .call(gg => gg.selectAll('.tick line').attr('stroke','none'));
+    g.select<SVGGElement>('.y-axis')
+      .call(d3.axisLeft(y).ticks(4).tickFormat((d) => `${d}`))
+      .attr('font-family', 'JetBrains Mono, monospace')
+      .attr('font-size', isNarrow ? '9px' : '10px')
+      .attr('color', palette.tickColor)
+      .call((gg) => gg.select('.domain').attr('stroke', palette.domainStroke))
+      .call((gg) => gg.selectAll('.tick line').attr('stroke', 'none'));
 
-    const area = d3.area<{time:number;rate:number}>().x(d=>x(d.time)).y0(chartHeight).y1(d=>y(d.rate)).curve(d3.curveMonotoneX);
-    const line = d3.line<{time:number;rate:number}>().x(d=>x(d.time)).y(d=>y(d.rate)).curve(d3.curveMonotoneX);
+    const area = d3.area<{ time: number; rate: number }>().x((d) => x(d.time)).y0(chartHeight).y1((d) => y(d.rate)).curve(d3.curveMonotoneX);
+    const line = d3.line<{ time: number; rate: number }>().x((d) => x(d.time)).y((d) => y(d.rate)).curve(d3.curveMonotoneX);
 
-    // Area fill
-    g.append('path').datum(data).attr('fill','url(#d3-area-grad)').attr('d',area);
-
-    // Glow shadow path
-    g.append('path').datum(data).attr('fill','none').attr('stroke','#10b981').attr('stroke-width',8).attr('opacity',0.12).attr('stroke-linejoin','round').attr('stroke-linecap','round').attr('d',line);
-
-    // Main gradient line
-    g.append('path').datum(data).attr('fill','none').attr('stroke','url(#d3-line-grad)').attr('stroke-width',2.5).attr('stroke-linejoin','round').attr('stroke-linecap','round').attr('filter','url(#d3-glow)').attr('d',line);
-
-    // Crosshair group
-    const focus = g.append('g').style('display','none');
-    focus.append('circle').attr('r',5.5).attr('fill','#10b981').attr('stroke',theme==='ir'?'#fff':'#020617').attr('stroke-width',2).attr('filter','url(#d3-glow)');
-    focus.append('line').attr('class','v-line').attr('y1',0).attr('y2',chartHeight).attr('stroke','#10b981').attr('stroke-width',1).attr('stroke-dasharray','4,3').attr('opacity',0.5);
-    focus.append('line').attr('class','h-line').attr('x1',0).attr('x2',chartWidth).attr('stroke','#10b981').attr('stroke-width',1).attr('stroke-dasharray','4,3').attr('opacity',0.3);
-
-    const tooltipDiv = d3.select(containerRef.current).append('div')
-      .style('position','absolute').style('pointer-events','none').style('opacity','0')
-      .style('transition','opacity 0.15s').style('z-index','50')
-      .style('font-family','JetBrains Mono, monospace').style('font-size','9px')
-      .style('padding','8px 14px').style('border-radius','12px')
-      .style('border', theme==='ir'?'1px solid rgba(16,185,129,0.35)':'1px solid rgba(16,185,129,0.2)')
-      .style('background', theme==='ir'?'rgba(255,255,255,0.97)':themeMode === 'evening' ? 'rgba(36,29,25,0.97)' : 'rgba(2,6,23,0.95)')
-      .style('color', theme==='ir'?'#0f172a':'#e2e8f0')
-      .style('box-shadow','0 8px 24px rgba(0,0,0,0.25), 0 0 16px rgba(16,185,129,0.1)')
-      .style('backdrop-filter','blur(16px)');
-
-    g.append('rect').attr('width',chartWidth).attr('height',chartHeight).attr('fill','none').attr('pointer-events','all')
-      .on('mouseover', () => { focus.style('display',null); tooltipDiv.style('opacity','1'); })
-      .on('mouseout',  () => { focus.style('display','none'); tooltipDiv.style('opacity','0'); })
-      .on('mousemove', (event) => {
-        const [mouseX] = d3.pointer(event);
-        const xValue = x.invert(mouseX);
-        const bisect = d3.bisector<{time:number;rate:number},number>(d=>d.time).center;
-        const d = data[bisect(data, xValue)];
-        if (d) {
-          const px = x(d.time), py = y(d.rate);
-          focus.attr('transform',`translate(${px},${py})`);
-          focus.select('.v-line').attr('transform',`translate(0,${-py})`);
-          focus.select('.h-line').attr('transform',`translate(${-px},0)`);
-          const secAgo = Math.max(0,(data[data.length-1]?.time||0)-d.time);
-          tooltipDiv
-            .html(`<div style="color:#10b981;font-weight:800;margin-bottom:3px;font-size:11px">⬤ ${Math.round(d.rate)} bps</div><div style="opacity:0.6;font-size:8px">${secAgo===0?'Live · Now':`${secAgo}s ago`}</div>`)
-            .style('right', (chartWidth - px > 130) ? 'auto' : '15px')
-            .style('left', (chartWidth - px > 130) ? `${px + margin.left + 14}px` : 'auto')
-            .style('top', `${Math.max(0, py - 14)}px`);
-        }
-      });
-
-    return () => {
-      try {
-        if (tooltipDiv) tooltipDiv.remove();
-      } catch (e) {
-        // Safe silent catch on unmount
-      }
-    };
+    g.select<SVGPathElement>('.area-path').datum(data).attr('d', area);
+    g.select<SVGPathElement>('.glow-path').datum(data).attr('d', line);
+    g.select<SVGPathElement>('.line-path').datum(data).attr('d', line);
   }, [data, dimensions, themeMode]);
 
   return (
@@ -218,52 +276,24 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme: themeM
   const theme = themeMode === 'day' ? 'ir' : 'uv';
   const [activeTab, setActiveTab] = useState<Tab>('overview');
   const [tick, setTick] = useState(0);
-  const [isBooting, setIsBooting] = useState(true);
-  const [bootProgress, setBootProgress] = useState(0);
-  const [bootLogIndex, setBootLogIndex] = useState(0);
+  const [interfaceReady, setInterfaceReady] = useState(false);
 
-  // Boot logs are illustrative; this dashboard does not connect to quantum hardware.
-  const bootLogs = [
-    "[DEMO] Preparing illustrative QKD dashboard...",
-    "[DEMO] Example channel wavelength: 810 nm (not a device connection).",
-    "[DEMO] Sample fidelity: 95.00% (synthetic).",
-    "[DEMO] Sample sync level: 99.8% (synthetic; phase lock not verified).",
-    "[DEMO] Sample QBER: 1.39% (synthetic; not a security assessment).",
-    "[DEMO] Sample key rate: 1.95 kbps (synthetic).",
-    "[SYSTEM] Synthetic dashboard data ready; no hardware telemetry connected."
-  ];
-
-  // Progressive Boot Loader
+  // Non-blocking progressive interface reveal (respects prefers-reduced-motion)
   useEffect(() => {
-    if (!isBooting) return;
+    const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      setInterfaceReady(true);
+      return;
+    }
+    const timer = window.setTimeout(() => setInterfaceReady(true), 450);
+    return () => window.clearTimeout(timer);
+  }, []);
 
-    let finishBootTimeout: number | null = null;
-    const progressInterval = window.setInterval(() => {
-      setBootProgress((prev) => {
-        if (prev >= 100) {
-          window.clearInterval(progressInterval);
-          if (finishBootTimeout === null) {
-            finishBootTimeout = window.setTimeout(() => {
-              finishBootTimeout = null;
-              setIsBooting(false);
-            }, 300);
-          }
-          return 100;
-        }
-        return prev + Math.floor(Math.random() * 15) + 5;
-      });
-    }, 150);
-
-    const logInterval = window.setInterval(() => {
-      setBootLogIndex((prev) => (prev + 1) % bootLogs.length);
-    }, 400);
-
-    return () => {
-      window.clearInterval(progressInterval);
-      window.clearInterval(logInterval);
-      if (finishBootTimeout !== null) window.clearTimeout(finishBootTimeout);
-    };
-  }, [isBooting, bootLogs.length]);
+  const surfaceCard = themeMode === 'day'
+    ? 'bg-white border-stone-200/80 shadow-[0_4px_24px_-4px_rgba(23,23,23,0.08)]'
+    : themeMode === 'evening'
+      ? 'bg-[#241D25]/92 border-[#443342] shadow-[0_8px_28px_-8px_rgba(10,6,12,0.5)]'
+      : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-slate-700/60';
 
   // Live Data State & Controls
   const [isPaused, setIsPaused] = useState(false);
@@ -379,88 +409,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme: themeM
     <div className={`w-full min-h-screen pt-28 pb-12 flex flex-col lg:flex-row font-sans selection:bg-cyan-500/30 relative z-10 overflow-hidden ${
       theme === 'ir' ? 'bg-surface-base text-content-main' : 'bg-slate-950 text-slate-200'
     }`}
-         style={{ backgroundImage: theme === 'ir' ? 'linear-gradient(180deg, #ffffff 0%, #f7f7f5 100%)' : themeMode === 'evening' ? 'radial-gradient(circle at center, #30251f 0%, #171310 100%)' : 'radial-gradient(circle at center, #0f172a 0%, #020617 100%)' }}>
-      
-      {/* Cinematic OS Boot Screen Overlay */}
-      <AnimatePresence>
-        {isBooting && (
-          <motion.div
-            initial={{ opacity: 1 }}
-            exit={{ opacity: 0, y: -40 }}
-            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-            className={`fixed inset-0 z-[999] flex flex-col items-center justify-center p-6 md:p-12 font-mono cursor-wait ${
-              theme === 'ir' ? 'bg-[#f7f7f5] text-content-main' : 'bg-[#020617] text-slate-200'
-            }`}
-          >
-            {/* Background sweeping lines and matrix grids */}
-            <div className="absolute inset-0 pointer-events-none opacity-[0.03]" 
-                 style={{ backgroundImage: `linear-gradient(rgba(255,255,255,1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,1) 1px, transparent 1px)`, backgroundSize: '30px 30px' }} />
-            
-            <div className="absolute inset-0 bg-gradient-to-b from-transparent via-cyan-500/5 to-transparent h-1/2 w-full animate-[pulse_3s_infinite] pointer-events-none"></div>
-            
-            {/* Glowing sweep scanner line running infinitely from top to bottom */}
-            <div className="absolute inset-x-0 h-1 bg-gradient-to-r from-transparent via-cyan-400 to-transparent shadow-[0_0_18px_#22d3ee,0_0_6px_#06b6d4] pointer-events-none top-0 z-[1000] opacity-80"
-                 style={{ animation: 'bootScan 2.6s linear infinite' }} />
-
-            <div className="w-full max-w-2xl relative">
-              {/* Retro scanning aperture indicator */}
-              <div className="flex justify-center mb-10 relative">
-                <div className="w-24 h-24 rounded-full border border-dashed border-cyan-500/30 flex items-center justify-center animate-spin" style={{ animationDuration: '15s' }}>
-                  <div className="w-20 h-20 rounded-full border border-double border-red-500/20 flex items-center justify-center animate-spin" style={{ animationDuration: '8s', animationDirection: 'reverse' }}>
-                    <div className="w-12 h-12 rounded-full bg-cyan-500/10 border border-cyan-400/60 flex items-center justify-center shadow-[0_0_15px_rgba(6,182,212,0.3)]">
-                      <span className="text-[10px] font-bold text-cyan-400 tracking-tighter">{Math.floor(bootProgress)}%</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Title Section */}
-              <div className="text-center mb-10">
-                <h1 className="text-base md:text-lg font-black tracking-[0.35em] text-cyan-300 mb-2 uppercase"><span className="normal-case">Qu-Day</span> QKD DASHBOARD</h1>
-                <p className="text-[8px] text-slate-500 tracking-widest uppercase mb-1">DEC_KEY_LEN: 256 || SYMMETRIC SHANDSHAKE CORE</p>
-                <div className="h-[2px] w-12 bg-cyan-500/30 mx-auto"></div>
-              </div>
-
-              {/* Boot Loader Log Stream */}
-              <div className={`border rounded-2xl p-6 h-56 flex flex-col justify-end overflow-hidden mb-8 shadow-inner select-none backdrop-blur-sm hologram-flicker ${
-                theme === 'ir' ? 'bg-white/80 border-surface-border' : 'bg-slate-900/40 border-slate-800'
-              }`}>
-                <div className="space-y-2 mt-auto text-left">
-                  {bootLogs.slice(0, bootLogIndex + 1).map((log, i) => (
-                    <motion.div
-                      key={i}
-                      initial={{ opacity: 0, x: -10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      className={`text-[10px] tracking-wider leading-relaxed ${i === bootLogIndex ? 'text-cyan-500 font-bold' : 'text-slate-500'}`}
-                    >
-                      <span className="text-cyan-500/50 mr-2">&gt;&gt;</span>
-                      {log}
-                    </motion.div>
-                  ))}
-                  <div className="text-[10px] text-red-400 font-black animate-pulse flex items-center gap-1">
-                    <span>_</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Cyber-Physic Loading Bar */}
-              <div className="space-y-2 select-none">
-                <div className="flex justify-between text-[9px] text-slate-500 tracking-widest font-black uppercase">
-                  <span>DEPLOYING SECURE STATIONS</span>
-                  <span>{Math.floor(bootProgress)}% LOADED</span>
-                </div>
-                <div className="h-2 w-full bg-slate-900/10 rounded-full overflow-hidden border border-slate-400/20 p-[1px]">
-                  <motion.div
-                    className="h-full bg-gradient-to-r from-red-500 via-cyan-500 to-purple-500 rounded-full"
-                    style={{ width: `${bootProgress}%` }}
-                    transition={{ ease: "easeOut" }}
-                  />
-                </div>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+         style={{ backgroundImage: theme === 'ir' ? 'linear-gradient(180deg, #ffffff 0%, #f7f7f5 100%)' : themeMode === 'evening' ? 'radial-gradient(circle at 18% 0%, rgba(255,113,56,0.10), transparent 45%), radial-gradient(circle at 82% 100%, rgba(165,107,255,0.10), transparent 45%), linear-gradient(180deg, #211A22 0%, #19151B 100%)' : 'radial-gradient(circle at center, #0f172a 0%, #020617 100%)' }}>
 
       {/* Blueprint Grid Background overlay */}
       <div className="absolute inset-0 pointer-events-none opacity-[0.03]" 
@@ -558,6 +507,18 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme: themeM
 
       {/* Main Content Area */}
       <main className="flex-grow p-4 lg:p-8 relative z-10 min-w-0">
+        {/* Non-blocking Progressive Interface Status Strip */}
+        <div className={`mb-5 px-4 py-2.5 rounded-2xl border flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono uppercase tracking-[0.2em] transition-colors ${surfaceCard}`}>
+          <div className="flex items-center gap-2.5">
+            <span className={`w-2 h-2 rounded-full ${interfaceReady ? 'bg-emerald-500' : 'bg-quantum-500 animate-pulse'}`} />
+            <span className="font-bold text-content-main">
+              {interfaceReady ? 'Simulated Interface Ready' : 'Initializing Simulated Telemetry'}
+            </span>
+          </div>
+          <span className="text-[9px] text-content-sub">
+            Demo Telemetry · No Hardware Link
+          </span>
+        </div>
         <ErrorBoundary title="Quantum Telemetry Engine">
           <AnimatePresence mode="wait">
             {activeTab === 'overview' && (
@@ -566,14 +527,16 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme: themeM
                 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}
                 className="flex flex-col gap-8"
               >
-                 <div className={`${theme === 'ir' ? 'bg-white/80 backdrop-blur-md border-surface-border shadow-md' : 'bg-slate-900/60 backdrop-blur-md border-cyan-500/15'} border rounded-[2rem] shadow-lg relative overflow-hidden flex-shrink-0`} style={{ minHeight: 320 }}>
-                   <div className="absolute top-5 left-7 z-10 flex items-center gap-2">
-                     <span className="w-2 h-2 rounded-full bg-cyan-500 animate-pulse" />
-                     <span className="text-[10px] font-mono text-content-sub uppercase tracking-[0.4em]">Simulated Entanglement Network</span>
-                   </div>
-                   <div className="absolute top-5 right-7 z-10 flex items-center gap-3">
-                     <span className="text-[8px] font-mono text-slate-500">SIMULATED LINK</span>
-                     <span className="text-[8px] font-mono text-fuchsia-500">{((stats?.keyRate ?? 16800) / 1000).toFixed(1)} kbps</span>
+                 <div className={`${surfaceCard} border rounded-3xl sm:rounded-[2.5rem] relative overflow-hidden flex-shrink-0`} style={{ minHeight: 320 }}>
+                   <div className="px-5 sm:px-7 pt-5 pb-2 flex flex-wrap items-center justify-between gap-2 relative z-10">
+                     <div className="flex items-center gap-2">
+                       <span className="w-2 h-2 rounded-full bg-cyan-500 animate-pulse" />
+                       <span className="text-[10px] font-mono text-content-sub uppercase tracking-[0.25em] sm:tracking-[0.35em]">Simulated Entanglement Network</span>
+                     </div>
+                     <div className="flex items-center gap-3">
+                       <span className="text-[9px] font-mono text-content-sub">SIMULATED LINK</span>
+                       <span className="text-[9px] font-mono text-quantum-500 font-bold">{((stats?.keyRate ?? 16800) / 1000).toFixed(1)} kbps</span>
+                     </div>
                    </div>
                    <div className="w-full h-full" style={{ minHeight: 320 }}>
                      <EntanglementNetwork
@@ -589,7 +552,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme: themeM
                    </div>
                  </div>
 
-                 <div className={`${theme === 'ir' ? 'bg-white/70 border-surface-border' : 'bg-slate-900/60 border-slate-700/30'} border rounded-2xl px-8 py-5 shadow-sm`}>
+                 <div className={`${surfaceCard} border rounded-2xl px-5 sm:px-8 py-5 shadow-sm`}>
                    <div className="flex items-center gap-3 mb-4">
                      <div className="w-1.5 h-1.5 rounded-full bg-purple-500 shadow-[0_0_8px_#a855f7] animate-pulse" />
                      <span className="text-[9px] font-mono uppercase tracking-[0.3em] text-content-sub">Simulated QKD Protocol Cycle</span>
@@ -604,11 +567,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme: themeM
                       { label: 'Entanglement Fidelity', value: stats?.fidelity ?? 95, max: 100, unit: '%', color: '#d946ef', glow: '#d946ef', icon: 'solar:hearts-bold-duotone', display: `${(stats?.fidelity ?? 95).toFixed(1)}` },
                       { label: 'Key Rate', value: stats?.keyRate ?? 16800, max: 25000, unit: 'bps', color: '#10b981', glow: '#10b981', icon: 'solar:key-bold-duotone', display: `${((stats?.keyRate ?? 16800) / 1000).toFixed(2)}k` },
                     ].map((m) => (
-                      <div key={m.label} className={`${
-                        theme === 'ir'
-                          ? 'bg-white border-slate-200/65 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.1)]'
-                          : 'bg-gradient-to-b from-slate-900/80 to-slate-800/40 border-slate-700/35'
-                      } border rounded-[2.5rem] p-6 flex flex-col items-center justify-center relative overflow-hidden`}>
+                      <div key={m.label} className={`${surfaceCard} border rounded-3xl sm:rounded-[2.5rem] p-4 sm:p-6 flex flex-col items-center justify-center relative overflow-hidden`}>
                         {/* Ambient glow ring */}
                         {themeMode !== 'day' && <div className="absolute inset-0 rounded-[2.5rem] opacity-20" style={{ background: `radial-gradient(circle at 50% 110%, ${m.color}55 0%, transparent 65%)` }} />}
                         {/* Top accent line */}
@@ -618,26 +577,24 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme: themeM
                     ))}
                  </div>
 
-                 <div className={`${
-                   theme === 'ir'
-                     ? 'bg-white border-slate-200/65 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.08)]'
-                     : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-slate-700/40'
-                 } border rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden`}>
-                   {/* Emerald top accent stripe */}
-                   <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: 'linear-gradient(90deg, transparent 0%, #10b981 40%, #06b6d4 60%, transparent 100%)' }} />
-                   <div className="absolute top-8 right-8 flex items-center gap-3 z-10">
-                      <span className="flex h-2 w-2 relative">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                        <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                      </span>
-                      <span className="text-[10px] font-mono text-emerald-500 font-bold tracking-widest uppercase">SIMULATED KEY RATE FLOW · D3 ENGINE</span>
-                   </div>
-                   <div className="flex items-baseline gap-3 mb-6">
-                     <h3 className="text-[10px] font-mono tracking-[0.3em] text-content-sub uppercase flex items-center gap-2">
-                       <iconify-icon icon="solar:round-alt-arrow-right-line-duotone" className="text-emerald-500"></iconify-icon>
-                       Key Exchange Rate
-                     </h3>
-                     <span className="text-[9px] font-mono text-content-dim opacity-50 ml-2">Last 60s · Simulated rate (bps)</span>
+                 <div className={`${surfaceCard} border rounded-3xl sm:rounded-[2.5rem] p-4 sm:p-6 lg:p-8 flex flex-col relative overflow-hidden`}>
+                   {/* Top accent stripe */}
+                   <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: themeMode === 'day' ? 'linear-gradient(90deg, transparent 0%, #ea580c 40%, #0891b2 60%, transparent 100%)' : themeMode === 'evening' ? 'linear-gradient(90deg, transparent 0%, #FF7138 40%, #A56BFF 60%, transparent 100%)' : 'linear-gradient(90deg, transparent 0%, #10b981 40%, #06b6d4 60%, transparent 100%)' }} />
+                   <div className="flex flex-wrap items-center justify-between gap-2 mb-4 relative z-10">
+                     <div className="flex flex-wrap items-baseline gap-2">
+                       <h3 className="text-[10px] font-mono tracking-[0.25em] sm:tracking-[0.3em] text-content-sub uppercase flex items-center gap-2">
+                         <iconify-icon icon="solar:round-alt-arrow-right-line-duotone" className="text-quantum-500"></iconify-icon>
+                         Key Exchange Rate
+                       </h3>
+                       <span className="text-[9px] font-mono text-content-dim opacity-70">Last 60s · Simulated (bps)</span>
+                     </div>
+                     <div className="flex items-center gap-2">
+                       <span className="flex h-2 w-2 relative">
+                         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                         <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                       </span>
+                       <span className="text-[9px] sm:text-[10px] font-mono text-emerald-500 font-bold tracking-widest uppercase">SIMULATED · D3 ENGINE</span>
+                     </div>
                    </div>
                    <div className="w-full" style={{ height: 240 }}>
                       <D3KeyExchangeChart data={keyExchangeHistory} theme={themeMode} />
@@ -652,11 +609,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme: themeM
                 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}
                 className="grid grid-cols-12 gap-8"
               >
-                <div className={`col-span-12 lg:col-span-6 ${
-                  theme === 'ir'
-                    ? 'bg-white border-slate-200/65 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.08)]'
-                    : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-slate-700/40'
-                } border rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden`}>
+                <div className={`col-span-12 lg:col-span-6 ${surfaceCard} border rounded-3xl sm:rounded-[2.5rem] p-4 sm:p-6 lg:p-8 flex flex-col relative overflow-hidden`}>
                   {/* Cyan top accent stripe */}
                   <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: 'linear-gradient(90deg, transparent, #06b6d4cc, #d946efcc, transparent)' }} />
                   <div className="flex items-center gap-2 mb-1">
@@ -679,33 +632,25 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme: themeM
                    </div>
                 </div>
 
-                 <div className={`col-span-12 lg:col-span-6 ${
-                   theme === 'ir'
-                     ? 'bg-white border-slate-200/65 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.08)]'
-                     : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-slate-700/40'
-                 } border rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden`}>
+                 <div className={`col-span-12 lg:col-span-6 ${surfaceCard} border rounded-3xl sm:rounded-[2.5rem] p-4 sm:p-6 lg:p-8 flex flex-col relative overflow-hidden`}>
                     {/* Cyan top accent stripe */}
                     <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: 'linear-gradient(90deg, transparent, #06b6d4cc, transparent)' }} />
-                    <div className="absolute top-8 right-8 flex items-center gap-3 z-10">
-                       <div className="px-3 py-1 rounded-full flex items-center gap-2" style={{ background: theme === 'ir' ? 'rgba(6,182,212,0.1)' : 'rgba(6,182,212,0.12)', border: '1px solid rgba(6,182,212,0.4)' }}>
-                         <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
-                         <span className="text-[9px] font-mono text-cyan-400 font-bold">SIMULATED: {Math.round(coincidencesData?.[coincidencesData.length-1]?.value ?? 0)} pairs/s</span>
-                       </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-4 relative z-10">
+                      <div className="flex items-center gap-2">
+                        <iconify-icon icon="solar:round-alt-arrow-right-line-duotone" className="text-cyan-500"></iconify-icon>
+                        <h3 className="text-[10px] font-mono tracking-[0.25em] sm:tracking-[0.3em] text-content-sub uppercase">Photon Pair Density</h3>
+                      </div>
+                      <div className="px-3 py-1 rounded-full flex items-center gap-2" style={{ background: theme === 'ir' ? 'rgba(6,182,212,0.1)' : 'rgba(6,182,212,0.12)', border: '1px solid rgba(6,182,212,0.4)' }}>
+                        <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
+                        <span className="text-[9px] font-mono text-cyan-500 font-bold">SIMULATED: {Math.round(coincidencesData?.[coincidencesData.length-1]?.value ?? 0)} pairs/s</span>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2 mb-4 relative z-10">
-                      <iconify-icon icon="solar:round-alt-arrow-right-line-duotone" className="text-cyan-500"></iconify-icon>
-                      <h3 className="text-[10px] font-mono tracking-[0.3em] text-content-sub uppercase">Photon Pair Density</h3>
-                    </div>
-                    <div className="relative overflow-hidden rounded-2xl" style={{ height: 260, background: theme === 'ir' ? 'linear-gradient(135deg, #f1f5f9, #e8f4fd)' : themeMode === 'evening' ? 'linear-gradient(135deg, #30251f, #211915)' : 'linear-gradient(135deg, #020617, #0a1628)', border: '1px solid', borderColor: theme === 'ir' ? '#bae6fd' : 'rgba(6,182,212,0.12)' }}>
+                    <div className="relative overflow-hidden rounded-2xl" style={{ height: 260, background: theme === 'ir' ? 'linear-gradient(135deg, #f1f5f9, #e8f4fd)' : themeMode === 'evening' ? 'linear-gradient(135deg, #211A22, #19151B)' : 'linear-gradient(135deg, #020617, #0a1628)', border: '1px solid', borderColor: theme === 'ir' ? '#bae6fd' : themeMode === 'evening' ? '#443342' : 'rgba(6,182,212,0.12)' }}>
                        <PhotonDensityViz coincidences={coincidencesData?.[coincidencesData.length-1]?.value ?? 0} />
                     </div>
                  </div>
 
-                 <div className={`col-span-12 lg:col-span-6 ${
-                   theme === 'ir'
-                     ? 'bg-white border-slate-200/65 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.08)]'
-                     : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-slate-700/40'
-                 } border rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden`}>
+                 <div className={`col-span-12 lg:col-span-6 ${surfaceCard} border rounded-3xl sm:rounded-[2.5rem] p-4 sm:p-6 lg:p-8 flex flex-col relative overflow-hidden`}>
                     {/* Green top accent stripe */}
                     <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: 'linear-gradient(90deg, transparent, #22c55ecc, #d946efcc, transparent)' }} />
                     <div className="flex items-center gap-2 mb-1">
@@ -738,11 +683,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme: themeM
                     </div>
                  </div>
 
-                 <div className={`col-span-12 lg:col-span-6 ${
-                   theme === 'ir'
-                     ? 'bg-white border-slate-200/65 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.08)]'
-                     : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-slate-700/40'
-                 } border rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden`}>
+                 <div className={`col-span-12 lg:col-span-6 ${surfaceCard} border rounded-3xl sm:rounded-[2.5rem] p-4 sm:p-6 lg:p-8 flex flex-col relative overflow-hidden`}>
                     {/* Blue top accent stripe */}
                     <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: 'linear-gradient(90deg, transparent, #3b82f6cc, #06b6d4cc, transparent)' }} />
                     <div className="flex items-center gap-2 mb-4">
@@ -788,7 +729,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme: themeM
               <motion.div 
                 key="protocol"
                 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}
-                className="grid grid-cols-2 gap-8 overflow-y-auto pr-2 pb-8"
+                className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 overflow-y-auto pr-1 sm:pr-2 pb-8"
               >
                  {/* Server 1 Column */}
                  <div className="space-y-6">
@@ -964,7 +905,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme: themeM
                 initial={{ opacity: 0 }} animate={{ opacity: 1 }}
                 className="h-full flex items-center justify-center p-8"
               >
-                <div className={`text-center p-20 ${theme === 'ir' ? 'bg-white/80 border-surface-border shadow-xl' : 'bg-slate-900/70 border-slate-800'} border rounded-[3rem] w-full max-w-2xl relative overflow-hidden`}>
+                <div className={`text-center p-8 sm:p-14 lg:p-20 ${surfaceCard} border rounded-3xl sm:rounded-[3rem] w-full max-w-2xl relative overflow-hidden`}>
                    <div className="absolute -top-40 -left-40 w-80 h-80 bg-cyan-500/10 rounded-full blur-3xl"></div>
                    <div className="absolute -bottom-40 -right-40 w-80 h-80 bg-pink-500/10 rounded-full blur-3xl"></div>
                    

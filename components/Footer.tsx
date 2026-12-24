@@ -345,9 +345,9 @@ const Footer: React.FC<FooterProps> = ({ lang, content, theme }) => {
           </div>
         </div>
 
-        <div className="border-t border-surface-border pt-12 flex flex-col md:flex-row justify-between items-center text-[10px] text-content-sub font-mono tracking-[0.5em] uppercase font-bold">
+        <div className="border-t border-surface-border pt-12 flex flex-col md:flex-row justify-between items-center gap-6 text-[10px] text-content-sub font-mono tracking-[0.2em] md:tracking-[0.4em] uppercase font-bold text-center md:text-left">
           <p className="normal-case">{content.rights}</p>
-          <div className="flex gap-12 mt-8 md:mt-0">
+          <div className="flex flex-wrap justify-center gap-6 sm:gap-12">
             <a href="#" className="hover:text-quantum-400 transition-colors interactive">Compliance</a>
             <a href="#" className="hover:text-quantum-400 transition-colors interactive">Privacy</a>
             <a href="#" className="hover:text-quantum-400 transition-colors interactive">Terms</a>
