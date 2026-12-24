@@ -51,10 +51,10 @@ const QuDayLogo: React.FC<QuDayLogoProps> = ({
   const isEvening = activeTheme === "evening";
   const logoSize = compact ? baseSize : isNight ? baseSize : Math.round(baseSize * 1.35);
   const imageSrc = isNight
-    ? "/quday-logo-night.png"
+    ? "/quday-dark-purple-ripple-logo.png"
     : isEvening
-      ? "/quday-logo-evening.png"
-      : "/quday-logo-day.png";
+      ? "/quday-evening-glow-logo.png"
+      : "/quday-light-orange-logo.png";
 
   const imgElement = (
     <img

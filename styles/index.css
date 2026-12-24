@@ -947,7 +947,7 @@ canvas, svg, [data-framer-motion], .spotlight-card::before, .spotlight-card::aft
    ============================================================ */
 .theme-day {
     color-scheme: light;
-    --surface-base: #fdfdfd;
+    --surface-base: #ffffff;
     --surface-panel: #ffffff;
     --surface-muted: #f7f7f5;
     --surface-border: #e7e7e7;
@@ -972,7 +972,7 @@ canvas, svg, [data-framer-motion], .spotlight-card::before, .spotlight-card::aft
     --cursor-glow: rgba(255, 90, 0, 0.24);
     --secondary-accent: #8b5cf6;
     --pulse-color: #ff5a00;
-    background-color: #fdfdfd;
+    background-color: #ffffff;
     background-image: none !important;
 }
 
@@ -980,7 +980,7 @@ canvas, svg, [data-framer-motion], .spotlight-card::before, .spotlight-card::aft
 .theme-day,
 .theme-day body,
 .theme-day #root {
-    background-color: #fdfdfd;
+    background-color: #ffffff;
 }
 .theme-evening,
 .theme-evening body,
@@ -994,8 +994,18 @@ canvas, svg, [data-framer-motion], .spotlight-card::before, .spotlight-card::aft
 }
 
 .theme-day body {
-    background-color: #fdfdfd;
+    background-color: #ffffff;
     background-image: none;
+}
+
+@media (max-width: 768px) {
+    .theme-day,
+    .theme-day body,
+    .theme-day #root,
+    .theme-day #root > div {
+        background-color: #ffffff !important;
+        background-image: none !important;
+    }
 }
 
 .theme-evening body {
