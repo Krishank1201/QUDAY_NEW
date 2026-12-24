@@ -500,8 +500,8 @@ body::before {
 
 .theme-evening {
     color-scheme: dark;
-    background-color: #19151B;
-    --surface-base: #19151B;
+    background-color: #090115;
+    --surface-base: #090115;
     --surface-muted: #211A22;
     --surface-panel: rgba(36, 29, 37, 0.90);
     --surface-border: #443342;
@@ -579,7 +579,7 @@ body::before {
 .theme-evening [class*="to-slate-900/"] { --tw-gradient-to: rgba(36, 29, 37, 0.88) var(--tw-gradient-to-position); }
 
 @media (max-width: 639px) {
-    .quday-logo-wrapper.quday-logo-compact { padding: 2px; }
+    .quday-logo-wrapper.quday-logo-compact { padding: 0; }
 }
 
 /* ============================================================
@@ -947,7 +947,7 @@ canvas, svg, [data-framer-motion], .spotlight-card::before, .spotlight-card::aft
    ============================================================ */
 .theme-day {
     color-scheme: light;
-    --surface-base: #ffffff;
+    --surface-base: #fdfdfd;
     --surface-panel: #ffffff;
     --surface-muted: #f7f7f5;
     --surface-border: #e7e7e7;
@@ -972,7 +972,7 @@ canvas, svg, [data-framer-motion], .spotlight-card::before, .spotlight-card::aft
     --cursor-glow: rgba(255, 90, 0, 0.24);
     --secondary-accent: #8b5cf6;
     --pulse-color: #ff5a00;
-    background-color: #ffffff;
+    background-color: #fdfdfd;
     background-image: none !important;
 }
 
@@ -980,12 +980,12 @@ canvas, svg, [data-framer-motion], .spotlight-card::before, .spotlight-card::aft
 .theme-day,
 .theme-day body,
 .theme-day #root {
-    background-color: #ffffff;
+    background-color: #fdfdfd;
 }
 .theme-evening,
 .theme-evening body,
 .theme-evening #root {
-    background-color: #19151B;
+    background-color: #090115;
 }
 .theme-night,
 .theme-night body,
@@ -994,7 +994,7 @@ canvas, svg, [data-framer-motion], .spotlight-card::before, .spotlight-card::aft
 }
 
 .theme-day body {
-    background-color: #ffffff;
+    background-color: #fdfdfd;
     background-image: none;
 }
 

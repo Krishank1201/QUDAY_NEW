@@ -56,7 +56,7 @@ const IntroScreen: React.FC<IntroScreenProps> = ({ onComplete, theme }) => {
           transition={{ duration: 0.8, ease: 'easeInOut' }}
           className="fixed inset-0 z-[9999] overflow-hidden select-none"
           style={{
-            background: 'linear-gradient(135deg, #0a0820 0%, #1a1640 25%, #2d1b69 50%, #1a1640 75%, #0f0c29 100%)',
+            background: activeTheme === 'day' ? '#fdfdfd' : activeTheme === 'evening' ? '#090115' : '#070510',
             userSelect: 'none',
           }}
         >
@@ -154,19 +154,6 @@ const IntroScreen: React.FC<IntroScreenProps> = ({ onComplete, theme }) => {
               transition={{ duration: 0.8, delay: 0.2, type: 'spring', stiffness: 80 }}
               className="mb-8 relative"
             >
-              {activeTheme !== 'day' && (
-                <motion.div
-                  animate={{
-                    boxShadow: activeTheme === 'night'
-                      ? ['0 0 40px rgba(168, 85, 247, 0.24)', '0 0 72px rgba(168, 85, 247, 0.42)', '0 0 40px rgba(168, 85, 247, 0.24)']
-                      : ['0 0 32px rgba(249, 115, 22, 0.16)', '0 0 56px rgba(249, 115, 22, 0.28)', '0 0 32px rgba(249, 115, 22, 0.16)'],
-                  }}
-                  transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-                  className="absolute inset-0 rounded-full"
-                  style={{ width: '180px', height: '180px', left: '-10px', top: '-10px' }}
-                />
-              )}
-
               <QuDayLogo size="xl" theme={activeTheme} animated={true} />
             </motion.div>
 

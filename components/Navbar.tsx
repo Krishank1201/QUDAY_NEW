@@ -55,7 +55,7 @@ const Navbar: React.FC<NavbarProps> = ({
   return (
     <nav 
       className={`fixed top-0 left-0 right-0 z-[50000] transition-all duration-500 select-none ${(isScrolled || currentPage === 'qkd-dashboard' || currentPage !== 'home') ? 'py-3 border-b border-surface-border/40 shadow-lg' : 'py-6 bg-transparent'}`}
-      style={(isScrolled || currentPage === 'qkd-dashboard' || currentPage !== 'home') ? { backgroundColor: 'var(--surface-base)', backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)' } : undefined}
+      style={{ backgroundColor: 'var(--surface-base)', backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)' }}
     >
       <div className="max-w-7xl mx-auto px-3 sm:px-6 flex items-center justify-between">
         {/* Dynamic Logo */}

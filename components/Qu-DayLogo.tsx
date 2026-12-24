@@ -50,7 +50,11 @@ const QuDayLogo: React.FC<QuDayLogoProps> = ({
   const isNight = activeTheme === "night";
   const isEvening = activeTheme === "evening";
   const logoSize = compact ? baseSize : isNight ? baseSize : Math.round(baseSize * 1.35);
-  const imageSrc = isNight ? "/quday-logo-night.png" : "/quday-logo-day.png";
+  const imageSrc = isNight
+    ? "/quday-logo-night.png"
+    : isEvening
+      ? "/quday-logo-evening.png"
+      : "/quday-logo-day.png";
 
   const imgElement = (
     <img
@@ -63,13 +67,7 @@ const QuDayLogo: React.FC<QuDayLogoProps> = ({
         width: logoSize,
         height: "auto",
         maxHeight: logoSize * 1.25,
-        mixBlendMode: isNight ? "screen" : "multiply",
-        filter: isNight
-          ? "drop-shadow(0 0 5px rgba(139, 65, 255, 0.24))"
-          : isEvening
-            ? "drop-shadow(0 0 5px rgba(249, 115, 22, 0.34)) drop-shadow(0 0 12px rgba(165, 107, 255, 0.12))"
-            : "none",
-        transition: "filter 300ms ease, opacity 300ms ease",
+        transition: "opacity 220ms ease",
       }}
     />
   );
