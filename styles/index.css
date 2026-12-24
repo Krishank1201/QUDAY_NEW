@@ -912,6 +912,112 @@ canvas, svg, [data-framer-motion], .spotlight-card::before, .spotlight-card::aft
 }
 
 /* ============================================================
+   DAY THEME — clean light surfaces and readable orange accents
+   ============================================================ */
+.theme-day {
+    color-scheme: light;
+    --surface-base: #ffffff;
+    --surface-panel: #ffffff;
+    --surface-muted: #f7f7f5;
+    --surface-border: #e7e7e7;
+    --content-main: #171717;
+    --content-dim: #626262;
+    --content-sub: #737373;
+    --surface-elevated: #ffffff;
+    --divider: #e7e7e7;
+    --focus-ring: rgba(255, 90, 0, 0.42);
+    --q-50: #fff0e6;
+    --q-100: #ffe1cc;
+    --q-200: #ffc299;
+    --q-300: #ffa366;
+    --q-400: #ff7f33;
+    --q-500: #ff5a00;
+    --q-600: #e64f00;
+    --q-700: #c2410c;
+    --q-800: #9a3412;
+    --q-900: #7c2d12;
+    --accent: #ff5a00;
+    --accent-rgb: 255, 90, 0;
+    --cursor-glow: rgba(255, 90, 0, 0.24);
+    --secondary-accent: #8b5cf6;
+    --pulse-color: #ff5a00;
+    background-color: #ffffff;
+    background-image: none !important;
+}
+
+.theme-day body {
+    background-color: #ffffff;
+    background-image: none;
+}
+
+.theme-evening body {
+    background-image:
+        radial-gradient(circle at 8% 0%, rgba(249, 115, 22, 0.07), transparent 34%),
+        radial-gradient(circle at 95% 15%, rgba(139, 92, 246, 0.05), transparent 32%);
+}
+
+.theme-night body {
+    background-image:
+        radial-gradient(circle at 50% 0%, rgba(168, 85, 247, 0.08), transparent 38%),
+        radial-gradient(circle at 100% 100%, rgba(6, 182, 212, 0.035), transparent 35%);
+}
+
+.theme-day body::before { opacity: 0; }
+.theme-day .noise-bg::after { opacity: 0.12; }
+.theme-day .perspective-grid { opacity: 0.07; }
+
+.theme-day .glass-panel,
+.theme-day .spotlight-card,
+.theme-day .journey-card {
+    background: #ffffff;
+    border-color: var(--surface-border);
+    box-shadow: 0 8px 28px -16px rgba(23, 23, 23, 0.16);
+}
+
+.theme-day .glass-panel:hover,
+.theme-day .spotlight-card:hover,
+.theme-day .journey-card:hover {
+    background: #ffffff;
+    border-color: rgba(255, 90, 0, 0.24);
+    box-shadow: 0 14px 34px -18px rgba(23, 23, 23, 0.2);
+}
+
+.theme-day #services { background-color: var(--surface-muted); }
+.theme-day #news { background-color: #ffffff; }
+
+.theme-day .text-gradient-main {
+    color: #c2410c;
+    background: linear-gradient(90deg, #c2410c 0%, #f05a00 48%, #e64f00 100%);
+    background-position: left center;
+    background-repeat: no-repeat;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.theme-day .hero-headline {
+    overflow: visible;
+    word-break: normal;
+    overflow-wrap: normal;
+}
+
+.theme-day .bg-quantum-500 {
+    color: #171717;
+}
+
+/* Evening shares legacy UV selectors; explicitly restore its warm ambient wash. */
+.theme-evening {
+    background-image:
+        radial-gradient(at 0% 0%, rgba(249, 115, 22, 0.07) 0px, transparent 42%),
+        radial-gradient(at 100% 0%, rgba(168, 85, 247, 0.055) 0px, transparent 42%),
+        radial-gradient(at 50% 100%, rgba(120, 72, 45, 0.06) 0px, transparent 65%) !important;
+}
+
+@media (max-width: 768px) {
+    .hero-headline { font-size: clamp(2rem, 11vw, 4rem); }
+}
+
+/* ============================================================
    QUANTUM LAB — KEYFRAME ANIMATIONS
    ============================================================ */
 

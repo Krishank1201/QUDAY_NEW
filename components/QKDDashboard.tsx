@@ -379,7 +379,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme: themeM
     <div className={`w-full min-h-screen pt-28 pb-12 flex flex-col lg:flex-row font-sans selection:bg-cyan-500/30 relative z-10 overflow-hidden ${
       theme === 'ir' ? 'bg-surface-base text-content-main' : 'bg-slate-950 text-slate-200'
     }`}
-         style={{ backgroundImage: theme === 'ir' ? 'linear-gradient(180deg, #fbf7f0 0%, #f4eee2 100%)' : themeMode === 'evening' ? 'radial-gradient(circle at center, #30251f 0%, #171310 100%)' : 'radial-gradient(circle at center, #0f172a 0%, #020617 100%)' }}>
+         style={{ backgroundImage: theme === 'ir' ? 'linear-gradient(180deg, #ffffff 0%, #f7f7f5 100%)' : themeMode === 'evening' ? 'radial-gradient(circle at center, #30251f 0%, #171310 100%)' : 'radial-gradient(circle at center, #0f172a 0%, #020617 100%)' }}>
       
       {/* Cinematic OS Boot Screen Overlay */}
       <AnimatePresence>
@@ -389,7 +389,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme: themeM
             exit={{ opacity: 0, y: -40 }}
             transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
             className={`fixed inset-0 z-[999] flex flex-col items-center justify-center p-6 md:p-12 font-mono cursor-wait ${
-              theme === 'ir' ? 'bg-[#faf9f6] text-content-main' : 'bg-[#020617] text-slate-200'
+              theme === 'ir' ? 'bg-[#f7f7f5] text-content-main' : 'bg-[#020617] text-slate-200'
             }`}
           >
             {/* Background sweeping lines and matrix grids */}
@@ -610,10 +610,10 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme: themeM
                           : 'bg-gradient-to-b from-slate-900/80 to-slate-800/40 border-slate-700/35'
                       } border rounded-[2.5rem] p-6 flex flex-col items-center justify-center relative overflow-hidden`}>
                         {/* Ambient glow ring */}
-                        <div className="absolute inset-0 rounded-[2.5rem] opacity-20" style={{ background: `radial-gradient(circle at 50% 110%, ${m.color}55 0%, transparent 65%)` }} />
+                        {themeMode !== 'day' && <div className="absolute inset-0 rounded-[2.5rem] opacity-20" style={{ background: `radial-gradient(circle at 50% 110%, ${m.color}55 0%, transparent 65%)` }} />}
                         {/* Top accent line */}
                         <div className="absolute top-0 left-8 right-8 h-px" style={{ background: `linear-gradient(90deg, transparent, ${m.color}88, transparent)` }} />
-                        <QuantumOrbitIndicator label={m.label} value={m.value} max={m.max} unit={m.unit} color={m.color} glowColor={m.glow} icon={m.icon} displayValue={m.display} />
+                        <QuantumOrbitIndicator label={m.label} value={m.value} max={m.max} unit={m.unit} color={m.color} glowColor={m.glow} icon={m.icon} displayValue={m.display} glow={themeMode !== 'day'} isDark={themeMode !== 'day'} />
                       </div>
                     ))}
                  </div>

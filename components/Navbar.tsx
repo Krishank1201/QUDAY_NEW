@@ -13,7 +13,7 @@ interface NavbarProps {
   currentPage: string;
   onOpenSearch: () => void;
   theme: ThemeMode;
-  setTheme: (theme: ThemeMode) => void;
+  setTheme: React.Dispatch<React.SetStateAction<ThemeMode>>;
   labels: { home: string; services: string; products: string; news: string; contact: string; about: string };
   serviceItems: { id: string; title: string; desc: string }[];
 }
@@ -24,8 +24,8 @@ const Navbar: React.FC<NavbarProps> = ({
   const [isScrolled, setIsScrolled] = useState(false);
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isThemeMenuOpen, setIsThemeMenuOpen] = useState(false);
   const isDarkMode = theme === 'night';
+  const nextTheme = theme === 'day' ? 'evening' : theme === 'evening' ? 'night' : 'day';
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 40);
@@ -38,7 +38,6 @@ const Navbar: React.FC<NavbarProps> = ({
       if (event.key === 'Escape') {
         setHoveredItem(null);
         setIsMobileMenuOpen(false);
-        setIsThemeMenuOpen(false);
       }
     };
     window.addEventListener('keydown', handleEscape);
@@ -156,11 +155,10 @@ const Navbar: React.FC<NavbarProps> = ({
             </button>
             <div className="hidden sm:block w-[1px] h-4 bg-surface-border/40"></div>
             <button 
-              onClick={() => setIsThemeMenuOpen((open) => !open)}
+              onClick={() => setTheme((current) => current === 'day' ? 'evening' : current === 'evening' ? 'night' : 'day')}
               type="button"
-              aria-label={`Choose theme. Current theme: ${theme}`}
-              aria-expanded={isThemeMenuOpen}
-              aria-controls="theme-options"
+              aria-label={`Current theme: ${theme}. Switch to ${nextTheme} theme.`}
+              title={`Current theme: ${theme}. Click to switch to ${nextTheme}.`}
               className="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-full text-content-dim hover:text-quantum-500 hover:bg-quantum-500/10 transition-all cursor-pointer"
             >
               <iconify-icon icon={theme === 'night' ? 'solar:moon-linear' : theme === 'evening' ? 'solar:sunset-linear' : 'solar:sun-2-linear'} width="18"></iconify-icon>
@@ -196,33 +194,6 @@ const Navbar: React.FC<NavbarProps> = ({
               </button>
             </div>
           </div>
-
-          {isThemeMenuOpen && (
-            <div
-              id="theme-options"
-              role="group"
-              aria-label="Color theme"
-              className="absolute right-0 top-full z-[62000] mt-2 min-w-36 rounded-2xl border border-surface-border bg-surface-base p-2 shadow-xl"
-            >
-              {(['day', 'evening', 'night'] as const).map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  aria-pressed={theme === mode}
-                  onClick={() => {
-                    setTheme(mode);
-                    setIsThemeMenuOpen(false);
-                  }}
-                  className={`flex min-h-11 w-full items-center justify-between rounded-xl px-3 text-left text-xs font-semibold capitalize transition-colors ${
-                    theme === mode ? 'bg-quantum-500/10 text-quantum-500' : 'text-content-main hover:bg-surface-panel'
-                  }`}
-                >
-                  {mode}
-                  {theme === mode && <span aria-hidden="true">✓</span>}
-                </button>
-              ))}
-            </div>
-          )}
 
           {/* Mobile Hamburger Toggle Button */}
           <button 

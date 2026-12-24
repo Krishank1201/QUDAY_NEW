@@ -213,9 +213,9 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme, isDashboar
 
       // Dynamic colors based on active theme
       const isUV = theme !== 'day';
-      const pColor = isUV ? '168, 85, 247' : '249, 115, 22'; // Purple vs Orange
-      const sColor = isUV ? '6, 182, 212' : '251, 146, 60';  // Cyan vs Amber
-      const gridOpacity = isUV ? 0.038 : 0.022;
+      const pColor = theme === 'night' ? '168, 85, 247' : theme === 'evening' ? '240, 138, 75' : '249, 115, 22';
+      const sColor = theme === 'night' ? '6, 182, 212' : theme === 'evening' ? '167, 139, 250' : '251, 146, 60';
+      const gridOpacity = theme === 'day' ? 0.01 : theme === 'evening' ? 0.026 : 0.038;
 
       ctx.clearRect(0, 0, width, height);
 
@@ -542,7 +542,7 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme, isDashboar
 
         // Determine rendering geometry features
         const isFocusNode = distanceToCursor < 185;
-        const currentAlpha = Math.min(1.0, (isFocusNode ? p.alpha * 1.8 : p.alpha) + clickGlowMultiplier);
+        const currentAlpha = Math.min(1.0, (isFocusNode ? p.alpha * 1.8 : p.alpha) + clickGlowMultiplier) * (isUV ? 1 : 0.35);
         const finalRenderSize = p.size * relativePulse * (1 + clickGlowMultiplier * 1.2) * (isFocusNode ? 1.3 : 1.0);
 
         ctx.beginPath();
@@ -639,19 +639,6 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme, isDashboar
         radialGrad.addColorStop(1, 'rgba(1, 3, 10, 0.52)'); // elegant dark vignetted edges
         ctx.fillStyle = radialGrad;
         ctx.fillRect(0, 0, width, height);
-      } else {
-        // Atmospheric clean labs gradient shifts
-        const labGradLeft = ctx.createRadialGradient(width * 0.15, height * 0.85, 0, width * 0.15, height * 0.85, width * 0.6);
-        labGradLeft.addColorStop(0, 'rgba(239, 68, 68, 0.024)');
-        labGradLeft.addColorStop(1, 'rgba(255, 255, 255, 0)');
-        ctx.fillStyle = labGradLeft;
-        ctx.fillRect(0, 0, width, height);
-
-        const labGradRight = ctx.createRadialGradient(width * 0.85, height * 0.15, 0, width * 0.85, height * 0.15, width * 0.5);
-        labGradRight.addColorStop(0, 'rgba(249, 115, 22, 0.016)');
-        labGradRight.addColorStop(1, 'rgba(255, 255, 255, 0)');
-        ctx.fillStyle = labGradRight;
-        ctx.fillRect(0, 0, width, height);
       }
 
       if (shouldAnimate) {
@@ -679,7 +666,7 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme, isDashboar
     <canvas
       ref={canvasRef}
       className="fixed inset-0 pointer-events-none"
-      style={{ zIndex: 0, mixBlendMode: theme !== 'day' ? 'screen' : 'normal', opacity: theme === 'day' ? 0.35 : 1 }}
+      style={{ zIndex: 0, mixBlendMode: theme !== 'day' ? 'screen' : 'normal', opacity: theme === 'day' ? 0.18 : 1 }}
     />
   );
 };

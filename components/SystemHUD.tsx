@@ -1159,8 +1159,12 @@ const SystemHUD: React.FC<SystemHUDProps> = ({ telemetry: externalTelemetry }) =
     >
       <div className="glass-panel rounded-[2.5rem] p-5 border border-surface-border/60 shadow-xl relative overflow-hidden group">
         {/* Ambient glow orbs */}
-        <div className="absolute -top-20 -right-20 w-40 h-40 bg-quantum-500/10 blur-[80px] rounded-full group-hover:bg-quantum-500/18 transition-colors duration-700" />
-        <div className="absolute -bottom-20 -left-20 w-40 h-40 bg-emerald-500/10 blur-[80px] rounded-full group-hover:bg-emerald-500/18 transition-colors duration-700" />
+        {isDarkTheme && (
+          <>
+            <div className="absolute -top-20 -right-20 w-40 h-40 bg-quantum-500/10 blur-[80px] rounded-full group-hover:bg-quantum-500/18 transition-colors duration-700" />
+            <div className="absolute -bottom-20 -left-20 w-40 h-40 bg-emerald-500/10 blur-[80px] rounded-full group-hover:bg-emerald-500/18 transition-colors duration-700" />
+          </>
+        )}
 
         <div className="relative z-10">
           {/* Header */}

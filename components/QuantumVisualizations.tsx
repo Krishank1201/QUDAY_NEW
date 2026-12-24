@@ -41,10 +41,12 @@ interface QuantumOrbitProps {
   glowColor: string;
   icon: string;
   displayValue?: string;
+  glow?: boolean;
+  isDark?: boolean;
 }
 
 export const QuantumOrbitIndicator: React.FC<QuantumOrbitProps> = ({
-  label, value, max, unit, color, glowColor, icon, displayValue,
+  label, value, max, unit, color, glowColor, icon, displayValue, glow = true, isDark = true,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animRef = useRef<number>(0);
@@ -88,7 +90,7 @@ export const QuantumOrbitIndicator: React.FC<QuantumOrbitProps> = ({
         ctx.arc(px, py, 2.5, 0, Math.PI * 2);
         ctx.fillStyle = color;
         ctx.shadowColor = color;
-        ctx.shadowBlur = 10;
+        ctx.shadowBlur = glow ? 10 : 0;
         ctx.fill();
         ctx.shadowBlur = 0;
       });
@@ -101,40 +103,44 @@ export const QuantumOrbitIndicator: React.FC<QuantumOrbitProps> = ({
       ctx.lineWidth = 3.5;
       ctx.lineCap = 'round';
       ctx.shadowColor = color;
-      ctx.shadowBlur = 12;
+      ctx.shadowBlur = glow ? 12 : 0;
       ctx.stroke();
       ctx.shadowBlur = 0;
 
       // Track arc
       ctx.beginPath();
       ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+      ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(23,23,23,0.10)';
       ctx.lineWidth = 3.5;
       ctx.stroke();
 
       // Central glow
-      const grd = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.min(cx, cy) * 0.35);
-      grd.addColorStop(0, toRgba(glowColor, 0.22));
-      grd.addColorStop(1, 'transparent');
-      ctx.fillStyle = grd;
-      ctx.beginPath();
-      ctx.arc(cx, cy, Math.min(cx, cy) * 0.35, 0, Math.PI * 2);
-      ctx.fill();
+      if (glow) {
+        const grd = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.min(cx, cy) * 0.35);
+        grd.addColorStop(0, toRgba(glowColor, 0.22));
+        grd.addColorStop(1, 'transparent');
+        ctx.fillStyle = grd;
+        ctx.beginPath();
+        ctx.arc(cx, cy, Math.min(cx, cy) * 0.35, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       if (shouldAnimate) animRef.current = requestAnimationFrame(draw);
     };
 
     draw();
     return () => cancelAnimationFrame(animRef.current);
-  }, [value, max, color, glowColor, shouldAnimate, shouldRender]);
+  }, [value, max, color, glowColor, glow, isDark, shouldAnimate, shouldRender]);
 
   return (
     <div className="flex flex-col items-center justify-center group relative">
       {/* Hex background glow */}
-      <div
-        className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-[2rem]"
-        style={{ background: `radial-gradient(circle at center, ${glowColor}15 0%, transparent 70%)` }}
-      />
+      {glow && (
+        <div
+          className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-[2rem]"
+          style={{ background: `radial-gradient(circle at center, ${glowColor}15 0%, transparent 70%)` }}
+        />
+      )}
       <div className="relative w-28 h-28 mb-3">
         <canvas
           ref={canvasRef}

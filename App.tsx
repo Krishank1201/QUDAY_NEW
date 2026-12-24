@@ -411,7 +411,7 @@ const App: React.FC = () => {
     root.dataset.theme = theme;
     document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute(
       'content',
-      theme === 'day' ? '#fffefc' : theme === 'evening' ? '#171310' : '#070510'
+      theme === 'day' ? '#ffffff' : theme === 'evening' ? '#171310' : '#070510'
     );
     try {
       localStorage.setItem('Qu‑Day-theme', theme);
@@ -482,7 +482,7 @@ const App: React.FC = () => {
 
   const toggleTheme = () => {
     setTheme(prev => {
-      return prev === 'day' ? 'night' : 'day';
+      return prev === 'day' ? 'evening' : prev === 'evening' ? 'night' : 'day';
     });
     window.dispatchEvent(new CustomEvent('quantum-disturbance', {
       detail: { x: window.innerWidth / 2, y: window.innerHeight / 2 },
@@ -575,11 +575,11 @@ const App: React.FC = () => {
 
         {view === 'home' && (
           <>
-            <section id="home" className="relative pt-20 pb-16 min-h-[70vh] flex flex-col justify-center overflow-hidden">
+            <section id="home" className="relative pt-24 pb-16 lg:pt-20 min-h-[70vh] flex flex-col justify-center overflow-hidden">
               <div className="max-w-7xl mx-auto px-6 w-full relative z-10">
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20 items-center">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-20 items-center">
                   <div className="lg:col-span-7">
-                    <h1 className="hero-headline font-black font-display mb-8 text-content-main max-w-5xl leading-[0.9]">
+                    <h1 className="hero-headline font-black font-display mb-5 md:mb-8 text-content-main max-w-5xl leading-[0.95]">
                       <motion.span initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.8, delay: 0.2 }}>
                         {content.hero.title.split(' ')[0]}
                       </motion.span>
@@ -594,7 +594,7 @@ const App: React.FC = () => {
                     
                     <motion.p 
                       initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.6 }}
-                      className="text-lg md:text-xl text-content-dim max-w-2xl leading-relaxed mb-12 font-light"
+                      className="text-base sm:text-lg md:text-xl text-content-dim max-w-2xl leading-relaxed mb-7 md:mb-12 font-normal"
                     >
                       {content.hero.desc}
                     </motion.p>
@@ -605,7 +605,7 @@ const App: React.FC = () => {
                     >
                       <MagneticButton 
                         onClick={() => handleNavigate('hardware')} 
-                        className="px-10 py-4 rounded-full bg-quantum-500 text-surface-base font-bold text-[10px] uppercase tracking-[0.2em] shadow-xl shadow-quantum-500/20"
+                        className={`px-8 sm:px-10 py-4 rounded-full bg-quantum-500 ${theme === 'day' ? 'text-[#171717]' : 'text-white'} font-bold text-[10px] uppercase tracking-[0.2em] shadow-xl shadow-quantum-500/20`}
                         glowColor={theme === 'night' ? 'rgba(168, 85, 247, 0.45)' : 'rgba(249, 115, 22, 0.35)'}
                       >
                         {content.hero.cta}
