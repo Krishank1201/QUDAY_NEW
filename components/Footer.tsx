@@ -4,11 +4,12 @@ import { LOGO_SVG } from '../constants';
 import { Language } from '../types';
 import QuDayLogo from './Qu-DayLogo';
 import { useAnimationGate } from '../hooks/useAnimationGate';
+import type { ThemeMode } from '../types';
 
 interface FooterProps {
   lang: Language;
   content: any;
-  theme: 'uv' | 'ir';
+  theme: ThemeMode;
 }
 
 const Footer: React.FC<FooterProps> = ({ lang, content, theme }) => {
@@ -253,7 +254,7 @@ const Footer: React.FC<FooterProps> = ({ lang, content, theme }) => {
             <div className="flex items-center gap-4 mb-12 group interactive select-none">
               <QuDayLogo 
                 size="md" 
-                isDark={theme === 'uv'} 
+                theme={theme}
                 animated={true}
               />
               <span className="font-black tracking-tight text-4xl text-content-main transition-colors" style={{ fontFamily: "'Playfair Display', serif" }}>Qu‑Day</span>

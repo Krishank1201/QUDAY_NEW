@@ -6,6 +6,7 @@ import {
 } from 'recharts';
 import * as d3 from 'd3';
 import { Language, TelemetryMetrics } from '../types';
+import type { ThemeMode } from '../types';
 import ErrorBoundary from './ErrorBoundary';
 import {
   QuantumOrbitIndicator,
@@ -20,7 +21,7 @@ import {
 interface QKDDashboardProps {
   lang: Language;
   onBack: () => void;
-  theme: 'uv' | 'ir';
+  theme: ThemeMode;
   toggleTheme: () => void;
   telemetry?: TelemetryMetrics;
 }
@@ -49,10 +50,11 @@ const delayDataGen = (peak: number, spread: number) => {
 // D3 engine chart visualizing secure key entropy rates
 interface D3LineChartProps {
   data: Array<{ time: number; rate: number }>;
-  theme?: 'uv' | 'ir';
+  theme?: ThemeMode;
 }
 
-const D3KeyExchangeChart: React.FC<D3LineChartProps> = ({ data, theme = 'uv' }) => {
+const D3KeyExchangeChart: React.FC<D3LineChartProps> = ({ data, theme: themeMode = 'night' }) => {
+  const theme = themeMode === 'day' ? 'ir' : 'uv';
   const svgRef = useRef<SVGSVGElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = useState({ width: 600, height: 220 });
@@ -162,7 +164,7 @@ const D3KeyExchangeChart: React.FC<D3LineChartProps> = ({ data, theme = 'uv' }) 
       .style('font-family','JetBrains Mono, monospace').style('font-size','9px')
       .style('padding','8px 14px').style('border-radius','12px')
       .style('border', theme==='ir'?'1px solid rgba(16,185,129,0.35)':'1px solid rgba(16,185,129,0.2)')
-      .style('background', theme==='ir'?'rgba(255,255,255,0.97)':'rgba(2,6,23,0.95)')
+      .style('background', theme==='ir'?'rgba(255,255,255,0.97)':themeMode === 'evening' ? 'rgba(36,29,25,0.97)' : 'rgba(2,6,23,0.95)')
       .style('color', theme==='ir'?'#0f172a':'#e2e8f0')
       .style('box-shadow','0 8px 24px rgba(0,0,0,0.25), 0 0 16px rgba(16,185,129,0.1)')
       .style('backdrop-filter','blur(16px)');
@@ -196,7 +198,7 @@ const D3KeyExchangeChart: React.FC<D3LineChartProps> = ({ data, theme = 'uv' }) 
         // Safe silent catch on unmount
       }
     };
-  }, [data, dimensions, theme]);
+  }, [data, dimensions, themeMode]);
 
   return (
     <div ref={containerRef} className="w-full relative h-[220px]">
@@ -212,7 +214,8 @@ const card = (theme: string, extra = '') =>
     : 'bg-gradient-to-b from-slate-900/80 to-slate-900/40 backdrop-blur-xl border-slate-700/40 text-slate-200'
   } border rounded-[2.5rem] ${extra}`;
 
-const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggleTheme, telemetry }) => {
+const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme: themeMode, toggleTheme, telemetry }) => {
+  const theme = themeMode === 'day' ? 'ir' : 'uv';
   const [activeTab, setActiveTab] = useState<Tab>('overview');
   const [tick, setTick] = useState(0);
   const [isBooting, setIsBooting] = useState(true);
@@ -376,7 +379,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
     <div className={`w-full min-h-screen pt-28 pb-12 flex flex-col lg:flex-row font-sans selection:bg-cyan-500/30 relative z-10 overflow-hidden ${
       theme === 'ir' ? 'bg-surface-base text-content-main' : 'bg-slate-950 text-slate-200'
     }`}
-         style={{ backgroundImage: theme === 'ir' ? 'linear-gradient(180deg, #fbf7f0 0%, #f4eee2 100%)' : 'radial-gradient(circle at center, #0f172a 0%, #020617 100%)' }}>
+         style={{ backgroundImage: theme === 'ir' ? 'linear-gradient(180deg, #fbf7f0 0%, #f4eee2 100%)' : themeMode === 'evening' ? 'radial-gradient(circle at center, #30251f 0%, #171310 100%)' : 'radial-gradient(circle at center, #0f172a 0%, #020617 100%)' }}>
       
       {/* Cinematic OS Boot Screen Overlay */}
       <AnimatePresence>
@@ -574,7 +577,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                    </div>
                    <div className="w-full h-full" style={{ minHeight: 320 }}>
                      <EntanglementNetwork
-                       theme={theme}
+                       theme={themeMode}
                        nodes={[
                          { id: 'node-a', label: 'IOF-Demo-01', sub: 'Local Node', fidelity: stats?.fidelity ?? 95, qber: stats?.qber ?? 2.5, loss: 0.42 },
                          { id: 'node-b', label: 'Relay-01', sub: 'Fiber Relay', fidelity: (stats?.fidelity ?? 95) * 0.98, qber: (stats?.qber ?? 2.5) * 1.04, loss: 1.8 },
@@ -637,7 +640,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                      <span className="text-[9px] font-mono text-content-dim opacity-50 ml-2">Last 60s · Simulated rate (bps)</span>
                    </div>
                    <div className="w-full" style={{ height: 240 }}>
-                      <D3KeyExchangeChart data={keyExchangeHistory} theme={theme} />
+                      <D3KeyExchangeChart data={keyExchangeHistory} theme={themeMode} />
                    </div>
                  </div>
               </motion.div>
@@ -693,7 +696,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                       <iconify-icon icon="solar:round-alt-arrow-right-line-duotone" className="text-cyan-500"></iconify-icon>
                       <h3 className="text-[10px] font-mono tracking-[0.3em] text-content-sub uppercase">Photon Pair Density</h3>
                     </div>
-                    <div className="relative overflow-hidden rounded-2xl" style={{ height: 260, background: theme === 'ir' ? 'linear-gradient(135deg, #f1f5f9, #e8f4fd)' : 'linear-gradient(135deg, #020617, #0a1628)', border: '1px solid', borderColor: theme === 'ir' ? '#bae6fd' : 'rgba(6,182,212,0.12)' }}>
+                    <div className="relative overflow-hidden rounded-2xl" style={{ height: 260, background: theme === 'ir' ? 'linear-gradient(135deg, #f1f5f9, #e8f4fd)' : themeMode === 'evening' ? 'linear-gradient(135deg, #30251f, #211915)' : 'linear-gradient(135deg, #020617, #0a1628)', border: '1px solid', borderColor: theme === 'ir' ? '#bae6fd' : 'rgba(6,182,212,0.12)' }}>
                        <PhotonDensityViz coincidences={coincidencesData?.[coincidencesData.length-1]?.value ?? 0} />
                     </div>
                  </div>
@@ -747,7 +750,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                       <h3 className="text-[10px] font-mono tracking-[0.3em] text-content-sub uppercase">Coincidence Rate Ribbon</h3>
                       <span className="ml-auto text-[9px] font-mono" style={{ color: '#06b6d4', opacity: 0.7 }}>{Math.round(coincidencesData?.[coincidencesData.length-1]?.value ?? 0)} c/s</span>
                     </div>
-                    <div className="relative rounded-2xl overflow-hidden" style={{ height: 220, background: theme === 'ir' ? 'linear-gradient(180deg, #eff6ff 0%, #f0f9ff 100%)' : 'linear-gradient(180deg, #020617 0%, #0a1628 100%)', border: '1px solid', borderColor: theme === 'ir' ? '#bfdbfe' : 'rgba(59,130,246,0.12)' }}>
+                    <div className="relative rounded-2xl overflow-hidden" style={{ height: 220, background: theme === 'ir' ? 'linear-gradient(180deg, #eff6ff 0%, #f0f9ff 100%)' : themeMode === 'evening' ? 'linear-gradient(180deg, #2c231e 0%, #1c1512 100%)' : 'linear-gradient(180deg, #020617 0%, #0a1628 100%)', border: '1px solid', borderColor: theme === 'ir' ? '#bfdbfe' : 'rgba(59,130,246,0.12)' }}>
                        <QuantumWaveRibbon
                          data={coincidencesData.map(d => d.value)}
                          color="#06b6d4"
@@ -769,7 +772,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                       <h3 className="text-[10px] font-mono tracking-[0.3em] text-content-sub uppercase">Quantum Interference Oscilloscope</h3>
                       <span className="ml-auto text-[9px] font-mono text-purple-400 opacity-80">Heralding Efficiency</span>
                     </div>
-                    <div className="relative rounded-2xl overflow-hidden" style={{ height: 240, background: theme === 'ir' ? 'linear-gradient(135deg, #faf5ff 0%, #f3e8ff 100%)' : 'linear-gradient(135deg, #020617 0%, #0d0520 100%)', border: '1px solid', borderColor: theme === 'ir' ? '#e9d5ff' : 'rgba(168,85,247,0.12)' }}>
+                    <div className="relative rounded-2xl overflow-hidden" style={{ height: 240, background: theme === 'ir' ? 'linear-gradient(135deg, #faf5ff 0%, #f3e8ff 100%)' : themeMode === 'evening' ? 'linear-gradient(135deg, #30251f 0%, #201615 100%)' : 'linear-gradient(135deg, #020617 0%, #0d0520 100%)', border: '1px solid', borderColor: theme === 'ir' ? '#e9d5ff' : 'rgba(168,85,247,0.12)' }}>
                        <QuantumInterferenceOscilloscope
                          localEff={heraldingData[heraldingData.length-1]?.local ?? 2}
                          remoteEff={heraldingData[heraldingData.length-1]?.remote ?? 1.5}
@@ -915,7 +918,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                     <p className="text-[9px] font-mono mb-4" style={{ color: theme === 'ir' ? '#94a3b8' : '#64748b' }}>Hover nodes to explore demo channel metrics</p>
                     <div className="flex-grow">
                       <EntanglementNetwork
-                        theme={theme}
+                        theme={themeMode}
                         nodes={[
                           { id: 'node-a', label: 'IOF-Demo-01', sub: 'Local Node', fidelity: stats?.fidelity ?? 95, qber: stats?.qber ?? 2.5, loss: 0.42 },
                           { id: 'node-b', label: 'Relay-01', sub: 'Fiber Relay', fidelity: (stats?.fidelity ?? 95) * 0.98, qber: (stats?.qber ?? 2.5) * 1.04, loss: 1.8 },
@@ -942,7 +945,7 @@ const QKDDashboard: React.FC<QKDDashboardProps> = ({ lang, onBack, theme, toggle
                         <span className="text-[10px] font-mono font-bold" style={{ color: '#d946ef' }}>{(stats?.fidelity ?? 95).toFixed(2)}%</span>
                       </div>
                     </div>
-                    <div className="overflow-hidden rounded-2xl" style={{ height: 200, background: theme === 'ir' ? 'linear-gradient(135deg, #fdf4ff 0%, #fce7f3 100%)' : 'linear-gradient(135deg, #020617 0%, #150520 100%)', border: '1px solid', borderColor: theme === 'ir' ? '#f5d0fe' : 'rgba(217,70,239,0.12)' }}>
+                    <div className="overflow-hidden rounded-2xl" style={{ height: 200, background: theme === 'ir' ? 'linear-gradient(135deg, #fdf4ff 0%, #fce7f3 100%)' : themeMode === 'evening' ? 'linear-gradient(135deg, #2e221e 0%, #211817 100%)' : 'linear-gradient(135deg, #020617 0%, #150520 100%)', border: '1px solid', borderColor: theme === 'ir' ? '#f5d0fe' : 'rgba(217,70,239,0.12)' }}>
                       <QuantumWaveRibbon
                         data={keyExchangeHistory.map((_, i) => 94 + Math.sin(i * 0.3) * 3 + Math.random() * 1.5)}
                         color="#d946ef"

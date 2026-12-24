@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import React, { lazy, Suspense, useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from 'react';
 import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
@@ -11,7 +11,7 @@ import FAQSection from './components/FAQSection';
 import HowItWorks from './components/HowItWorks';
 import ErrorBoundary from './components/ErrorBoundary';
 
-import { Language, Product, JourneyMilestone } from './types';
+import { Language, Product, JourneyMilestone, type ThemeMode } from './types';
 import { getLocalizedContent } from './constants';
 
 type AppView = 'home' | 'consultancy' | 'software' | 'hardware' | 'qkd-dashboard' | 'about';
@@ -32,6 +32,11 @@ const viewFromPathname = (): AppView => {
 };
 
 const pathnameForView = (view: AppView): string => view === 'home' ? '/' : `/${view}`;
+
+const getInitialTheme = (): ThemeMode => {
+  const activeTheme = document.documentElement.dataset.theme;
+  return activeTheme === 'evening' || activeTheme === 'night' ? activeTheme : 'day';
+};
 
 const routeTitles: Record<AppView, { en: string; de: string }> = {
   home: { en: 'Qu‑Day | Quantum Cyber-Sovereignty', de: 'Qu‑Day | Quanten-Cybersouveränität' },
@@ -354,23 +359,11 @@ const App: React.FC = () => {
   const pendingNavigationFramesRef = useRef<number[]>([]);
   const pendingNavigationTimeoutRef = useRef<number | null>(null);
   const [lang, setLang] = useState<Language>(Language.EN);
-  const [theme, setTheme] = useState<'uv' | 'ir'>(() => {
-    // Always default to light mode ('ir') on first load.
-    // Only restore dark mode if the user explicitly toggled it this session.
-    const stored = localStorage.getItem('Qu‑Day-theme');
-    // Clear any stale dark-mode preference so the site always opens in light mode
-    // unless the user has already toggled within this session.
-    if (!sessionStorage.getItem('Qu‑Day-theme-set')) {
-      localStorage.setItem('Qu‑Day-theme', 'ir');
-      return 'ir';
-    }
-    return (stored as 'uv' | 'ir') || 'ir';
-  });
+  const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
   const [activeSection, setActiveSection] = useState('home');
   const [view, setView] = useState<AppView>(() => viewFromPathname());
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const [preDashboardTheme, setPreDashboardTheme] = useState<'uv' | 'ir' | null>(null);
   const clearPendingNavigationScroll = useCallback(() => {
     pendingNavigationFramesRef.current.forEach(frameId => window.cancelAnimationFrame(frameId));
     pendingNavigationFramesRef.current = [];
@@ -406,15 +399,25 @@ const App: React.FC = () => {
     }
   }, []);
 
-  useEffect(() => {
-    if (theme === 'ir') {
-      document.documentElement.classList.add('theme-ir');
-      document.documentElement.classList.remove('theme-uv', 'dark');
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.classList.remove('theme-day', 'theme-evening', 'theme-night', 'theme-ir', 'theme-uv', 'dark');
+    root.classList.add(`theme-${theme}`);
+    if (theme === 'day') {
+      root.classList.add('theme-ir');
     } else {
-      document.documentElement.classList.add('theme-uv', 'dark');
-      document.documentElement.classList.remove('theme-ir');
+      root.classList.add('theme-uv', 'dark');
     }
-    localStorage.setItem('Qu‑Day-theme', theme);
+    root.dataset.theme = theme;
+    document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute(
+      'content',
+      theme === 'day' ? '#fffefc' : theme === 'evening' ? '#171310' : '#070510'
+    );
+    try {
+      localStorage.setItem('Qu‑Day-theme', theme);
+    } catch (error) {
+      console.warn('Unable to persist the selected theme.', error);
+    }
   }, [theme]);
 
   useEffect(() => {
@@ -479,10 +482,7 @@ const App: React.FC = () => {
 
   const toggleTheme = () => {
     setTheme(prev => {
-      const next = prev === 'uv' ? 'ir' : 'uv';
-      // Mark that user has explicitly toggled the theme in this session
-      sessionStorage.setItem('Qu‑Day-theme-set', '1');
-      return next;
+      return prev === 'day' ? 'night' : 'day';
     });
     window.dispatchEvent(new CustomEvent('quantum-disturbance', {
       detail: { x: window.innerWidth / 2, y: window.innerHeight / 2 },
@@ -548,7 +548,7 @@ const App: React.FC = () => {
         currentPage={view === 'home' ? activeSection : view} 
         onOpenSearch={() => setIsSearchOpen(true)} 
         theme={theme} 
-        toggleTheme={toggleTheme} 
+        setTheme={setTheme}
         labels={content.nav} 
         serviceItems={content.services}
       />
@@ -586,7 +586,7 @@ const App: React.FC = () => {
                       <br/>
                       <motion.span 
                         initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.8, delay: 0.4 }}
-                        className="text-transparent bg-clip-text bg-gradient-to-r from-content-main via-quantum-500 to-content-sub"
+                        className="text-gradient-main"
                       >
                         {content.hero.title.split(' ').slice(1).join(' ')}
                       </motion.span>
@@ -606,7 +606,7 @@ const App: React.FC = () => {
                       <MagneticButton 
                         onClick={() => handleNavigate('hardware')} 
                         className="px-10 py-4 rounded-full bg-quantum-500 text-surface-base font-bold text-[10px] uppercase tracking-[0.2em] shadow-xl shadow-quantum-500/20"
-                        glowColor={theme === 'uv' ? 'rgba(168, 85, 247, 0.45)' : 'rgba(249, 115, 22, 0.35)'}
+                        glowColor={theme === 'night' ? 'rgba(168, 85, 247, 0.45)' : 'rgba(249, 115, 22, 0.35)'}
                       >
                         {content.hero.cta}
                       </MagneticButton>

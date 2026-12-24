@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { motion, useSpring, useTransform } from 'framer-motion';
 import { useAnimationGate, usePrefersReducedMotion } from '../hooks/useAnimationGate';
+import type { ThemeMode } from '../types';
 
 // Safe CSS RGBA Color Parser to prevent invalid canvas stroke/fill color DOMExceptions
 const toRgba = (color: string, alpha: number): string => {
@@ -722,15 +723,15 @@ interface QNetNode {
 
 interface EntanglementNetworkProps {
   nodes: QNetNode[];
-  theme?: 'uv' | 'ir';
+  theme?: ThemeMode;
 }
 
-export const EntanglementNetwork: React.FC<EntanglementNetworkProps> = ({ nodes, theme = 'uv' }) => {
+export const EntanglementNetwork: React.FC<EntanglementNetworkProps> = ({ nodes, theme = 'night' }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animRef = useRef<number>(0);
   const [hoveredNode, setHoveredNode] = useState<string | null>(null);
   const tRef = useRef(0);
-  const isLight = theme === 'ir';
+  const isLight = theme === 'day';
   const { shouldRender, shouldAnimate } = useAnimationGate(canvasRef);
 
   useEffect(() => {

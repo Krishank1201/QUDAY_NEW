@@ -1,12 +1,12 @@
 import React from 'react';
 import QKDDashboard from './QKDDashboard';
 import { useTelemetry } from '../services/telemetryStore';
-import type { Language, TelemetryMetrics } from '../types';
+import type { Language, TelemetryMetrics, ThemeMode } from '../types';
 
 interface TelemetryDashboardProps {
   lang: Language;
   onBack: () => void;
-  theme: 'uv' | 'ir';
+  theme: ThemeMode;
   toggleTheme: () => void;
 }
 

@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Language } from '../types';
 import { MagneticButton } from './MagneticButton';
 import QuDayLogo from './Qu-DayLogo';
+import type { ThemeMode } from '../types';
 
 interface NavbarProps {
   lang: Language;
@@ -11,19 +12,20 @@ interface NavbarProps {
   onPrefetchRoute?: (page: string) => void;
   currentPage: string;
   onOpenSearch: () => void;
-  theme: 'uv' | 'ir';
-  toggleTheme: () => void;
+  theme: ThemeMode;
+  setTheme: (theme: ThemeMode) => void;
   labels: { home: string; services: string; products: string; news: string; contact: string; about: string };
   serviceItems: { id: string; title: string; desc: string }[];
 }
 
 const Navbar: React.FC<NavbarProps> = ({ 
-  lang, setLang, onNavigate, onPrefetchRoute, currentPage, onOpenSearch, theme, toggleTheme, labels, serviceItems
+  lang, setLang, onNavigate, onPrefetchRoute, currentPage, onOpenSearch, theme, setTheme, labels, serviceItems
 }) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const isDarkMode = theme === 'uv';
+  const [isThemeMenuOpen, setIsThemeMenuOpen] = useState(false);
+  const isDarkMode = theme === 'night';
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 40);
@@ -36,6 +38,7 @@ const Navbar: React.FC<NavbarProps> = ({
       if (event.key === 'Escape') {
         setHoveredItem(null);
         setIsMobileMenuOpen(false);
+        setIsThemeMenuOpen(false);
       }
     };
     window.addEventListener('keydown', handleEscape);
@@ -55,10 +58,10 @@ const Navbar: React.FC<NavbarProps> = ({
       className={`fixed top-0 left-0 right-0 z-[50000] transition-all duration-500 select-none ${(isScrolled || currentPage === 'qkd-dashboard' || currentPage !== 'home') ? 'py-3 border-b border-surface-border/40 shadow-lg' : 'py-6 bg-transparent'}`}
       style={(isScrolled || currentPage === 'qkd-dashboard' || currentPage !== 'home') ? { backgroundColor: 'var(--surface-base)', backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)' } : undefined}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 flex items-center justify-between">
         {/* Dynamic Logo */}
         <motion.div 
-          className="flex shrink-0 items-center gap-3 cursor-pointer group"
+          className="flex shrink-0 items-center gap-2 sm:gap-3 cursor-pointer group"
           onClick={() => {
             setIsMobileMenuOpen(false);
             onNavigate('home');
@@ -66,14 +69,10 @@ const Navbar: React.FC<NavbarProps> = ({
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
         >
-          <QuDayLogo 
-            size="sm" 
-            isDark={isDarkMode} 
-            animated={true}
-          />
+          <QuDayLogo size="sm" theme={theme} animated={true} compact />
           <div className="flex flex-col">
-            <span className="text-xl font-display font-black tracking-tighter text-content-main leading-none">Qu‑Day</span>
-            <span className="text-[8px] font-mono font-bold tracking-[0.3em] text-quantum-500/60 uppercase">Quantum Systems</span>
+            <span className="text-lg sm:text-xl font-display font-black tracking-tighter text-content-main leading-none">Qu‑Day</span>
+            <span className="whitespace-nowrap text-[6px] sm:text-[8px] font-mono font-bold tracking-[0.15em] sm:tracking-[0.3em] text-quantum-500/60 uppercase">Quantum Systems</span>
           </div>
         </motion.div>
 
@@ -98,7 +97,7 @@ const Navbar: React.FC<NavbarProps> = ({
                     ? 'text-quantum-500 font-extrabold' 
                     : 'text-content-dim hover:text-content-main'
                 }`}
-                glowColor={theme === 'uv' ? 'rgba(168, 85, 247, 0.25)' : 'rgba(249, 115, 22, 0.20)'}
+                glowColor={isDarkMode ? 'rgba(168, 85, 247, 0.25)' : 'rgba(249, 115, 22, 0.20)'}
               >
                 {item.label}
               </MagneticButton>
@@ -145,42 +144,40 @@ const Navbar: React.FC<NavbarProps> = ({
         </div>
 
         {/* Actions & Mobile Toggle */}
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2.5 p-1 bg-surface-panel/15 rounded-full border border-surface-border/30 backdrop-blur-md">
+        <div className="relative flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-1 sm:gap-2.5 p-0.5 sm:p-1 bg-surface-panel/15 rounded-full border border-surface-border/30 backdrop-blur-md">
             <button 
               onClick={onOpenSearch}
               type="button"
               aria-label="Open search"
-              className="w-9 h-9 flex items-center justify-center rounded-full text-content-dim hover:text-quantum-500 hover:bg-quantum-500/10 transition-all cursor-pointer"
+              className="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-full text-content-dim hover:text-quantum-500 hover:bg-quantum-500/10 transition-all cursor-pointer"
             >
               <iconify-icon icon="solar:magnifer-linear" width="18"></iconify-icon>
             </button>
-            <div className="w-[1px] h-4 bg-surface-border/40"></div>
+            <div className="hidden sm:block w-[1px] h-4 bg-surface-border/40"></div>
             <button 
-              onClick={toggleTheme}
+              onClick={() => setIsThemeMenuOpen((open) => !open)}
               type="button"
-              aria-label={theme === 'uv' ? 'Switch to light theme' : 'Switch to dark theme'}
-              className="w-9 h-9 flex items-center justify-center rounded-full text-content-dim hover:text-quantum-500 hover:bg-quantum-500/10 transition-all cursor-pointer"
+              aria-label={`Choose theme. Current theme: ${theme}`}
+              aria-expanded={isThemeMenuOpen}
+              aria-controls="theme-options"
+              className="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-full text-content-dim hover:text-quantum-500 hover:bg-quantum-500/10 transition-all cursor-pointer"
             >
-              <iconify-icon icon={theme === 'uv' ? 'solar:sun-2-linear' : 'solar:moon-linear'} width="18"></iconify-icon>
+              <iconify-icon icon={theme === 'night' ? 'solar:moon-linear' : theme === 'evening' ? 'solar:sunset-linear' : 'solar:sun-2-linear'} width="18"></iconify-icon>
             </button>
-            <div className="w-[1px] h-4 bg-surface-border/40"></div>
+            <div className="hidden sm:block w-[1px] h-4 bg-surface-border/40"></div>
             
             {/* Language toggle switcher */}
-            <div className="h-9 flex items-center bg-surface-base/40 p-0.5 rounded-full border border-surface-border/40 relative overflow-hidden select-none w-[88px]">
+            <div className="h-9 flex items-center bg-surface-base/40 p-0.5 rounded-full border border-surface-border/40 relative overflow-hidden select-none w-[76px] sm:w-[88px]">
               <div 
-                className="absolute top-0.5 bottom-0.5 rounded-full bg-quantum-500/15 border border-quantum-500/40 transition-all duration-300 shadow-[0_0_8px_rgba(168,85,247,0.12)] theme-ir:shadow-[0_0_8px_rgba(239,68,68,0.12)]"
-                style={{
-                  left: lang === Language.EN ? '2px' : '44px',
-                  width: '40px',
-                }}
+                className={`absolute left-0.5 top-0.5 bottom-0.5 rounded-full bg-quantum-500/15 border border-quantum-500/40 transition-all duration-300 shadow-[0_0_8px_rgba(168,85,247,0.12)] theme-ir:shadow-[0_0_8px_rgba(239,68,68,0.12)] w-8 sm:w-10 ${lang === Language.DE ? 'translate-x-9 sm:translate-x-11' : ''}`}
               />
               <button
                 onClick={() => setLang(Language.EN)}
                 type="button"
                 aria-label="Switch language to English"
                 aria-pressed={lang === Language.EN}
-                className={`w-10 h-full flex items-center justify-center text-[9px] font-mono font-black tracking-wider transition-colors z-10 cursor-pointer ${
+                className={`w-9 sm:w-10 h-full flex items-center justify-center text-[8px] sm:text-[9px] font-mono font-black tracking-wider transition-colors z-10 cursor-pointer ${
                   lang === Language.EN ? 'text-quantum-500' : 'text-content-dim/70 hover:text-content-main'
                 }`}
               >
@@ -191,7 +188,7 @@ const Navbar: React.FC<NavbarProps> = ({
                 type="button"
                 aria-label="Sprache auf Deutsch wechseln"
                 aria-pressed={lang === Language.DE}
-                className={`w-10 h-full flex items-center justify-center text-[9px] font-mono font-black tracking-wider transition-colors z-10 cursor-pointer ${
+                className={`w-9 sm:w-10 h-full flex items-center justify-center text-[8px] sm:text-[9px] font-mono font-black tracking-wider transition-colors z-10 cursor-pointer ${
                   lang === Language.DE ? 'text-quantum-500' : 'text-content-dim/70 hover:text-content-main'
                 }`}
               >
@@ -200,13 +197,40 @@ const Navbar: React.FC<NavbarProps> = ({
             </div>
           </div>
 
+          {isThemeMenuOpen && (
+            <div
+              id="theme-options"
+              role="group"
+              aria-label="Color theme"
+              className="absolute right-0 top-full z-[62000] mt-2 min-w-36 rounded-2xl border border-surface-border bg-surface-base p-2 shadow-xl"
+            >
+              {(['day', 'evening', 'night'] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-pressed={theme === mode}
+                  onClick={() => {
+                    setTheme(mode);
+                    setIsThemeMenuOpen(false);
+                  }}
+                  className={`flex min-h-11 w-full items-center justify-between rounded-xl px-3 text-left text-xs font-semibold capitalize transition-colors ${
+                    theme === mode ? 'bg-quantum-500/10 text-quantum-500' : 'text-content-main hover:bg-surface-panel'
+                  }`}
+                >
+                  {mode}
+                  {theme === mode && <span aria-hidden="true">✓</span>}
+                </button>
+              ))}
+            </div>
+          )}
+
           {/* Mobile Hamburger Toggle Button */}
           <button 
             onClick={() => setIsMobileMenuOpen(prev => !prev)}
             type="button"
             aria-expanded={isMobileMenuOpen}
             aria-controls="mobile-navigation"
-            className="lg:hidden w-11 h-11 flex items-center justify-center rounded-full bg-surface-panel/30 border border-surface-border text-content-main hover:text-quantum-500 transition-all cursor-pointer"
+            className="lg:hidden w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center rounded-full bg-surface-panel/30 border border-surface-border text-content-main hover:text-quantum-500 transition-all cursor-pointer"
             aria-label="Toggle Navigation Menu"
           >
             <iconify-icon icon={isMobileMenuOpen ? 'solar:close-circle-linear' : 'solar:hamburger-menu-linear'} width="22"></iconify-icon>

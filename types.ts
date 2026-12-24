@@ -5,6 +5,8 @@ export enum Language {
   DE = 'DE'
 }
 
+export type ThemeMode = 'day' | 'evening' | 'night';
+
 export interface TelemetryMetrics {
   fidelity: number;
   qber: number;

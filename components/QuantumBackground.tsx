@@ -1,8 +1,9 @@
 import React, { useEffect, useRef } from 'react';
 import { useAnimationGate } from '../hooks/useAnimationGate';
+import type { ThemeMode } from '../types';
 
 interface QuantumBackgroundProps {
-  theme: 'uv' | 'ir';
+  theme: ThemeMode;
   isDashboard?: boolean;
 }
 
@@ -211,7 +212,7 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme, isDashboar
       if (!shouldRender) return;
 
       // Dynamic colors based on active theme
-      const isUV = theme === 'uv';
+      const isUV = theme !== 'day';
       const pColor = isUV ? '168, 85, 247' : '249, 115, 22'; // Purple vs Orange
       const sColor = isUV ? '6, 182, 212' : '251, 146, 60';  // Cyan vs Amber
       const gridOpacity = isUV ? 0.038 : 0.022;
@@ -678,7 +679,7 @@ const QuantumBackground: React.FC<QuantumBackgroundProps> = ({ theme, isDashboar
     <canvas
       ref={canvasRef}
       className="fixed inset-0 pointer-events-none"
-      style={{ zIndex: 0, mixBlendMode: theme === 'uv' ? 'screen' : 'normal', opacity: theme === 'ir' ? 0.35 : 1 }}
+      style={{ zIndex: 0, mixBlendMode: theme !== 'day' ? 'screen' : 'normal', opacity: theme === 'day' ? 0.35 : 1 }}
     />
   );
 };

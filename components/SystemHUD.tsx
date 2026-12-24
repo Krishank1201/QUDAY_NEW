@@ -2,6 +2,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef, useMemo } from 're
 import { motion } from 'framer-motion';
 import ErrorBoundary from './ErrorBoundary';
 import { useAnimationGate } from '../hooks/useAnimationGate';
+import type { ThemeMode } from '../types';
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
@@ -72,6 +73,37 @@ const LIGHT_PALETTE = {
   sphereVec: 'rgba(109,40,217,0.98)',
   gaugeOrbitStroke: (rgb: string, alpha: number) => `rgba(${rgb},${alpha})`,
 };
+
+const EVENING_PALETTE = {
+  ...DARK_PALETTE,
+  bg: 'rgba(31, 24, 20, 0.98)',
+  gridLine: 'rgba(240, 218, 198, 0.09)',
+  textPrimary: 'rgba(245, 238, 231, 0.92)',
+  textDim: 'rgba(208, 193, 180, 0.78)',
+  fidelityStroke: '#e9a36e',
+  fidelityGlow: 'rgba(233, 163, 110, 0.4)',
+  fidelityFill: 'rgba(233, 163, 110, 0.12)',
+  qberStroke: '#f08a4b',
+  qberGlow: 'rgba(240, 138, 75, 0.36)',
+  qberFill: 'rgba(240, 138, 75, 0.08)',
+  coincidenceDot: '240,138,75',
+  coincidenceGlow: 'rgba(240,138,75,0.28)',
+  coincidenceBar: [240, 138, 75],
+  histBases: [
+    { label: 'H', mean: 22, sigma: 6, color: 'rgba(240,138,75,0.95)' },
+    { label: 'V', mean: 44, sigma: 7.5, color: 'rgba(201,157,117,0.90)' },
+    { label: 'D', mean: 62, sigma: 6.8, color: 'rgba(233,163,110,0.92)' },
+    { label: 'A', mean: 80, sigma: 8.2, color: 'rgba(196,160,238,0.88)' },
+  ],
+  sphereBg: 'rgba(31, 24, 20, 0.98)',
+  sphereGrad0: 'rgba(240,138,75,0.15)',
+  sphereGrad1: 'rgba(31,24,20,0.96)',
+  sphereBorder: 'rgba(240, 218, 198, 0.16)',
+  sphereVec: 'rgba(196,160,238,0.95)',
+};
+
+const getPalette = (isDark: boolean, isEvening: boolean) =>
+  isEvening ? EVENING_PALETTE : isDark ? DARK_PALETTE : LIGHT_PALETTE;
 
 // ──────────────────────────────────────────────────────────────
 // QuantumOrbitGauge
@@ -179,15 +211,16 @@ const QuantumOrbitGauge: React.FC<{
 // ──────────────────────────────────────────────────────────────
 // QuantumTrend — Oscilloscope scanner with photon sparks
 // ──────────────────────────────────────────────────────────────
-const QuantumTrend: React.FC<{ history: { fidelity: number; qber: number }[]; isDark: boolean }> = ({ history, isDark }) => {
+const QuantumTrend: React.FC<{ history: { fidelity: number; qber: number }[]; isDark: boolean; isEvening?: boolean }> = ({ history, isDark, isEvening = false }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animRef = useRef<number>(0);
   const phaseRef = useRef(0);
   const isDarkRef = useRef(isDark);
+  const isEveningRef = useRef(isEvening);
   const { shouldRender, shouldAnimate } = useAnimationGate(canvasRef);
   // sparks that shoot off the live cursor
   const sparksRef = useRef<Array<{ x: number; y: number; vx: number; vy: number; life: number; color: string }>>([]);
-  useEffect(() => { isDarkRef.current = isDark; }, [isDark]);
+  useEffect(() => { isDarkRef.current = isDark; isEveningRef.current = isEvening; }, [isDark, isEvening]);
 
   // Re-kick animation after parent expand lays out so we never render at 0×0
   const kickRef = useRef(0);
@@ -215,11 +248,11 @@ const QuantumTrend: React.FC<{ history: { fidelity: number; qber: number }[]; is
       const H = canvas.height = canvas.offsetHeight || 170;
       phaseRef.current += 0.025;
       const t = phaseRef.current;
-      const p = isDarkRef.current ? DARK_PALETTE : LIGHT_PALETTE;
+      const p = getPalette(isDarkRef.current, isEveningRef.current);
       const data = history.slice(-60);
 
       // ── deep fade trail (oscilloscope persistence)
-      ctx.fillStyle = isDarkRef.current ? 'rgba(5,10,22,0.55)' : 'rgba(248,246,242,0.55)';
+      ctx.fillStyle = isEveningRef.current ? 'rgba(31,24,20,0.55)' : isDarkRef.current ? 'rgba(5,10,22,0.55)' : 'rgba(248,246,242,0.55)';
       ctx.fillRect(0, 0, W, H);
 
       if (data.length < 2) {
@@ -430,7 +463,7 @@ const QuantumTrend: React.FC<{ history: { fidelity: number; qber: number }[]; is
 
     draw();
     return () => cancelAnimationFrame(animRef.current);
-  }, [history, shouldAnimate, shouldRender]);
+  }, [history, isEvening, shouldAnimate, shouldRender]);
 
   return <canvas ref={canvasRef} className="w-full rounded-2xl" style={{ height: 170 }} />;
 };
@@ -438,14 +471,15 @@ const QuantumTrend: React.FC<{ history: { fidelity: number; qber: number }[]; is
 // ──────────────────────────────────────────────────────────────
 // CoincidenceField — Entanglement Web (neural proximity mesh)
 // ──────────────────────────────────────────────────────────────
-const CoincidenceField: React.FC<{ rate: number; isDark: boolean }> = ({ rate, isDark }) => {
+const CoincidenceField: React.FC<{ rate: number; isDark: boolean; isEvening?: boolean }> = ({ rate, isDark, isEvening = false }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const nodesRef  = useRef<Array<{ x: number; y: number; vx: number; vy: number; r: number }>>([]);
   const phaseRef  = useRef(0);
   const animRef   = useRef<number>(0);
   const isDarkRef = useRef(isDark);
+  const isEveningRef = useRef(isEvening);
   const { shouldRender, shouldAnimate } = useAnimationGate(canvasRef);
-  useEffect(() => { isDarkRef.current = isDark; }, [isDark]);
+  useEffect(() => { isDarkRef.current = isDark; isEveningRef.current = isEvening; }, [isDark, isEvening]);
 
   const kickRef2 = useRef(0);
   useLayoutEffect(() => {
@@ -484,7 +518,7 @@ const CoincidenceField: React.FC<{ rate: number; isDark: boolean }> = ({ rate, i
       phaseRef.current += 0.022;
       const t = phaseRef.current;
       const density = clamp(rate / 8000, 0.35, 1);
-      const p = isDarkRef.current ? DARK_PALETTE : LIGHT_PALETTE;
+      const p = getPalette(isDarkRef.current, isEveningRef.current);
 
       // Background
       ctx.fillStyle = p.bg;
@@ -578,7 +612,7 @@ const CoincidenceField: React.FC<{ rate: number; isDark: boolean }> = ({ rate, i
 
     draw();
     return () => cancelAnimationFrame(animRef.current);
-  }, [rate, shouldAnimate, shouldRender]);
+  }, [rate, isEvening, shouldAnimate, shouldRender]);
 
   return <canvas ref={canvasRef} className="w-full h-full rounded-2xl" />;
 };
@@ -586,13 +620,14 @@ const CoincidenceField: React.FC<{ rate: number; isDark: boolean }> = ({ rate, i
 // ──────────────────────────────────────────────────────────────
 // TimingHistogram — Radial Polar Bar Chart
 // ──────────────────────────────────────────────────────────────
-const TimingHistogram: React.FC<{ isDark: boolean }> = ({ isDark }) => {
+const TimingHistogram: React.FC<{ isDark: boolean; isEvening?: boolean }> = ({ isDark, isEvening = false }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const phaseRef  = useRef(0);
   const animRef   = useRef<number>(0);
   const isDarkRef = useRef(isDark);
+  const isEveningRef = useRef(isEvening);
   const { shouldRender, shouldAnimate } = useAnimationGate(canvasRef);
-  useEffect(() => { isDarkRef.current = isDark; }, [isDark]);
+  useEffect(() => { isDarkRef.current = isDark; isEveningRef.current = isEvening; }, [isDark, isEvening]);
 
   const kickRef3 = useRef(0);
   useLayoutEffect(() => {
@@ -632,7 +667,7 @@ const TimingHistogram: React.FC<{ isDark: boolean }> = ({ isDark }) => {
       ctx.clearRect(0, 0, W, H);
       phaseRef.current += 0.018;
       const t = phaseRef.current;
-      const p = isDarkRef.current ? DARK_PALETTE : LIGHT_PALETTE;
+      const p = getPalette(isDarkRef.current, isEveningRef.current);
       const cx = W / 2;
       const cy = H / 2;
       const maxR = Math.min(W, H) * 0.46;
@@ -663,9 +698,7 @@ const TimingHistogram: React.FC<{ isDark: boolean }> = ({ isDark }) => {
       }
 
       // Draw radial bars per basis
-      const colors = isDarkRef.current
-        ? ['#22d3ee', '#10b981', '#f97316', '#a855f7']
-        : ['#0284c7', '#059669', '#ea580c', '#7c3aed'];
+      const colors = p.histBases.map(base => base.color);
 
       BASES.forEach((base, bIdx) => {
         const color = colors[bIdx];
@@ -762,7 +795,7 @@ const TimingHistogram: React.FC<{ isDark: boolean }> = ({ isDark }) => {
 
     draw();
     return () => cancelAnimationFrame(animRef.current);
-  }, [isDark, shouldAnimate, shouldRender]);
+  }, [isDark, isEvening, shouldAnimate, shouldRender]);
 
   return <canvas ref={canvasRef} className="w-full h-full rounded-2xl" />;
 };
@@ -770,14 +803,15 @@ const TimingHistogram: React.FC<{ isDark: boolean }> = ({ isDark }) => {
 // ──────────────────────────────────────────────────────────────
 // PolarizationSphere — Enhanced Bloch Sphere with wireframe + trail
 // ──────────────────────────────────────────────────────────────
-const PolarizationSphere: React.FC<{ theta: number; phi: number; isDark: boolean }> = ({ theta, phi, isDark }) => {
+const PolarizationSphere: React.FC<{ theta: number; phi: number; isDark: boolean; isEvening?: boolean }> = ({ theta, phi, isDark, isEvening = false }) => {
   const canvasRef  = useRef<HTMLCanvasElement>(null);
   const animRef    = useRef<number>(0);
   const phaseRef   = useRef(0);
   const trailRef   = useRef<Array<{ px: number; py: number; age: number }>>([]);
   const isDarkRef  = useRef(isDark);
+  const isEveningRef = useRef(isEvening);
   const { shouldRender, shouldAnimate } = useAnimationGate(canvasRef);
-  useEffect(() => { isDarkRef.current = isDark; }, [isDark]);
+  useEffect(() => { isDarkRef.current = isDark; isEveningRef.current = isEvening; }, [isDark, isEvening]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -794,12 +828,12 @@ const PolarizationSphere: React.FC<{ theta: number; phi: number; isDark: boolean
       ctx.clearRect(0, 0, W, H);
       phaseRef.current += 0.012;
       const t = phaseRef.current;
-      const p = isDarkRef.current ? DARK_PALETTE : LIGHT_PALETTE;
+      const p = getPalette(isDarkRef.current, isEveningRef.current);
 
       // ── Outer glow halo
       const outerG = ctx.createRadialGradient(cx, cy, R * 0.7, cx, cy, R + 22);
       outerG.addColorStop(0, 'transparent');
-      outerG.addColorStop(1, isDarkRef.current ? 'rgba(34,211,238,0.06)' : 'rgba(2,132,199,0.07)');
+      outerG.addColorStop(1, isEveningRef.current ? 'rgba(240,138,75,0.06)' : isDarkRef.current ? 'rgba(34,211,238,0.06)' : 'rgba(2,132,199,0.07)');
       ctx.beginPath(); ctx.arc(cx, cy, R + 22, 0, Math.PI * 2);
       ctx.fillStyle = outerG; ctx.fill();
 
@@ -907,7 +941,7 @@ const PolarizationSphere: React.FC<{ theta: number; phi: number; isDark: boolean
       ctx.setLineDash([]);
 
       // state vector line
-      const vecColor = isDarkRef.current ? '#a855f7' : '#7c3aed';
+      const vecColor = p.sphereVec;
       ctx.beginPath();
       ctx.moveTo(cx, cy);
       ctx.lineTo(px, py);
@@ -952,12 +986,12 @@ const PolarizationSphere: React.FC<{ theta: number; phi: number; isDark: boolean
 
     draw();
     return () => cancelAnimationFrame(animRef.current);
-  }, [theta, phi, isDark, shouldAnimate, shouldRender]);
+  }, [theta, phi, isDark, isEvening, shouldAnimate, shouldRender]);
 
   return <canvas ref={canvasRef} className="w-full rounded-2xl" style={{ height: 192 }} />;
 };
 
-import { TelemetryMetrics } from '../types';
+import type { TelemetryMetrics } from '../types';
 
 const formatTimestamp = (date: Date) => date.toLocaleTimeString('en-US', { hour12: false });
 
@@ -972,7 +1006,12 @@ const SystemHUD: React.FC<SystemHUDProps> = ({ telemetry: externalTelemetry }) =
   const containerRef = React.useRef<HTMLDivElement>(null);
   const scrollTimeoutRef = React.useRef<number | null>(null);
   const [expanded, setExpanded] = useState(false);
-  const [isDarkTheme, setIsDarkTheme] = useState(false);
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
+    const activeTheme = document.documentElement.dataset.theme;
+    return activeTheme === 'evening' || activeTheme === 'night' ? activeTheme : 'day';
+  });
+  const isDarkTheme = themeMode !== 'day';
+  const isEveningTheme = themeMode === 'evening';
   const [metrics, setMetrics] = useState<TelemetryMetrics>(() => externalTelemetry || {
     fidelity: 98.1,
     qber: 1.1,
@@ -1002,11 +1041,12 @@ const SystemHUD: React.FC<SystemHUDProps> = ({ telemetry: externalTelemetry }) =
 
   useEffect(() => {
     const updateTheme = () => {
-      setIsDarkTheme(document.documentElement.classList.contains('theme-uv'));
+      const activeTheme = document.documentElement.dataset.theme;
+      setThemeMode(activeTheme === 'evening' || activeTheme === 'night' ? activeTheme : 'day');
     };
     updateTheme();
     const observer = new MutationObserver(updateTheme);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
     return () => observer.disconnect();
   }, []);
 
@@ -1084,7 +1124,13 @@ const SystemHUD: React.FC<SystemHUDProps> = ({ telemetry: externalTelemetry }) =
   }, [history, metrics]);
 
   // Gauge colors differ per theme
-  const gaugeMetrics = isDarkTheme
+  const gaugeMetrics = isEveningTheme
+    ? [
+        { label: 'State Fidelity', value: metrics.fidelity, max: 100, unit: '%', color: '#e9a36e' },
+        { label: 'QBER',           value: metrics.qber,     max: 5,   unit: '%', color: '#f08a4b' },
+        { label: 'Sync Efficiency',value: metrics.sync,     max: 100, unit: '%', color: '#c4a0ee' },
+      ]
+    : isDarkTheme
     ? [
         { label: 'State Fidelity', value: metrics.fidelity, max: 100, unit: '%', color: '#22d3ee' },
         { label: 'QBER',           value: metrics.qber,     max: 5,   unit: '%', color: '#f97316' },
@@ -1098,9 +1144,9 @@ const SystemHUD: React.FC<SystemHUDProps> = ({ telemetry: externalTelemetry }) =
 
   // Theme-specific stat card text colors
   const statColor = {
-    keyRate: isDarkTheme ? '#22d3ee' : '#0369a1',
-    channel: isDarkTheme ? '#10b981' : '#047857',
-    herald:  isDarkTheme ? '#a855f7' : '#6d28d9',
+    keyRate: isEveningTheme ? '#e9a36e' : isDarkTheme ? '#22d3ee' : '#0369a1',
+    channel: isEveningTheme ? '#c99d75' : isDarkTheme ? '#10b981' : '#047857',
+    herald:  isEveningTheme ? '#c4a0ee' : isDarkTheme ? '#a855f7' : '#6d28d9',
   };
 
   return (
@@ -1191,21 +1237,21 @@ const SystemHUD: React.FC<SystemHUDProps> = ({ telemetry: externalTelemetry }) =
                   </div>
                   <span className="text-[8px] text-content-dim uppercase tracking-[0.35em]">Simulated Stream</span>
                 </div>
-                <QuantumTrend history={history} isDark={isDarkTheme} />
+                <QuantumTrend history={history} isDark={isDarkTheme} isEvening={isEveningTheme} />
               </div>
 
               {/* Coincidence + Histogram */}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className={`rounded-3xl border p-4 ${isDarkTheme ? 'border-slate-700/30 bg-slate-950/90' : 'border-slate-200/45 bg-white/90'}`}>
                   <p className="text-[9px] uppercase tracking-[0.35em] text-content-dim font-black mb-2">Coincidence Field</p>
-                  <div className={`h-36 overflow-hidden rounded-2xl ${isDarkTheme ? 'bg-[#030710]' : 'bg-[#f5f3ef]'}`}>
-                    <CoincidenceField rate={metrics.photonPairs} isDark={isDarkTheme} />
+                  <div className={`h-36 overflow-hidden rounded-2xl ${isEveningTheme ? 'bg-[#211915]' : isDarkTheme ? 'bg-[#030710]' : 'bg-[#f5f3ef]'}`}>
+                    <CoincidenceField rate={metrics.photonPairs} isDark={isDarkTheme} isEvening={isEveningTheme} />
                   </div>
                 </div>
                 <div className={`rounded-3xl border p-4 ${isDarkTheme ? 'border-slate-800/40 bg-slate-950/90' : 'border-slate-200/60 bg-white/90'}`}>
                   <p className="text-[9px] uppercase tracking-[0.35em] text-content-dim font-black mb-2">Timing Histogram</p>
-                  <div className={`h-36 overflow-hidden rounded-2xl ${isDarkTheme ? 'bg-[#030710]' : 'bg-[#f5f3ef]'}`}>
-                    <TimingHistogram isDark={isDarkTheme} />
+                  <div className={`h-36 overflow-hidden rounded-2xl ${isEveningTheme ? 'bg-[#211915]' : isDarkTheme ? 'bg-[#030710]' : 'bg-[#f5f3ef]'}`}>
+                    <TimingHistogram isDark={isDarkTheme} isEvening={isEveningTheme} />
                   </div>
                 </div>
               </div>

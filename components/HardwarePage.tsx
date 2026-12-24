@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useState, useEffect } from 'react';
 import { motion, AnimatePresence, useMotionValue, useTransform, useSpring } from 'framer-motion';
 import { Language, Product } from '../types';
+import type { ThemeMode } from '../types';
 import { generateProductPDF } from '../services/lazyProductPdf';
 import { gsap } from 'gsap';
 import { usePrefersReducedMotion } from '../hooks/useAnimationGate';
@@ -17,7 +18,7 @@ interface HardwarePageProps {
   products: Product[];
   onBack: () => void;
   onProductSelect: (p: Product) => void;
-  theme?: 'uv' | 'ir';
+  theme?: ThemeMode;
 }
 
 const RippleButton: React.FC<{ 

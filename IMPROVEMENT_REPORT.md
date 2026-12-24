@@ -715,5 +715,36 @@ Live `npm audit --json` (`BypassSandbox: true`) succeeded against `registry.npmj
 ### Validation for this follow-up
 
 - VS Code Problems reports no diagnostics in the edited TypeScript/TSX files checked.
-- `git diff --check` passes.
-- `npm run lint` is blocked because the `tsc` executable is absent; `npm run build` is blocked because `vite` is absent. `node_modules/.bin` is missing, so TypeScript/build validation and latest-source browser checks remain unverified. No dependency or lockfile changes were made.
+- A targeted TypeScript check of the application entry, shared theme types, and dashboard code passed.
+- `git diff --check` passes; Git emitted a line-ending normalization warning for `components/Qu-DayLogo.tsx`.
+- `npm run build` and browser viewport checks were not run because Vite is absent from `node_modules`. No dependency or lockfile changes were made.
+
+## Day, Evening and Night Theme Follow-up
+
+- Added persistent Day, Evening and Night choices to the Navbar, including migration of saved `ir`/`uv` preferences and pre-paint theme restoration.
+- Kept Night's purple logo artwork and glow, kept the Day logo sharp without a filter or shadow, and gave Evening a separate warm treatment. Compact mobile branding remains responsive without changing the desktop Navbar layout.
+- Propagated the selected mode to shared logo usages and theme-aware dashboard visualizations. Evening now uses warm surface and canvas palettes; no telemetry values or scientific calculations changed.
+- Updated the root design tokens, theme-aware hero gradient, and browser theme-color metadata.
+
+### Theme follow-up files
+
+- `App.tsx`
+- `types.ts`
+- `index.html`
+- `styles/index.css`
+- `components/Navbar.tsx`
+- `components/Qu-DayLogo.tsx`
+- `components/Footer.tsx`
+- `components/IntroScreen.tsx`
+- `components/SystemHUD.tsx`
+- `components/QKDDashboard.tsx`
+- `components/QuantumBackground.tsx`
+- `components/QuantumVisualizations.tsx`
+- `components/TelemetryDashboard.tsx`
+- `components/HardwarePage.tsx`
+- `components/WorkflowParticleTrails.tsx`
+
+### Theme follow-up verification limits
+
+- TypeScript compilation and VS Code Problems checks passed for the edited application code.
+- The production build and visual checks at 375, 390, 430 px and desktop widths remain unverified because Vite is unavailable and the site could not be launched.

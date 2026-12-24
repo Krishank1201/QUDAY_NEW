@@ -1,13 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import QuDayLogo from './Qu-DayLogo';
+import type { ThemeMode } from '../types';
 
 interface IntroScreenProps {
   onComplete: () => void;
+  theme?: ThemeMode;
 }
 
-const IntroScreen: React.FC<IntroScreenProps> = ({ onComplete }) => {
+const IntroScreen: React.FC<IntroScreenProps> = ({ onComplete, theme }) => {
   const [isVisible, setIsVisible] = useState(true);
+  const documentTheme = document.documentElement.dataset.theme;
+  const activeTheme = theme ?? (documentTheme === 'evening' || documentTheme === 'night' ? documentTheme : 'day');
 
   const handleDismiss = React.useCallback(() => {
     setIsVisible(false);
@@ -150,21 +154,20 @@ const IntroScreen: React.FC<IntroScreenProps> = ({ onComplete }) => {
               transition={{ duration: 0.8, delay: 0.2, type: 'spring', stiffness: 80 }}
               className="mb-8 relative"
             >
-              {/* Outer glow halo */}
-              <motion.div
-                animate={{
-                  boxShadow: [
-                    '0 0 40px rgba(14, 165, 233, 0.3)',
-                    '0 0 80px rgba(14, 165, 233, 0.6)',
-                    '0 0 40px rgba(14, 165, 233, 0.3)',
-                  ],
-                }}
-                transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-                className="absolute inset-0 rounded-full"
-                style={{ width: '180px', height: '180px', left: '-10px', top: '-10px' }}
-              />
+              {activeTheme !== 'day' && (
+                <motion.div
+                  animate={{
+                    boxShadow: activeTheme === 'night'
+                      ? ['0 0 40px rgba(168, 85, 247, 0.24)', '0 0 72px rgba(168, 85, 247, 0.42)', '0 0 40px rgba(168, 85, 247, 0.24)']
+                      : ['0 0 32px rgba(249, 115, 22, 0.16)', '0 0 56px rgba(249, 115, 22, 0.28)', '0 0 32px rgba(249, 115, 22, 0.16)'],
+                  }}
+                  transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+                  className="absolute inset-0 rounded-full"
+                  style={{ width: '180px', height: '180px', left: '-10px', top: '-10px' }}
+                />
+              )}
 
-              <QuDayLogo size="xl" isDark={true} animated={true} />
+              <QuDayLogo size="xl" theme={activeTheme} animated={true} />
             </motion.div>
 
             {/* Main title with quantum effect */}

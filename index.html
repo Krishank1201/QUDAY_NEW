@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth theme-ir">
+<html lang="en" class="scroll-smooth theme-day theme-ir" data-theme="day">
 
 <head>
     <meta charset="UTF-8">
@@ -7,6 +7,31 @@
     <title>Qu‑Day | Quantum Key Distribution & Cyber-Sovereignty</title>
     <meta name="description" content="Qu‑Day develops optical quantum key distribution (QKD) hardware architectures, telemetry simulation software, and post-quantum transition consultancy.">
     <meta name="theme-color" content="#fffefc">
+    <script>
+        (function () {
+            const root = document.documentElement;
+            let storedTheme = null;
+            try {
+                storedTheme = localStorage.getItem('Qu‑Day-theme');
+            } catch (error) {
+                console.warn('Unable to read the saved theme preference.', error);
+            }
+            const theme = storedTheme === 'uv' ? 'night'
+                : storedTheme === 'ir' ? 'day'
+                : storedTheme === 'day' || storedTheme === 'evening' || storedTheme === 'night' ? storedTheme
+                : 'day';
+            root.classList.remove('theme-day', 'theme-evening', 'theme-night', 'theme-ir', 'theme-uv', 'dark');
+            root.classList.add('theme-' + theme);
+            root.dataset.theme = theme;
+            if (theme === 'day') {
+                root.classList.add('theme-ir');
+            } else {
+                root.classList.add('theme-uv', 'dark');
+            }
+            document.querySelector('meta[name="theme-color"]')
+                ?.setAttribute('content', theme === 'day' ? '#fffefc' : theme === 'evening' ? '#171310' : '#070510');
+        })();
+    </script>
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Qu‑Day">
     <meta property="og:title" content="Qu‑Day | Quantum Key Distribution & Cyber-Sovereignty">

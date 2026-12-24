@@ -1,9 +1,10 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { useAnimationGate } from '../hooks/useAnimationGate';
+import type { ThemeMode } from '../types';
 
 interface WorkflowParticleTrailsProps {
-  theme?: 'uv' | 'ir';
+  theme?: ThemeMode;
 }
 
 interface Particle {
@@ -16,7 +17,7 @@ interface Particle {
   pathSegment: 1 | 2; // segment 1: step 1->2, segment 2: step 2->3
 }
 
-export const WorkflowParticleTrails: React.FC<WorkflowParticleTrailsProps> = ({ theme = 'uv' }) => {
+export const WorkflowParticleTrails: React.FC<WorkflowParticleTrailsProps> = ({ theme = 'night' }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { shouldRender, shouldAnimate } = useAnimationGate(containerRef);
@@ -54,7 +55,7 @@ export const WorkflowParticleTrails: React.FC<WorkflowParticleTrailsProps> = ({ 
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
-    const isIR = theme === 'ir' || document.documentElement.classList.contains('theme-ir');
+    const isIR = theme === 'day' || document.documentElement.classList.contains('theme-ir');
     const primaryColorHex = isIR ? '#ff5a36' : '#a855f7'; // Orange vs Purple
     const secondaryColorHex = isIR ? '#fee2e2' : '#06b6d2'; // Soft Lab White vs Holographic Cyan
 
