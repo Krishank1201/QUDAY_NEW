@@ -49,8 +49,8 @@ const QuDayLogo: React.FC<QuDayLogoProps> = ({
   // Increase light mode logo size by 35% as requested by user
   const isNight = activeTheme === "night";
   const isEvening = activeTheme === "evening";
-  const logoSize = isNight ? baseSize : Math.round(baseSize * 1.35);
-  const imageSrc = isNight ? "/logo-dark.png" : "/logo-light.png";
+  const logoSize = compact ? baseSize : isNight ? baseSize : Math.round(baseSize * 1.35);
+  const imageSrc = isNight ? "/quday-logo-night.png" : "/quday-logo-day.png";
 
   const imgElement = (
     <img
@@ -63,26 +63,21 @@ const QuDayLogo: React.FC<QuDayLogoProps> = ({
         width: logoSize,
         height: "auto",
         maxHeight: logoSize * 1.25,
-        mixBlendMode: "normal",
-        filter: isNight ? "drop-shadow(0 0 3px rgba(168,85,247,0.18))" : "none",
+        mixBlendMode: isNight ? "screen" : "multiply",
+        filter: isNight
+          ? "drop-shadow(0 0 5px rgba(139, 65, 255, 0.24))"
+          : isEvening
+            ? "drop-shadow(0 0 5px rgba(249, 115, 22, 0.34)) drop-shadow(0 0 12px rgba(165, 107, 255, 0.12))"
+            : "none",
+        transition: "filter 300ms ease, opacity 300ms ease",
       }}
     />
   );
 
   if (!animated) return imgElement;
 
-  const wrapperStyle: React.CSSProperties = {
-    backgroundColor: isNight ? 'transparent' : isEvening ? 'rgba(36, 29, 37, 0.94)' : 'rgba(255, 255, 255, 0.96)',
-    border: isNight ? '1px solid transparent' : isEvening ? '1px solid rgba(255, 113, 56, 0.30)' : '1px solid rgba(249, 115, 22, 0.18)',
-    borderRadius: '50%',
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    boxShadow: isEvening ? '0 8px 24px -10px rgba(255, 113, 56, 0.35), 0 0 18px -6px rgba(165, 107, 255, 0.28)' : 'none',
-  };
-
   return (
-    <div className={`quday-logo-wrapper ${isNight ? 'quday-logo-night' : ''} ${compact ? 'quday-logo-compact' : ''} inline-flex items-center justify-center select-none`} style={wrapperStyle}>
+    <div className={`quday-logo-wrapper ${isNight ? 'quday-logo-night' : ''} ${compact ? 'quday-logo-compact' : ''} inline-flex items-center justify-center select-none`}>
       {imgElement}
     </div>
   );

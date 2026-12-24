@@ -489,8 +489,9 @@ body::before {
     color-scheme: light;
 }
 
-.quday-logo-wrapper { padding: 12px; }
-.quday-logo-wrapper.quday-logo-night { padding: 14px; }
+.quday-logo-wrapper { padding: 0; background: transparent; border: 0; box-shadow: none; }
+.quday-logo-wrapper.quday-logo-night { padding: 0; }
+.quday-logo-wrapper.quday-logo-compact { padding: 0; }
 
 .theme-night {
     color-scheme: dark;
@@ -973,6 +974,23 @@ canvas, svg, [data-framer-motion], .spotlight-card::before, .spotlight-card::aft
     --pulse-color: #ff5a00;
     background-color: #ffffff;
     background-image: none !important;
+}
+
+/* Keep the selected theme visible through the document and app root on mobile too. */
+.theme-day,
+.theme-day body,
+.theme-day #root {
+    background-color: #ffffff;
+}
+.theme-evening,
+.theme-evening body,
+.theme-evening #root {
+    background-color: #19151B;
+}
+.theme-night,
+.theme-night body,
+.theme-night #root {
+    background-color: #070510;
 }
 
 .theme-day body {
